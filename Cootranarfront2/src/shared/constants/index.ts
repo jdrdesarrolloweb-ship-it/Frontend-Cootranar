@@ -48,6 +48,7 @@ export const ROUTES = {
   CONT_INTEGRACIONES: '/contabilidad/integraciones',
   CONT_CONFIGURACION: '/contabilidad/configuracion',
   CONT_LIQUIDACIONES: '/contabilidad/liquidacion-propietarios',
+  CONT_FACTURAS: '/contabilidad/facturacion-electronica',
   // Extractos de buses (cuenta corriente del socio): una página por función
   CONT_EXT_CARGOS: '/contabilidad/extractos/cargos-socio',
   CONT_EXT_EXPRESOS: '/contabilidad/extractos/expresos',

@@ -57,6 +57,7 @@ const getPageHeaderInfo = (pathname: string) => {
     [ROUTES.CONT_NOMINA]: 'Nómina',
     [ROUTES.CONT_INTEGRACIONES]: 'Integraciones Contables',
     [ROUTES.CONT_CONFIGURACION]: 'Configuración Contable',
+    [ROUTES.CONT_FACTURAS]: 'Facturación Electrónica',
     [ROUTES.CONT_LIQUIDACIONES]: 'Extractos por Bus',
     [ROUTES.CONT_EXT_CARGOS]: 'Cargos al Socio',
     [ROUTES.CONT_EXT_EXPRESOS]: 'Expresos',
