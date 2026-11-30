@@ -169,10 +169,14 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
       }
     };
 
-    // Usar siempre la URL de resultado del frontend actual (evita WOMPI_REDIRECT_URL de ejemplo como tusitio.com)
-    if (typeof window !== 'undefined') {
-      config.redirectUrl = `${window.location.origin}${ROUTES.PAGO_RESULTADO}`;
-    } else if (datos.redirectUrl && datos.redirectUrl.trim()) {
+    // URL de regreso (PSE, Bancolombia…): la del sitio actual. Wompi BLOQUEA (403 de CloudFront)
+    // la pasarela si la redirectUrl es localhost o una IP privada, y la ventana se queda cargando
+    // para siempre. En local no se envía: el resultado llega por el callback del widget y el sondeo.
+    const origen = typeof window !== 'undefined' ? window.location.origin : '';
+    const esLocal = /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/i.test(origen);
+    if (origen && !esLocal) {
+      config.redirectUrl = `${origen}${ROUTES.PAGO_RESULTADO}`;
+    } else if (!origen && datos.redirectUrl && datos.redirectUrl.trim()) {
       config.redirectUrl = datos.redirectUrl.trim();
     }
 
