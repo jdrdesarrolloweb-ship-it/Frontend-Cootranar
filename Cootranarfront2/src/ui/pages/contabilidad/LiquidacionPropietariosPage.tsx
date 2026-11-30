@@ -30,33 +30,403 @@ export const ExtractosSociosPage = () => <Layout><Extractos /></Layout>;
 export const VehiculosSociosPage = () => <Layout><Vehiculos /></Layout>;
 export const ConceptosExtractoPage = () => <Layout><Conceptos /></Layout>;
 
+/** Formato numérico tipo extracto oficial Cootranar: 535,443,200.00 */
+const numExtracto = (v: unknown) => {
+  const n = Number(v) || 0;
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+const ddmm = (f: unknown) => {
+  const s = String(f ?? '').slice(0, 10);
+  const p = s.split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}` : s;
+};
+
+const periodoMMYYYY = (f: unknown) => {
+  const s = String(f ?? '').slice(0, 10);
+  const p = s.split('-');
+  return p.length === 3 ? `${p[1]}/${p[0]}` : s;
+};
+
+interface FilaExtracto {
+  planilla: string;
+  fecha: string;
+  doc: string;
+  agencia: string;
+  descripcion: string;
+  psj: number;
+  ingreso: number;
+  egreso: number;
+}
+
+interface BloqueExtracto {
+  codigo: string;
+  titulo: string;
+  filas: FilaExtracto[];
+}
+
 function imprimirLiquidacion(l: any) {
-  const det = l.detalle ?? [];
-  const ingresos: any[] = l.resumen?.ingresos ?? [{ codigo: 'VH01', nombre: 'Producido de pasajes', valor: l.totalrecaudado, pasajeros: l.pasajeros }];
-  const grupo = (g: string) => det.filter((d: any) => (d.grupo ?? 'DESCUENTO') === g);
-  const cargos = grupo('CARGO');
-  imprimirDocumento(`Extracto ${l.numeromovil} ${String(l.desde).slice(0, 10)}`, `
-    <h1>Extracto del vehículo · Liquidación N.º ${l.idliquidacion}</h1>
-    <div class="muted">Móvil ${escHtml(l.numeromovil)} · Placa ${escHtml(l.placa)} · Propietario: ${escHtml(l.propietario)} (${escHtml(l.documento)})</div>
-    <div class="muted">Período: ${escHtml(String(l.desde).slice(0, 10))} a ${escHtml(String(l.hasta).slice(0, 10))} · Viajes: ${l.viajes} · Pasajeros: ${l.pasajeros ?? ''} · Comprobante ${escHtml(l.comprobante ?? '')} · Estado ${escHtml(l.estado)}</div>
-    <h2>Ingresos del bus</h2>
-    ${tablaHtml([{ t: 'Código' }, { t: 'Concepto' }, { t: 'Pasajeros', r: true }, { t: 'Valor', r: true }],
-      ingresos.filter((i) => Number(i.valor)).map((i) => [i.codigo, i.nombre, i.pasajeros || '', money(i.valor)]), ['', 'Total ingresos', '', money(l.totalrecaudado)])}
-    ${l.resumen?.agencias?.length ? `<h2>Pasajes por agencia</h2>${tablaHtml([{ t: 'Agencia' }, { t: 'Pasajeros', r: true }, { t: 'Valor', r: true }],
-      l.resumen.agencias.map((a: any) => [a.agencia, a.pasajeros, money(a.valor)]))}` : ''}
-    <h2>Descuentos</h2>
-    ${tablaHtml([{ t: 'Concepto' }, { t: 'Base', r: true }, { t: 'Valor', r: true }],
-      grupo('DESCUENTO').map((d: any) => [etiquetaDesc(d), d.tipo === 'PORCENTAJE' ? money(d.base) : '', money(d.valor)]), ['Total descuentos', '', money(l.totaldescuentos)])}
-    ${cargos.length ? `<h2>Cargos y abonos</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], cargos.map((d: any) => [d.nombre, money(d.valor)]), ['Total cargos', money(l.totalcargos)])}` : ''}
-    ${Number(l.saldoanterior) ? `<h2>Saldo anterior</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], [
-      [Number(l.saldoanterior) > 0 ? 'Saldo en rojo del extracto anterior' : 'Saldo a favor del extracto anterior', money(l.saldoanterior)],
-      ...(Number(l.interesmora) ? [[`Interés de mora ${l.resumen?.tasaMora ?? ''} %`, money(l.interesmora)]] : [])])}` : ''}
-    <h2>${Number(l.neto) >= 0 ? 'Neto a pagar al propietario' : 'Saldo en rojo (pasa al siguiente extracto)'}: ${money(l.neto)}</h2>
-    ${l.encomiendas?.length ? `<h2>Encomiendas incluidas</h2>${tablaHtml([{ t: 'Guía' }, { t: 'Valor', r: true }], l.encomiendas.map((e: any) => [e.referenciaencomienda, money(e.valor)]))}` : ''}
-    ${l.recaudos?.length ? `<h2>Recaudos incluidos</h2>${tablaHtml([{ t: 'Fecha' }, { t: 'Comprobante' }, { t: 'Detalle' }, { t: 'Valor', r: true }],
-      l.recaudos.map((r: any) => [String(r.fecha).slice(0, 10), r.comprobante, r.detalle ?? '', money(r.valor)]))}` : ''}
-    ${l.estado === 'PAGADA' && l.comprobantepago ? `<p>Pagado el ${escHtml(String(l.fechapago).slice(0, 10))} · ${escHtml(l.mediopago)} · ${escHtml(l.referenciapago ?? '')} · ${escHtml(l.comprobantepago)}</p>` : ''}
-    <p class="muted" style="margin-top:30px">Elaboró: ______________________ &nbsp;&nbsp; Recibí conforme (propietario): ______________________</p>`);
+  const empresaNombre = String(l.empresa?.razonsocial ?? 'COOTRANAR LTDA.').toUpperCase();
+  const nitBase = String(l.empresa?.nit ?? '891200280');
+  const nitTxt = l.empresa?.dv !== null && l.empresa?.dv !== undefined && !nitBase.includes('-') ? `${nitBase}-${l.empresa.dv}` : nitBase;
+  const fechaCorte = ddmm(l.hasta ?? l.fecha);
+  const periodo = periodoMMYYYY(l.desde ?? l.fecha);
+  const comprobante = l.comprobante || `LQ-${l.idliquidacion}`;
+
+  // Saldo inicial: saldo anterior (en BD: >0 es saldo en rojo a cargo del socio, <0 es saldo a favor)
+  const saldoAnteriorRaw = -Number(l.saldoanterior ?? 0);
+  const giro = l.estado === 'PAGADA' ? -Math.abs(Number(l.neto ?? 0)) : 0;
+
+  // 1. Armar bloques por sección igual al extracto oficial Cootranar
+  const bloques: BloqueExtracto[] = [];
+  const recaudos: any[] = l.recaudos ?? [];
+  const pasajesRec = recaudos.filter((r) => (r.fuente ?? 'PASAJES') === 'PASAJES');
+  const expresosRec = recaudos.filter((r) => r.fuente === 'EXPRESOS');
+
+  // VH07 · 01-PASAJES
+  if (pasajesRec.length) {
+    bloques.push({
+      codigo: 'VH07',
+      titulo: '01-PASAJES',
+      filas: pasajesRec.map((r) => {
+        const val = Number(r.valor ?? 0);
+        return {
+          planilla: r.planilla || r.comprobante || comprobante,
+          fecha: ddmm(r.fecha),
+          doc: r.doc || '',
+          agencia: String(r.agencia || 'PASTO').toUpperCase(),
+          descripcion: String(r.descripcion || r.detalle || 'T VEHICULO').toUpperCase(),
+          psj: Number(r.psj ?? 0),
+          ingreso: val >= 0 ? val : 0,
+          egreso: val < 0 ? Math.abs(val) : 0,
+        };
+      }),
+    });
+  } else if (Number(l.totalpasajes ?? l.totalrecaudado ?? 0) > 0) {
+    bloques.push({
+      codigo: 'VH07',
+      titulo: '01-PASAJES',
+      filas: [{
+        planilla: comprobante,
+        fecha: fechaCorte,
+        doc: '',
+        agencia: 'PASTO',
+        descripcion: 'PRODUCIDO DE PASAJES',
+        psj: Number(l.pasajeros ?? 0),
+        ingreso: Number(l.totalpasajes ?? l.totalrecaudado ?? 0),
+        egreso: 0,
+      }],
+    });
+  }
+
+  // VH09 · 02-ENCOMIENDAS
+  const encomiendas: any[] = l.encomiendas ?? [];
+  if (encomiendas.length) {
+    bloques.push({
+      codigo: 'VH09',
+      titulo: '02-ENCOMIENDAS',
+      filas: encomiendas.map((e) => ({
+        planilla: e.referenciaencomienda || comprobante,
+        fecha: ddmm(e.fecha ?? l.hasta),
+        doc: '0',
+        agencia: String(e.agencia || 'PASTO').toUpperCase(),
+        descripcion: `ENCOMIENDA ${e.referenciaencomienda || ''}`.trim().toUpperCase(),
+        psj: 1,
+        ingreso: Number(e.valor ?? 0),
+        egreso: 0,
+      })),
+    });
+  } else if (Number(l.totalencomiendas ?? 0) > 0) {
+    bloques.push({
+      codigo: 'VH09',
+      titulo: '02-ENCOMIENDAS',
+      filas: [{
+        planilla: comprobante,
+        fecha: fechaCorte,
+        doc: '0',
+        agencia: 'PASTO',
+        descripcion: 'ENCOMIENDAS DESPACHADAS',
+        psj: 0,
+        ingreso: Number(l.totalencomiendas),
+        egreso: 0,
+      }],
+    });
+  }
+
+  // VH10 · 03-EXPRESOS
+  if (expresosRec.length) {
+    bloques.push({
+      codigo: 'VH10',
+      titulo: '03-EXPRESOS',
+      filas: expresosRec.map((r) => ({
+        planilla: r.planilla || r.comprobante || comprobante,
+        fecha: ddmm(r.fecha),
+        doc: r.doc || '',
+        agencia: String(r.agencia || 'PASTO').toUpperCase(),
+        descripcion: String(r.descripcion || 'V VEHICULO EXPRESOS').toUpperCase(),
+        psj: Number(r.psj ?? 0),
+        ingreso: Number(r.valor ?? 0) >= 0 ? Number(r.valor ?? 0) : 0,
+        egreso: Number(r.valor ?? 0) < 0 ? Math.abs(Number(r.valor ?? 0)) : 0,
+      })),
+    });
+  } else if (Number(l.totalexpresos ?? 0) > 0) {
+    bloques.push({
+      codigo: 'VH10',
+      titulo: '03-EXPRESOS',
+      filas: [{
+        planilla: comprobante,
+        fecha: fechaCorte,
+        doc: '',
+        agencia: 'PASTO',
+        descripcion: 'V VEHICULO EXPRESOS',
+        psj: 0,
+        ingreso: Number(l.totalexpresos),
+        egreso: 0,
+      }],
+    });
+  }
+
+  // Descuentos del extracto (E40 Cuota Admon, E01 Fondo Reposición, E02 Aporte Capital, E06 Fondo Accidentes, E07 Fondo Vehicular, etc.)
+  const det: any[] = l.detalle ?? [];
+  const descuentos = det.filter((d) => (d.grupo ?? 'DESCUENTO') === 'DESCUENTO');
+  for (const d of descuentos) {
+    const cod = String(d.codigoconcepto || d.codigocuenta || 'DESC').toUpperCase();
+    const nom = String(d.nombre || 'DESCUENTO').toUpperCase();
+    const esAdmonPasajes = /ADMON|ADMIN/i.test(nom) && !/EXPRESO|ENCOM|REMESA/i.test(nom) && (l.resumen?.agencias?.length > 0);
+    if (esAdmonPasajes) {
+      const tasa = Number(d.tasa || 0) / 100;
+      const ags: any[] = l.resumen.agencias;
+      let asignado = 0;
+      const filasAg: FilaExtracto[] = ags.map((a: any, idx: number) => {
+        const val = idx === ags.length - 1
+          ? Math.round((Number(d.valor) - asignado) * 100) / 100
+          : Math.round(Number(a.valor) * tasa * 100) / 100;
+        asignado += val;
+        return {
+          planilla: comprobante,
+          fecha: fechaCorte,
+          doc: '',
+          agencia: String(a.agencia || 'PASTO').toUpperCase(),
+          descripcion: `CTA ADMIN TIQUETES Sobre $${Number(a.valor).toLocaleString('en-US')}`,
+          psj: 0,
+          ingreso: 0,
+          egreso: Math.max(0, val),
+        };
+      });
+      bloques.push({ codigo: cod, titulo: `${cod}-${nom}`, filas: filasAg });
+    } else {
+      bloques.push({
+        codigo: cod,
+        titulo: `${cod}-${nom}`,
+        filas: [{
+          planilla: comprobante,
+          fecha: fechaCorte,
+          doc: '',
+          agencia: 'PASTO',
+          descripcion: `${etiquetaDesc(d)}${d.tipo === 'PORCENTAJE' ? ` Sobre $${Number(d.base).toLocaleString('en-US')}` : ''}`.toUpperCase(),
+          psj: 0,
+          ingreso: 0,
+          egreso: Number(d.valor ?? 0),
+        }],
+      });
+    }
+  }
+
+  // Interés de mora sobre saldo rojo (E08)
+  if (Number(l.interesmora ?? 0) > 0) {
+    bloques.push({
+      codigo: 'E08',
+      titulo: `E08-INTERES SALDO ROJO ${l.resumen?.tasaMora ?? ''}%`.trim(),
+      filas: [{
+        planilla: comprobante,
+        fecha: fechaCorte,
+        doc: '',
+        agencia: 'PASTO',
+        descripcion: `INTERES SALDO ROJO ${l.resumen?.tasaMora ?? ''}% Sobre $${Number(l.saldoanterior ?? 0).toLocaleString('en-US')}`,
+        psj: 0,
+        ingreso: 0,
+        egreso: Number(l.interesmora),
+      }],
+    });
+  }
+
+  // Cargos y abonos al socio agrupados por concepto (E12 Combustible, E13 Accesorios, E14 Anticipo, E34-E39 Nómina, CONDU, ANTV, etc.)
+  const cargosDet: any[] = l.cargosDetalle ?? [];
+  if (cargosDet.length) {
+    const porConcepto = new Map<string, BloqueExtracto>();
+    for (const c of cargosDet) {
+      const cod = String(c.codigoconcepto || 'CARGO').toUpperCase();
+      const nom = String(c.nombreconcepto || 'CARGOS AL SOCIO').toUpperCase();
+      const clave = `${cod}||${nom}`;
+      if (!porConcepto.has(clave)) {
+        porConcepto.set(clave, { codigo: cod, titulo: `${cod}-${nom}`, filas: [] });
+      }
+      const esAbono = String(c.naturaleza || 'CARGO').toUpperCase() === 'ABONO';
+      const val = Number(c.valor ?? 0);
+      porConcepto.get(clave)!.filas.push({
+        planilla: String(c.planilla || comprobante),
+        fecha: ddmm(c.fecha ?? l.hasta),
+        doc: String(c.numero || c.referencia || ''),
+        agencia: 'PASTO',
+        descripcion: String(c.descripcion || nom).toUpperCase(),
+        psj: 0,
+        ingreso: esAbono ? val : 0,
+        egreso: esAbono ? 0 : val,
+      });
+    }
+    for (const b of porConcepto.values()) bloques.push(b);
+  } else {
+    const cargosResumen = det.filter((d) => (d.grupo ?? 'DESCUENTO') === 'CARGO');
+    for (const c of cargosResumen) {
+      const cod = String(c.codigoconcepto || 'CARGO').toUpperCase();
+      const nom = String(c.nombre || 'CARGO').toUpperCase();
+      const val = Number(c.valor ?? 0);
+      bloques.push({
+        codigo: cod,
+        titulo: `${cod}-${nom}`,
+        filas: [{
+          planilla: comprobante,
+          fecha: fechaCorte,
+          doc: '',
+          agencia: 'PASTO',
+          descripcion: nom,
+          psj: 0,
+          ingreso: val < 0 ? Math.abs(val) : 0,
+          egreso: val >= 0 ? val : 0,
+        }],
+      });
+    }
+  }
+
+  // 2. Calcular saldo acumulado línea a línea y totales generales
+  let saldoCorrido = saldoAnteriorRaw;
+  let totalIngresos = 0;
+  let totalEgresos = 0;
+
+  const htmlBloques = bloques.map((b) => {
+    let subIng = 0;
+    let subEgr = 0;
+    const filasHtml = b.filas.map((f) => {
+      subIng += f.ingreso;
+      subEgr += f.egreso;
+      totalIngresos += f.ingreso;
+      totalEgresos += f.egreso;
+      saldoCorrido = Math.round((saldoCorrido + f.ingreso - f.egreso) * 100) / 100;
+      return `<tr>
+        <td class="col-planilla">${escHtml(f.planilla)}</td>
+        <td class="col-fecha">${escHtml(f.fecha)}</td>
+        <td class="col-doc">${escHtml(f.doc)}</td>
+        <td class="col-agencia">${escHtml(f.agencia)}</td>
+        <td class="col-desc">${escHtml(f.descripcion)}</td>
+        <td class="col-psj r">${f.psj}</td>
+        <td class="col-num r">${numExtracto(f.ingreso)}</td>
+        <td class="col-num r">${numExtracto(f.egreso)}</td>
+        <td class="col-saldo r">${numExtracto(saldoCorrido)}</td>
+      </tr>`;
+    }).join('');
+
+    return `
+      <table class="ext-table">
+        <thead>
+          <tr>
+            <th class="col-planilla">Planilla</th>
+            <th class="col-fecha">Fecha</th>
+            <th class="col-doc">Doc.</th>
+            <th class="col-agencia">Agencia</th>
+            <th class="col-desc">Descripción</th>
+            <th class="col-psj r">Psj</th>
+            <th class="col-num r">Ingresos</th>
+            <th class="col-num r">Egresos</th>
+            <th class="col-saldo r">SALDO</th>
+          </tr>
+        </thead>
+        <tbody>${filasHtml}</tbody>
+        <tfoot>
+          <tr class="sub-row">
+            <td colspan="2" class="sub-code">${escHtml(b.codigo)}</td>
+            <td colspan="4" class="sub-title r">${escHtml(b.titulo)}</td>
+            <td class="r">${numExtracto(subIng)}</td>
+            <td class="r">${numExtracto(subEgr)}</td>
+            <td class="r">${numExtracto(saldoCorrido)}</td>
+          </tr>
+        </tfoot>
+      </table>`;
+  }).join('');
+
+  // 3. Abrir ventana imprimible / Guardar como PDF con el diseño exacto del Extracto Cootranar
+  const w = window.open('', '_blank', 'width=980,height=920');
+  if (!w) { window.alert('Permite las ventanas emergentes para descargar/imprimir el extracto.'); return; }
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">
+    <title>Extracto Vehículo ${escHtml(l.numeromovil)} - ${escHtml(periodo)}</title>
+    <style>
+      @page { size: letter portrait; margin: 12mm 10mm 14mm 10mm; }
+      * { box-sizing: border-box; }
+      body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 14px; font-size: 9.5px; line-height: 1.25; }
+      .toolbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+      .toolbar button { padding: 6px 12px; border: 1px solid #0D3B8E; background: #0D3B8E; color: #fff; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 700; }
+      @media print { .toolbar { display: none; } body { padding: 0; } }
+      .hdr { margin-bottom: 8px; }
+      .hdr-company { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+      .hdr-nit { font-size: 10.5px; font-weight: 700; margin-bottom: 4px; }
+      .hdr-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 10px; font-weight: 700; margin-top: 2px; }
+      .hdr-line .val { font-weight: 800; }
+      .hdr-under { border-bottom: 1px solid #000; padding-bottom: 1px; }
+      table.ext-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed; }
+      table.ext-table thead th { text-align: left; font-weight: 400; font-size: 9px; padding: 3px 3px 4px; border-bottom: 0.5px solid #999; }
+      table.ext-table tbody td { padding: 1.8px 3px; font-size: 8.6px; vertical-align: top; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .r { text-align: right !important; font-variant-numeric: tabular-nums; }
+      .col-planilla { width: 12%; }
+      .col-fecha { width: 5.5%; }
+      .col-doc { width: 14%; }
+      .col-agencia { width: 9%; }
+      .col-desc { width: 25.5%; }
+      .col-psj { width: 4%; }
+      .col-num { width: 9.5%; }
+      .col-saldo { width: 11%; }
+      .sub-row td { padding: 7px 3px 5px; font-weight: 800; font-size: 9.5px; border-top: 0.8px solid #000; }
+      .sub-code { padding-left: 16px !important; }
+      .sub-title { padding-right: 12px !important; }
+      .totales-bar { display: flex; justify-content: flex-end; align-items: baseline; gap: 16px; border-top: 1.4px solid #000; padding-top: 7px; margin-top: 10px; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .totales-bar .lbl { margin-right: 28px; }
+      .totales-bar .cell { min-width: 82px; text-align: right; }
+      .pie { margin-top: 14px; font-size: 8.5px; color: #333; display: flex; justify-content: space-between; }
+    </style>
+  </head><body>
+    <div class="toolbar">
+      <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+    </div>
+    <div class="hdr">
+      <div class="hdr-company">${escHtml(empresaNombre)}</div>
+      <div class="hdr-nit">NIT. ${escHtml(nitTxt)}</div>
+      <div class="hdr-line">
+        <span>EXTRACTO DE CUENTA DEL VEHICULO No. &nbsp;<span class="val">${escHtml(l.numeromovil)}</span></span>
+        <span>PLACA: &nbsp;<span class="val">${escHtml(l.placa)}</span></span>
+        <span>PERIODO: &nbsp;<span class="val">${escHtml(periodo)}</span></span>
+        <span>Liq. &nbsp;<span class="val">${escHtml(l.idliquidacion)}</span></span>
+      </div>
+      <div class="hdr-line">
+        <span>Id. Propietario &nbsp;&nbsp;<span class="val">${escHtml(l.documento)} &nbsp; ${escHtml(String(l.propietario || '').toUpperCase())}</span></span>
+        <span>S. Anterior: &nbsp;<span class="val hdr-under">${numExtracto(saldoAnteriorRaw)}</span></span>
+        <span>Giro: &nbsp;<span class="val hdr-under">${numExtracto(giro)}</span></span>
+      </div>
+    </div>
+
+    ${htmlBloques}
+
+    <div class="totales-bar">
+      <span class="lbl">TOTALES</span>
+      <span class="cell">${numExtracto(totalIngresos)}</span>
+      <span class="cell">${numExtracto(totalEgresos)}</span>
+      <span class="cell">${numExtracto(saldoCorrido)}</span>
+    </div>
+
+    <div class="pie">
+      <span>Período: ${escHtml(String(l.desde).slice(0, 10))} a ${escHtml(String(l.hasta).slice(0, 10))} · Comprobante: ${escHtml(comprobante)} · Estado: ${escHtml(l.estado)}${l.estado === 'PAGADA' && l.comprobantepago ? ` · Pago ${escHtml(l.comprobantepago)} (${escHtml(String(l.fechapago).slice(0, 10))})` : ''}</span>
+      <span>Elaboró: ____________________ &nbsp; Propietario: ____________________</span>
+    </div>
+    <script>window.onload=function(){window.print();}</script>
+  </body></html>`);
+  w.document.close();
 }
 
 /** HTML del extracto de un socio (para imprimir uno o varios con salto de página). */
