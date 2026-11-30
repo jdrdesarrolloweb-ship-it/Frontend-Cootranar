@@ -99,6 +99,7 @@ const sections: NavSection[] = [
     items: [
       { path: ROUTES.ALMACEN, label: 'Resumen almacén', icon: 'monitoring', descripcion: 'Ventas del día, valor del inventario, alertas de stock mínimo y reportes.' },
       { path: ROUTES.ALMACEN_VENTA, label: 'Punto de venta', icon: 'point_of_sale', descripcion: 'Venta de repuestos y lubricantes a socios (contado o crédito) y público.' },
+      { path: ROUTES.CAJA, label: 'Caja (turnos X/Z)', icon: 'point_of_sale', descripcion: 'Apertura, movimientos, arqueo y cierre de turno (reportes X y Z).' },
       { path: ROUTES.ALMACEN_VENTAS, label: 'Ventas', icon: 'receipt_long', descripcion: 'Historial de ventas, recibos y anulaciones.' },
       { path: ROUTES.ALMACEN_INVENTARIO, label: 'Inventario', icon: 'warehouse', descripcion: 'Existencias por bodega, kárdex, costo promedio y ajustes.' },
       { path: ROUTES.ALMACEN_PRODUCTOS, label: 'Productos', icon: 'oil_barrel', descripcion: 'Catálogo de repuestos y lubricantes, precios y categorías.' },
@@ -110,16 +111,8 @@ const sections: NavSection[] = [
     ],
   },
   {
-    id: 'caja',
-    title: 'Caja',
-    icon: 'point_of_sale',
-    items: [
-      { path: ROUTES.CAJA, label: 'Caja', icon: 'point_of_sale', descripcion: 'Apertura, movimientos, arqueo y cierre de turno (reportes X y Z).' },
-    ],
-  },
-  {
     id: 'contabilidad-diaria',
-    title: 'Contabilidad · Operación',
+    title: 'Contabilidad',
     icon: 'account_balance',
     items: [
       { path: ROUTES.CONT, label: 'Dashboard y buscador', icon: 'monitoring', descripcion: 'Resumen financiero, alertas y buscador rápido de cualquier tarea contable.' },
