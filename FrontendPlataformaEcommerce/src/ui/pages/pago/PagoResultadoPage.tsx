@@ -16,6 +16,9 @@ export function PagoResultadoPage() {
 
   const status = params.get('status') ?? params.get('transaction_status');
   const reference = params.get('reference');
+  // Id de la transacción en Wompi (lo agrega Wompi al redirigir y el widget al terminar):
+  // el servidor lo usa para confirmar con Wompi que el pago está aprobado antes de emitir tiquetes.
+  const idTransaccion = params.get('id');
 
   const esAprobado = status === 'APPROVED';
   const esRechazado = status === 'DECLINED' || status === 'VOIDED';
@@ -33,7 +36,8 @@ export function PagoResultadoPage() {
 
     const fetchTiquetes = async () => {
       try {
-        const res = await httpClient.get(`/wompi/tiquetes/por-referencia/${reference}`);
+        const res = await httpClient.get(`/wompi/tiquetes/por-referencia/${encodeURIComponent(reference)}`,
+          { params: idTransaccion ? { id: idTransaccion } : undefined });
         const lista: TiqueteReferencia[] = res.data.tiquetes || [];
         setTiquetes(lista);
 
@@ -51,7 +55,7 @@ export function PagoResultadoPage() {
     };
 
     fetchTiquetes();
-  }, [esAprobado, reference, intentos]);
+  }, [esAprobado, reference, idTransaccion, intentos]);
 
   const handleDescargar = async (idTiquete: number, codigoTiquete?: string) => {
     setDescargandoId(idTiquete);

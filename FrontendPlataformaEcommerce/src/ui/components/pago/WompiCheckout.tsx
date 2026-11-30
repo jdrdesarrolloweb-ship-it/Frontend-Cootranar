@@ -180,6 +180,10 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
       config.customerData = customerData;
     }
 
+    // Al reabrir, quitar la ventana anterior: dos widgets superpuestos dejan la pantalla
+    // bloqueada con el indicador de carga de Wompi.
+    if (checkoutInstanciaRef.current) limpiarModalesWompi();
+
     console.log('[WompiCheckout] Abriendo checkout con WidgetCheckout oficial para ref:', datos.referencia);
     const checkout = new WompiWidget(config);
     checkoutInstanciaRef.current = checkout;
