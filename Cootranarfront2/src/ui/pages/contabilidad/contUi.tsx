@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { cont, type Centro, type Cuenta, type Tercero } from '../../../infrastructure/services/contabilidadApi';
@@ -148,5 +149,87 @@ export function AgenciaSelect() {
       <option value="0">Sin agencia (administración)</option>
       {(q.data ?? []).map((a) => <option key={a.idagencia} value={a.idagencia}>{a.nombre}{a.activo ? '' : ' (inactiva)'}</option>)}
     </select>
+  );
+}
+
+/**
+ * Sincroniza la pestaña activa de una página contable con ?tab= en la URL.
+ * Permite enlazar directo a cualquier sub-módulo (ej. /contabilidad/impuestos?tab=config).
+ */
+export function useTabUrl<T extends string>(defecto: T, validos: readonly T[]): [T, (next: T) => void] {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('tab') as T | null;
+  const actual: T = raw && validos.includes(raw) ? raw : defecto;
+  const cambiar = (next: T) => {
+    const copia = new URLSearchParams(params);
+    if (next === defecto) copia.delete('tab');
+    else copia.set('tab', next);
+    setParams(copia, { replace: true });
+  };
+  return [actual, cambiar];
+}
+
+/**
+ * Barra compacta de flujo guiado (Paso 1 → 2 → 3 → 4) con enlaces directos opcionales.
+ * Ayuda a entender en qué orden operar módulos complejos sin ocupar mucho espacio vertical.
+ */
+export function GuiaFlujo({
+  titulo,
+  pasos,
+  acciones,
+}: {
+  titulo: string;
+  pasos: { n: number; texto: string; detalle?: string; to?: string; onClick?: () => void }[];
+  acciones?: { label: string; to: string; icon?: string }[];
+}) {
+  return (
+    <div style={{
+      background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10,
+      padding: '10px 14px', marginBottom: 14, display: 'flex', flexWrap: 'wrap',
+      alignItems: 'center', justifyContent: 'space-between', gap: 10,
+    }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: 11, fontWeight: 800, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: 4 }}>
+          {titulo}
+        </span>
+        {pasos.map((p, idx) => {
+          const inner = (
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12,
+              background: 'white', border: '1px solid #e2e8f0', borderRadius: 999,
+              padding: '3px 10px', color: '#334155', cursor: p.to || p.onClick ? 'pointer' : 'default',
+            }} title={p.detalle}>
+              <span style={{
+                width: 17, height: 17, borderRadius: '50%', background: BLUE, color: 'white',
+                fontSize: 10, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }}>{p.n}</span>
+              <span style={{ fontWeight: 600 }}>{p.texto}</span>
+            </span>
+          );
+          return (
+            <React.Fragment key={p.n}>
+              {p.to ? <Link to={p.to} style={{ textDecoration: 'none' }}>{inner}</Link>
+                : p.onClick ? <button type="button" onClick={p.onClick} style={{ border: 'none', background: 'none', padding: 0, fontFamily: 'inherit' }}>{inner}</button>
+                  : inner}
+              {idx < pasos.length - 1 && <span style={{ color: '#94a3b8', fontSize: 12 }}>→</span>}
+            </React.Fragment>
+          );
+        })}
+      </div>
+      {acciones && acciones.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {acciones.map((a) => (
+            <Link key={a.to + a.label} to={a.to} style={{
+              display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700,
+              color: BLUE, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8,
+              padding: '4px 9px', textDecoration: 'none',
+            }}>
+              {a.icon && <span className="material-symbols-outlined" style={{ fontSize: 14 }}>{a.icon}</span>}
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

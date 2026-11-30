@@ -38,7 +38,7 @@ export const FacturasElectronicasPage = () => {
   const [page, setPage] = useState(1);
   const [ver, setVer] = useState<any | null>(null);
   const [exportando, setExportando] = useState(false);
-  const [reenviandoId, setReenviandoId] = useState<number | 'LOTE' | null>(null);
+  const [reenviandoId, setReenviandoId] = useState<string | null>(null);
   useEffect(() => { const t = setTimeout(() => { setBusqueda(texto.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [texto]);
 
   const refrescar = () => {
@@ -46,7 +46,7 @@ export const FacturasElectronicasPage = () => {
   };
 
   const reenviarTiquete = async (idTiquete: number) => {
-    setReenviandoId(idTiquete);
+    setReenviandoId(`T-${idTiquete}`);
     try {
       const { data } = await httpClient.post(`/wompi/tiquetes/${idTiquete}/reenviar-dian`, {});
       const r = data?.data ?? data;
@@ -58,6 +58,31 @@ export const FacturasElectronicasPage = () => {
           : prev));
       } else {
         m.err(new Error(r?.mensaje || 'Factus no pudo validar el tiquete en este momento'));
+      }
+    } catch (e) {
+      m.err(e);
+    } finally {
+      setReenviandoId(null);
+    }
+  };
+
+  const reenviarAlmacen = async (idVenta: number, esNotaCredito: boolean) => {
+    setReenviandoId(`A-${idVenta}-${esNotaCredito ? 'NC' : 'F'}`);
+    try {
+      const ruta = esNotaCredito ? `/almacen/ventas/${idVenta}/nota-credito` : `/almacen/ventas/${idVenta}/facturar`;
+      const { data } = await httpClient.patch(ruta, {});
+      const v = data?.data ?? data;
+      const estadoRes = esNotaCredito ? v?.estadonotacredito : v?.estadofactura;
+      const errorRes = esNotaCredito ? v?.errornotacredito : v?.errorfactura;
+      if (estadoRes === 'APROBADA') {
+        m.ok(esNotaCredito ? `Nota crédito ${v?.numeronotacredito ?? ''} aprobada por la DIAN` : `Factura ${v?.numerofactura ?? ''} aprobada por la DIAN`);
+        refrescar();
+        setVer((prev: any) => (prev && prev.origen === 'ALMACEN' && prev.idorigen === idVenta
+          ? { ...prev, numero: esNotaCredito ? v?.numeronotacredito : v?.numerofactura, cufe: esNotaCredito ? v?.cufenotacredito : v?.cufe, urlpdf: v?.urlfactura ?? prev.urlpdf, estado: 'APROBADA', estadonormal: 'APROBADA', mensaje: null }
+          : prev));
+      } else {
+        m.err(new Error(errorRes || 'Factus no pudo validar el documento de almacén'));
+        refrescar();
       }
     } catch (e) {
       m.err(e);
@@ -177,6 +202,9 @@ export const FacturasElectronicasPage = () => {
               {d.origen === 'TIQUETES' && !d.cufe && (
                 <Btn small variant="ghost" icon="send" title="Reenviar a la DIAN" disabled={reenviandoId !== null} onClick={() => reenviarTiquete(d.idorigen)} />
               )}
+              {d.origen === 'ALMACEN' && d.estadonormal !== 'APROBADA' && (
+                <Btn small variant="ghost" icon="send" title="Reenviar documento de almacén a la DIAN" disabled={reenviandoId !== null} onClick={() => reenviarAlmacen(d.idorigen, d.tipo === 'NOTA_CREDITO')} />
+              )}
               {d.urlpdf && <Btn small variant="ghost" icon="picture_as_pdf" title="Ver PDF" onClick={() => window.open(d.urlpdf, '_blank', 'noopener')} />}
               {d.cufe && <Btn small variant="ghost" icon="verified" title="Verificar en la DIAN" onClick={() => window.open(urlDian(d.cufe), '_blank', 'noopener')} />}
             </div>
@@ -202,7 +230,12 @@ export const FacturasElectronicasPage = () => {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
             {ver.origen === 'TIQUETES' && !ver.cufe && (
               <Btn variant="secondary" icon="send" disabled={reenviandoId !== null} onClick={() => reenviarTiquete(ver.idorigen)}>
-                {reenviandoId === ver.idorigen ? 'Enviando a DIAN…' : 'Reenviar a DIAN'}
+                {reenviandoId === `T-${ver.idorigen}` ? 'Enviando a DIAN…' : 'Reenviar a DIAN'}
+              </Btn>
+            )}
+            {ver.origen === 'ALMACEN' && ver.estadonormal !== 'APROBADA' && (
+              <Btn variant="secondary" icon="send" disabled={reenviandoId !== null} onClick={() => reenviarAlmacen(ver.idorigen, ver.tipo === 'NOTA_CREDITO')}>
+                {reenviandoId?.startsWith(`A-${ver.idorigen}-`) ? 'Enviando a DIAN…' : 'Reenviar a DIAN'}
               </Btn>
             )}
             {ver.cufe && <Btn variant="secondary" icon="verified" onClick={() => window.open(urlDian(ver.cufe), '_blank', 'noopener')}>Verificar en la DIAN</Btn>}

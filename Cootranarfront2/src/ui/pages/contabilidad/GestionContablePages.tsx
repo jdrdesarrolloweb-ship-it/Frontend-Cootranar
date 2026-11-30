@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont, type Cuenta } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
+import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker, Valor,
-  exportarExcel, hoyCO, inputStyle, money, pedirMotivo, useMensaje,
+  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, GuiaFlujo, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker, Valor,
+  exportarExcel, hoyCO, inputStyle, money, pedirMotivo, useMensaje, useTabUrl,
 } from './contUi';
 import { NominaElectronicaPanel } from './NominaElectronica';
 import { AsistenciaNominaPanel, EmpleadosNominaPanel, HerramientasNomina, PrestacionesNominaPanel, PrestamosNominaPanel, RetiroNominaPanel } from './NominaCompleta';
@@ -162,11 +163,26 @@ const PESTANAS_NOMINA: { id: PestanaNomina; label: string; icon: string }[] = [
   { id: 'prestaciones', label: 'Prestaciones', icon: 'savings' }, { id: 'retiro', label: 'Liquidación de contrato', icon: 'logout' },
 ];
 
+const TABS_NOMINA: readonly PestanaNomina[] = ['nominas', 'empleados', 'prestamos', 'asistencia', 'prestaciones', 'retiro'];
+
 export const NominaPage = () => {
-  const [pestana, setPestana] = useState<PestanaNomina>('nominas');
+  const [pestana, setPestana] = useTabUrl<PestanaNomina>('nominas', TABS_NOMINA);
   return (
     <Layout>
       <Tabs tabs={PESTANAS_NOMINA} value={pestana} onChange={setPestana} />
+      <GuiaFlujo
+        titulo="Flujo de nómina"
+        pasos={[
+          { n: 1, texto: 'Configurar empleados y PILA', onClick: () => setPestana('empleados') },
+          { n: 2, texto: 'Crear nómina y novedades', onClick: () => setPestana('nominas') },
+          { n: 3, texto: 'Causar nómina', detalle: 'Abre la nómina en borrador y haz clic en Causar' },
+          { n: 4, texto: 'PILA, Bancolombia y DIAN', detalle: 'Dentro del detalle de la nómina causada' },
+        ]}
+        acciones={[
+          { label: 'Parámetros (PAB / ARL / Aux.)', to: `${ROUTES.CONT_CONFIGURACION}?tab=parametros`, icon: 'tune' },
+          { label: 'UVT retención', to: `${ROUTES.CONT_IMPUESTOS}?tab=config`, icon: 'percent' },
+        ]}
+      />
       {pestana === 'nominas' && <NominasPanel />}
       {pestana === 'empleados' && <EmpleadosNominaPanel />}
       {pestana === 'prestamos' && <PrestamosNominaPanel />}

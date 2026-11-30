@@ -3,16 +3,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { useAuth } from '../../hooks/useAuth';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
-import { Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, Grid, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, useMensaje } from './contUi';
+import { ROUTES } from '../../../shared/constants';
+import { Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, Grid, GuiaFlujo, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, useMensaje, useTabUrl } from './contUi';
 import { TiposComprobante } from './ComplementosContables';
 import { ResolucionesPanel, UnificarPanel } from './HerramientasContables';
 
 type Tab = 'periodos' | 'empresa' | 'parametros' | 'tipos' | 'resoluciones' | 'unificar' | 'usuarios' | 'auditoria';
+const TABS_CONFIG: readonly Tab[] = ['periodos', 'empresa', 'parametros', 'tipos', 'resoluciones', 'unificar', 'usuarios', 'auditoria'];
 
 export const ConfiguracionContablePage = () => {
   const { user } = useAuth();
   const admin = user?.nombrerol === 'ADMINISTRADOR';
-  const [tab, setTab] = useState<Tab>('periodos');
+  const [tab, setTab] = useTabUrl<Tab>('periodos', TABS_CONFIG);
   return (
     <Layout>
       <Tabs value={tab} onChange={setTab} tabs={[
@@ -21,6 +23,21 @@ export const ConfiguracionContablePage = () => {
         { id: 'unificar', label: 'Unificar entidades', icon: 'merge' }, ...(admin ? [{ id: 'usuarios' as const, label: 'Contadores', icon: 'manage_accounts' }] : []),
         { id: 'auditoria', label: 'Auditoría', icon: 'policy' },
       ]} />
+      {tab === 'periodos' && (
+        <GuiaFlujo
+          titulo="Flujo de cierre"
+          pasos={[
+            { n: 1, texto: 'Procesar integraciones', to: ROUTES.CONT_INTEGRACIONES },
+            { n: 2, texto: 'Cerrar cada mes', detalle: 'Bloquea modificaciones en meses cerrados' },
+            { n: 3, texto: 'Cierre del ejercicio', detalle: 'Traslada resultados a 3605/3610 al 31 de diciembre' },
+            { n: 4, texto: 'Aplicación del excedente', detalle: 'Reservas y fondos Ley 79/88 según acta de asamblea' },
+          ]}
+          acciones={[
+            { label: 'UVT e Impuestos', to: `${ROUTES.CONT_IMPUESTOS}?tab=config`, icon: 'percent' },
+            { label: 'Sucursales (cajas)', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=sucursales`, icon: 'store' },
+          ]}
+        />
+      )}
       {tab === 'periodos' && <Periodos admin={admin} />}
       {tab === 'empresa' && <Empresa admin={admin} />}
       {tab === 'parametros' && <Parametros />}

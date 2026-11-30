@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
+import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker,
-  exportarExcel, hoyCO, inicioMes, inputStyle, money, pedirMotivo, useMensaje,
+  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, GuiaFlujo, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker,
+  exportarExcel, hoyCO, inicioMes, inputStyle, money, pedirMotivo, useMensaje, useTabUrl,
 } from './contUi';
 
 /**
@@ -12,16 +13,29 @@ import {
  * y sucursales (agencias).
  */
 type Pestana = 'cajamenor' | 'cartera' | 'deterioro' | 'planes' | 'sucursales';
+const TABS_NIIF: readonly Pestana[] = ['cajamenor', 'cartera', 'deterioro', 'planes', 'sucursales'];
 
 export const TesoreriaNiifPage = () => {
-  const [tab, setTab] = useState<Pestana>('cajamenor');
+  const [tab, setTab] = useTabUrl<Pestana>('cajamenor', TABS_NIIF);
   return (
     <Layout>
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'cajamenor', label: 'Caja menor', icon: 'payments' }, { id: 'cartera', label: 'Cartera por edades', icon: 'hourglass_bottom' },
         { id: 'deterioro', label: 'Deterioro NIIF', icon: 'trending_down' }, { id: 'planes', label: 'Planes de pago', icon: 'event_repeat' },
-        { id: 'sucursales', label: 'Sucursales', icon: 'store' },
+        { id: 'sucursales', label: 'Sucursales (agencias)', icon: 'store' },
       ]} />
+      <GuiaFlujo
+        titulo="Caja menor y NIIF"
+        pasos={[
+          { n: 1, texto: 'Constituir y reembolsar caja menor', onClick: () => setTab('cajamenor') },
+          { n: 2, texto: 'Analizar cartera 30/60/90/180', onClick: () => setTab('cartera') },
+          { n: 3, texto: 'Contabilizar deterioro o planes', onClick: () => setTab('deterioro') },
+        ]}
+        acciones={[
+          { label: 'Bancos y conciliación', to: ROUTES.CONT_TESORERIA, icon: 'account_balance' },
+          { label: 'Parámetros de deterioro', to: `${ROUTES.CONT_CONFIGURACION}?tab=parametros`, icon: 'tune' },
+        ]}
+      />
       {tab === 'cajamenor' && <CajaMenor />}
       {tab === 'cartera' && <Cartera />}
       {tab === 'deterioro' && <Deterioro />}

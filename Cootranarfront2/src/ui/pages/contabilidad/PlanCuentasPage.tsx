@@ -4,12 +4,15 @@ import { Layout } from '../../components/layout/Layout';
 import { cont, type Cuenta } from '../../../infrastructure/services/contabilidadApi';
 import {
   Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Modal, Tabla, Tabs, Valor, exportarExcel, hoyCO,
-  inputStyle, useMensaje,
+  inputStyle, useMensaje, useTabUrl,
 } from './contUi';
 import { NivelesPucPanel } from './HerramientasContables';
 
+type TabPuc = 'puc' | 'conceptos' | 'centros' | 'niveles';
+const TABS_PUC: readonly TabPuc[] = ['puc', 'conceptos', 'centros', 'niveles'];
+
 export const PlanCuentasPage = () => {
-  const [tab, setTab] = useState<'puc' | 'conceptos' | 'centros' | 'niveles'>('puc');
+  const [tab, setTab] = useTabUrl<TabPuc>('puc', TABS_PUC);
   return (
     <Layout>
       <Tabs value={tab} onChange={setTab} tabs={[

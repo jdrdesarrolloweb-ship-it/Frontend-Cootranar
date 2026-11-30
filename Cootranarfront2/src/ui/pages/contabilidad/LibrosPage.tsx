@@ -5,13 +5,14 @@ import { cont, type Cuenta } from '../../../infrastructure/services/contabilidad
 import { DatePicker } from '@/components/ui/date-picker';
 import {
   AgenciaSelect, Btn, Card, CardHeader, CentroSelect, useAgenciaFiltro, CuentaSelect, Field, FiltroFechas, Tabla, Tabs, Valor, escHtml, exportarExcel, hoyCO,
-  imprimirDocumento, inicioMes, inputStyle, money, tablaHtml,
+  imprimirDocumento, inicioMes, inputStyle, money, tablaHtml, useTabUrl,
 } from './contUi';
 
 type Tab = 'balance' | 'diario' | 'mayor' | 'auxiliar';
+const TABS_LIBROS: readonly Tab[] = ['balance', 'diario', 'mayor', 'auxiliar'];
 
 export const LibrosPage = () => {
-  const [tab, setTab] = useState<Tab>('balance');
+  const [tab, setTab] = useTabUrl<Tab>('balance', TABS_LIBROS);
   const [desde, setDesde] = useState(inicioMes());
   const [hasta, setHasta] = useState(hoyCO());
   return (

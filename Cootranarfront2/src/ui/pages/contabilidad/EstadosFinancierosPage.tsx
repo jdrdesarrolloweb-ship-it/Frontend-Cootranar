@@ -5,14 +5,15 @@ import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
   AgenciaSelect, Btn, Card, CardHeader, CentroSelect, useAgenciaFiltro, Field, FiltroFechas, Tabla, Tabs, Valor, escHtml, exportarExcel, hoyCO, imprimirDocumento,
-  money, tablaHtml,
+  money, tablaHtml, useTabUrl,
 } from './contUi';
 
 type Tab = 'situacion' | 'resultados' | 'flujo' | 'patrimonio' | 'comparativo';
+const TABS_ESTADOS: readonly Tab[] = ['situacion', 'resultados', 'flujo', 'patrimonio', 'comparativo'];
 const inicioAnio = () => `${hoyCO().slice(0, 4)}-01-01`;
 
 export const EstadosFinancierosPage = () => {
-  const [tab, setTab] = useState<Tab>('situacion');
+  const [tab, setTab] = useTabUrl<Tab>('situacion', TABS_ESTADOS);
   const empresa = useQuery({ queryKey: ['cont', 'empresa'], queryFn: () => cont.get('/empresa'), staleTime: 300_000 });
   const encabezado = (titulo: string, periodo: string) =>
     `<h1>${escHtml(empresa.data?.razonsocial ?? 'COOTRANAR')}</h1><div class="muted">NIT ${escHtml(empresa.data?.nit ?? '')}${empresa.data?.dv !== null && empresa.data?.dv !== undefined ? '-' + empresa.data.dv : ''}</div><h2>${escHtml(titulo)}</h2><div class="muted">${escHtml(periodo)} · Cifras en pesos colombianos</div>`;

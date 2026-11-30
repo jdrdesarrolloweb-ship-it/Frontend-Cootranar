@@ -3,23 +3,38 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
+import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Tabs, Valor, exportarExcel,
-  hoyCO, inicioMes, inputStyle, money, useMensaje,
+  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, Valor, exportarExcel,
+  hoyCO, inicioMes, inputStyle, money, useMensaje, useTabUrl,
 } from './contUi';
 
 type Tab = 'bancos' | 'conciliacion' | 'cxp' | 'cxc';
+const TABS_TESORERIA: readonly Tab[] = ['bancos', 'conciliacion', 'cxp', 'cxc'];
 
 export const TesoreriaPage = () => {
-  const [tab, setTab] = useState<Tab>('bancos');
+  const [tab, setTab] = useTabUrl<Tab>('bancos', TABS_TESORERIA);
   return (
     <Layout>
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'bancos', label: 'Bancos y transferencias', icon: 'account_balance' },
         { id: 'conciliacion', label: 'Conciliación bancaria', icon: 'fact_check' },
         { id: 'cxp', label: 'Cuentas por pagar', icon: 'request_quote' },
-        { id: 'cxc', label: 'Cartera por edades', icon: 'credit_score' },
+        { id: 'cxc', label: 'Cartera (CxC)', icon: 'credit_score' },
       ]} />
+      <GuiaFlujo
+        titulo="Tesorería"
+        pasos={[
+          { n: 1, texto: 'Cuentas bancarias', onClick: () => setTab('bancos') },
+          { n: 2, texto: 'Importar y conciliar extracto', onClick: () => setTab('conciliacion') },
+          { n: 3, texto: 'Pagar proveedores (CxP)', onClick: () => setTab('cxp') },
+        ]}
+        acciones={[
+          { label: 'Caja menor', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=cajamenor`, icon: 'payments' },
+          { label: 'Deterioro y planes NIIF', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=deterioro`, icon: 'trending_down' },
+          { label: 'Sucursales', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=sucursales`, icon: 'store' },
+        ]}
+      />
       {tab === 'bancos' && <Bancos />}
       {tab === 'conciliacion' && <Conciliacion />}
       {tab === 'cxp' && <CuentasPorPagar />}

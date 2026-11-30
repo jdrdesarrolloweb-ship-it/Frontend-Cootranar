@@ -3,17 +3,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
+import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Tabs, escHtml, exportarExcel,
-  hoyCO, imprimirDocumento, inicioMes, inputStyle, money, tablaHtml, useMensaje,
+  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, escHtml, exportarExcel,
+  hoyCO, imprimirDocumento, inicioMes, inputStyle, money, tablaHtml, useMensaje, useTabUrl,
 } from './contUi';
 import { RentaPanel } from './ComplementosContables';
 import { ReasignarBasesPanel } from './HerramientasContables';
 
 type Tab = 'config' | 'iva' | 'retenciones' | 'exogena' | 'ica' | 'renta' | 'bases';
+const TABS_IMPUESTOS: readonly Tab[] = ['iva', 'retenciones', 'exogena', 'ica', 'renta', 'bases', 'config'];
 
 export const ImpuestosPage = () => {
-  const [tab, setTab] = useState<Tab>('iva');
+  const [tab, setTab] = useTabUrl<Tab>('iva', TABS_IMPUESTOS);
   return (
     <Layout>
       <Tabs value={tab} onChange={setTab} tabs={[
@@ -21,8 +23,20 @@ export const ImpuestosPage = () => {
         { id: 'exogena', label: 'Información exógena', icon: 'description' }, { id: 'ica', label: 'ICA', icon: 'location_city' },
         { id: 'renta', label: 'Impuesto de renta', icon: 'account_balance' },
         { id: 'bases', label: 'Reasignar bases', icon: 'calculate' },
-        { id: 'config', label: 'Configuración', icon: 'settings' },
+        { id: 'config', label: 'UVT y tarifas', icon: 'settings' },
       ]} />
+      <GuiaFlujo
+        titulo="Tributario"
+        pasos={[
+          { n: 1, texto: 'Registrar UVT y tarifas', onClick: () => setTab('config') },
+          { n: 2, texto: 'Revisar IVA y Retenciones', onClick: () => setTab('iva') },
+          { n: 3, texto: 'Generar Exógena / Renta RTE', onClick: () => setTab('exogena') },
+        ]}
+        acciones={[
+          { label: 'Facturación electrónica', to: ROUTES.CONT_FACTURAS, icon: 'receipt' },
+          { label: 'Resoluciones DIAN', to: `${ROUTES.CONT_CONFIGURACION}?tab=resoluciones`, icon: 'verified' },
+        ]}
+      />
       <p style={{ fontSize: 12, color: '#64748b', marginTop: -6 }}>Informes de apoyo para las declaraciones. Deben ser revisados por el contador frente a las especificaciones vigentes de la DIAN y del municipio.</p>
       {tab === 'iva' && <Iva />}
       {tab === 'retenciones' && <Retenciones />}
