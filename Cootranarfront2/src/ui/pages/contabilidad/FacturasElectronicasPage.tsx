@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
+import { httpClient } from '../../../infrastructure/api/httpClient';
 import {
   Alerta, Badge, Btn, Card, CardHeader, FiltroFechas, Grid, Kpi, Modal, Paginador, Tabla, Valor,
   exportarExcel, hoyCO, inicioMes, inputStyle, money, useMensaje,
@@ -25,6 +26,7 @@ const urlDian = (cufe: string) => `https://catalogo-vpfe.dian.gov.co/document/se
 const fechaHora = (f: string) => String(f).replace('T', ' ').slice(0, 16);
 
 export const FacturasElectronicasPage = () => {
+  const qc = useQueryClient();
   const m = useMensaje();
   const [desde, setDesde] = useState(inicioMes());
   const [hasta, setHasta] = useState(hoyCO());
@@ -36,7 +38,62 @@ export const FacturasElectronicasPage = () => {
   const [page, setPage] = useState(1);
   const [ver, setVer] = useState<any | null>(null);
   const [exportando, setExportando] = useState(false);
+  const [reenviandoId, setReenviandoId] = useState<number | 'LOTE' | null>(null);
   useEffect(() => { const t = setTimeout(() => { setBusqueda(texto.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [texto]);
+
+  const refrescar = () => {
+    qc.invalidateQueries({ queryKey: ['cont', 'fe'] });
+  };
+
+  const reenviarTiquete = async (idTiquete: number) => {
+    setReenviandoId(idTiquete);
+    try {
+      const { data } = await httpClient.post(`/wompi/tiquetes/${idTiquete}/reenviar-dian`, {});
+      const r = data?.data ?? data;
+      if (r?.estado === 'APROBADA') {
+        m.ok(r.mensaje || `Tiquete #${idTiquete} validado por la DIAN`);
+        refrescar();
+        setVer((prev: any) => (prev && prev.origen === 'TIQUETES' && prev.idorigen === idTiquete
+          ? { ...prev, numero: r.numero ?? prev.numero, cufe: r.cufe ?? prev.cufe, urlpdf: r.urlpdf ?? prev.urlpdf, estado: 'APROBADA', estadonormal: 'APROBADA' }
+          : prev));
+      } else {
+        m.err(new Error(r?.mensaje || 'Factus no pudo validar el tiquete en este momento'));
+      }
+    } catch (e) {
+      m.err(e);
+    } finally {
+      setReenviandoId(null);
+    }
+  };
+
+  const reenviarPendientes = async () => {
+    setReenviandoId('LOTE');
+    try {
+      const { data } = await httpClient.post('/wompi/tiquetes/reenviar-pendientes-dian', { limite: 20 });
+      const r = data?.data ?? data;
+      if (r?.omitido) {
+        m.ok(r.mensaje || 'Ya hay un reenvío en curso');
+      } else if (r?.bloqueado) {
+        m.err(new Error(
+          r.aprobadas > 0
+            ? `Se aprobaron ${r.aprobadas} factura(s), pero Factus bloqueó la cola: ${r.mensaje || 'factura pendiente en Factus (409)'}`
+            : `Factus bloqueó el envío (409): ${r.mensaje || 'hay una factura pendiente en cola en el sandbox de Factus'}`
+        ));
+        if (r.aprobadas > 0) refrescar();
+      } else if (r?.pendientes === 0) {
+        m.ok('No hay tiquetes pendientes por enviar a la DIAN');
+      } else if (r?.aprobadas > 0) {
+        m.ok(`Se validaron ${r.aprobadas} de ${r.pendientes} tiquete(s) ante la DIAN`);
+        refrescar();
+      } else {
+        m.err(new Error(r?.mensaje || 'No se pudieron validar los tiquetes pendientes'));
+      }
+    } catch (e) {
+      m.err(e);
+    } finally {
+      setReenviandoId(null);
+    }
+  };
 
   const filtros = { desde, hasta, origen: origen || undefined, estado: estado || undefined, tipo: tipo || undefined, busqueda: busqueda || undefined };
   const resumen = useQuery({ queryKey: ['cont', 'fe', 'resumen', desde, hasta, tipo, busqueda], queryFn: () => cont.get<any>('/facturas-electronicas/resumen', filtros) });
@@ -101,6 +158,11 @@ export const FacturasElectronicasPage = () => {
             <option value="">Todos los documentos</option>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Número, CUFE, cliente o cédula" style={{ ...inputStyle, width: 220, padding: '7px 10px' }} />
+          {(r?.porOrigen?.find((o: any) => o.origen === 'TIQUETES')?.pendientes ?? 0) > 0 && (
+            <Btn variant="secondary" icon="send" disabled={reenviandoId !== null} onClick={reenviarPendientes}>
+              {reenviandoId === 'LOTE' ? 'Enviando a DIAN…' : 'Reenviar pendientes a DIAN'}
+            </Btn>
+          )}
           <Btn variant="secondary" icon="download" disabled={exportando || !q.data?.items?.length} onClick={excel}>{exportando ? 'Exportando…' : 'Excel'}</Btn>
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={q.data?.items ?? []} clave={(d: any) => `${d.origen}-${d.tipo}-${d.idorigen}`} onFila={setVer} vacio="No hay documentos electrónicos con esos filtros" columnas={[
@@ -112,6 +174,9 @@ export const FacturasElectronicasPage = () => {
           { label: 'Estado', render: (d: any) => <><Badge tone={TONO[d.estadonormal]}>{d.estado}</Badge>{d.cufe && <div style={{ fontSize: 10.5, color: '#15803d', marginTop: 2 }}>con CUFE</div>}</> },
           { label: '', render: (d: any) => (
             <div style={{ display: 'flex', gap: 2 }} onClick={(e) => e.stopPropagation()}>
+              {d.origen === 'TIQUETES' && !d.cufe && (
+                <Btn small variant="ghost" icon="send" title="Reenviar a la DIAN" disabled={reenviandoId !== null} onClick={() => reenviarTiquete(d.idorigen)} />
+              )}
               {d.urlpdf && <Btn small variant="ghost" icon="picture_as_pdf" title="Ver PDF" onClick={() => window.open(d.urlpdf, '_blank', 'noopener')} />}
               {d.cufe && <Btn small variant="ghost" icon="verified" title="Verificar en la DIAN" onClick={() => window.open(urlDian(d.cufe), '_blank', 'noopener')} />}
             </div>
@@ -135,6 +200,11 @@ export const FacturasElectronicasPage = () => {
           <Dato k={ver.origen === 'NOMINA' ? 'CUNE' : 'CUFE'} v={<span style={{ fontFamily: 'monospace', fontSize: 11.5, wordBreak: 'break-all' }}>{ver.cufe ?? '—'}</span>} />
           {ver.mensaje && <div style={{ marginTop: 10 }}><Alerta msg={{ tipo: 'err', texto: ver.mensaje }} /></div>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            {ver.origen === 'TIQUETES' && !ver.cufe && (
+              <Btn variant="secondary" icon="send" disabled={reenviandoId !== null} onClick={() => reenviarTiquete(ver.idorigen)}>
+                {reenviandoId === ver.idorigen ? 'Enviando a DIAN…' : 'Reenviar a DIAN'}
+              </Btn>
+            )}
             {ver.cufe && <Btn variant="secondary" icon="verified" onClick={() => window.open(urlDian(ver.cufe), '_blank', 'noopener')}>Verificar en la DIAN</Btn>}
             {ver.urlpdf && <Btn icon="picture_as_pdf" onClick={() => window.open(ver.urlpdf, '_blank', 'noopener')}>Ver PDF</Btn>}
           </div>
