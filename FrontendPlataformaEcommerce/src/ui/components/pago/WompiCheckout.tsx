@@ -94,6 +94,37 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
     };
   }, [datos.referencia, limpiarModalesWompi]);
 
+  // 1b. Respaldo de sondeo cada 2.5s sobre pagowompi para redirigir automáticamente apenas se apruebe
+  useEffect(() => {
+    if (!abierto) return;
+    let cancelado = false;
+    const intervalo = setInterval(async () => {
+      try {
+        const { data } = await supabase
+          .from('pagowompi')
+          .select('estado')
+          .eq('referencia', datos.referencia)
+          .maybeSingle();
+        if (cancelado || !data?.estado) return;
+        if (data.estado === 'APROBADO') {
+          clearInterval(intervalo);
+          limpiarModalesWompi();
+          window.location.href = `${ROUTES.PAGO_RESULTADO}?status=APPROVED&reference=${datos.referencia}`;
+        } else if (data.estado === 'RECHAZADO') {
+          clearInterval(intervalo);
+          limpiarModalesWompi();
+          window.location.href = `${ROUTES.PAGO_RESULTADO}?status=DECLINED&reference=${datos.referencia}`;
+        }
+      } catch {
+        // Ignorar errores transitorios de red
+      }
+    }, 2500);
+    return () => {
+      cancelado = true;
+      clearInterval(intervalo);
+    };
+  }, [abierto, datos.referencia, limpiarModalesWompi]);
+
   // 2. Instanciar y abrir WidgetCheckout
   const abrirPasarela = useCallback(() => {
     const WompiWidget = (window as any).WidgetCheckout;
@@ -138,7 +169,10 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
       }
     };
 
-    if (datos.redirectUrl && datos.redirectUrl.trim()) {
+    // Usar siempre la URL de resultado del frontend actual (evita WOMPI_REDIRECT_URL de ejemplo como tusitio.com)
+    if (typeof window !== 'undefined') {
+      config.redirectUrl = `${window.location.origin}${ROUTES.PAGO_RESULTADO}`;
+    } else if (datos.redirectUrl && datos.redirectUrl.trim()) {
       config.redirectUrl = datos.redirectUrl.trim();
     }
 
@@ -154,11 +188,20 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
     try {
       checkout.open((result: any) => {
         console.log('[WompiCheckout] Callback WidgetCheckout finalizado:', result);
+        const tx = result?.transaction;
+        const estadoTx = String(tx?.status || '').toUpperCase();
+        if (estadoTx === 'APPROVED') {
+          limpiarModalesWompi();
+          window.location.href = `${ROUTES.PAGO_RESULTADO}?status=APPROVED&reference=${datos.referencia}${tx?.id ? `&id=${tx.id}` : ''}`;
+        } else if (estadoTx === 'DECLINED' || estadoTx === 'VOIDED' || estadoTx === 'ERROR') {
+          limpiarModalesWompi();
+          window.location.href = `${ROUTES.PAGO_RESULTADO}?status=DECLINED&reference=${datos.referencia}${tx?.id ? `&id=${tx.id}` : ''}`;
+        }
       });
     } catch (err) {
       console.error('[WompiCheckout] Error al llamar checkout.open():', err);
     }
-  }, [datos]);
+  }, [datos, limpiarModalesWompi]);
 
   // 3. Intento de apertura automática una sola vez al montar
   useEffect(() => {
