@@ -225,7 +225,7 @@ export function PagoResultadoPage() {
                           </div>
                           <button
                             onClick={() => handleDescargar(tiquete.idTiquete, tiquete.codigoTiquete)}
-                            disabled={descargandoId === tiquete.idTiquete || !tiquete.tienePdf}
+                            disabled={descargandoId === tiquete.idTiquete || (!tiquete.tienePdf && intentos < 5)}
                             className="px-4 py-2 bg-[#0e3a8c] text-white rounded-lg text-sm font-bold hover:bg-blue-900 transition-all shadow-sm flex items-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {descargandoId === tiquete.idTiquete ? (
@@ -236,7 +236,7 @@ export function PagoResultadoPage() {
                             ) : (
                               <>
                                 <span className="material-symbols-outlined text-sm">download</span>
-                                <span className="hidden sm:inline">{tiquete.tienePdf ? 'Descargar PDF' : 'Preparando...'}</span>
+                                <span className="hidden sm:inline">{tiquete.tienePdf || intentos >= 5 ? 'Descargar PDF' : 'Preparando...'}</span>
                               </>
                             )}
                           </button>

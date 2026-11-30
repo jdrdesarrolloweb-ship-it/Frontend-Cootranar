@@ -464,7 +464,7 @@ function ModalDetalleCliente({
           <button
             type="button"
             onClick={() => onDescargarPdf(tiquete)}
-            disabled={!tiquete.urlpdf || descargando}
+            disabled={descargando}
             style={{
               flex: '1 1 155px',
               padding: '10px 14px',
@@ -478,10 +478,10 @@ function ModalDetalleCliente({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '7px',
-              cursor: !tiquete.urlpdf || descargando ? 'not-allowed' : 'pointer',
-              opacity: !tiquete.urlpdf || descargando ? 0.55 : 1,
+              cursor: descargando ? 'not-allowed' : 'pointer',
+              opacity: descargando ? 0.55 : 1,
             }}
-            title={tiquete.urlpdf ? 'Descargar copia PDF del tiquete' : 'PDF no disponible para este tiquete'}
+            title="Descargar copia PDF del tiquete"
           >
             <span className={`material-symbols-outlined ${descargando ? 'animate-spin' : ''}`} style={{ fontSize: '17px' }}>
               {descargando ? 'progress_activity' : 'download'}
