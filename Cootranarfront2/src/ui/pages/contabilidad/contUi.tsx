@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { create } from 'zustand';
 import { cont, type Centro, type Cuenta, type Tercero } from '../../../infrastructure/services/contabilidadApi';
 import { inputStyle, money, BLUE } from '../almacen/almacenUi';
 
@@ -129,5 +130,23 @@ export function Kpi({ label, valor, tono }: { label: string; valor: React.ReactN
       <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
       <div style={{ fontSize: 19, fontWeight: 800, color: tono ?? '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{valor}</div>
     </div>
+  );
+}
+
+// ── Sucursal (agencia) para libros y estados financieros ────────────────────
+type FiltroAgencia = { idagencia: number | null; set: (v: number | null) => void };
+const useFiltroAgenciaStore = create<FiltroAgencia>((set) => ({ idagencia: null, set: (v) => set({ idagencia: v }) }));
+/** Sucursal elegida (null = todas; 0 = sin agencia / administración). Compartida entre Libros y Estados. */
+export const useAgenciaFiltro = () => useFiltroAgenciaStore((s) => s.idagencia);
+
+export function AgenciaSelect() {
+  const { idagencia, set } = useFiltroAgenciaStore();
+  const q = useQuery({ queryKey: ['cont', 'agencias'], queryFn: () => cont.get<{ idagencia: number; nombre: string; activo: boolean }[]>('/agencias'), staleTime: 300_000 });
+  return (
+    <select value={idagencia ?? ''} onChange={(e) => set(e.target.value === '' ? null : Number(e.target.value))} style={{ ...inputStyle, width: 210 }} aria-label="Sucursal">
+      <option value="">Todas las sucursales</option>
+      <option value="0">Sin agencia (administración)</option>
+      {(q.data ?? []).map((a) => <option key={a.idagencia} value={a.idagencia}>{a.nombre}{a.activo ? '' : ' (inactiva)'}</option>)}
+    </select>
   );
 }

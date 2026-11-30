@@ -25,6 +25,13 @@ const PRESTACIONES = [
   { id: 'INTERESES', label: 'Intereses sobre cesantías' }, { id: 'VACACIONES', label: 'Vacaciones' },
 ];
 
+/** Descarga un archivo de texto plano (archivos de banco y PILA: ASCII con fin de línea CRLF). */
+export function descargarTexto(nombre: string, contenido: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenido], { type: 'text/plain;charset=us-ascii' }));
+  a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // Herramientas dentro del detalle de una nómina
 // ════════════════════════════════════════════════════════════════════════════
@@ -91,6 +98,24 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
     } catch (e) { err(e); }
   };
 
+  const archivoPab = async () => {
+    const sec = window.prompt('Secuencia de envío del día (1-99; no se puede repetir el mismo día):', '1');
+    if (!sec) return;
+    try {
+      const r: any = await cont.get(`/nominas/${nomina.idnomina}/archivo-bancolombia`, { secuencia: sec });
+      descargarTexto(r.nombre, r.contenido);
+      const aviso = r.advertencias.length ? ` · revisar: ${r.advertencias.join('; ')}` : '';
+      (r.advertencias.length ? err(new Error(`PAB con ${r.registros} pago(s) por ${money(r.total)}${aviso}`)) : ok(`Archivo PAB Bancolombia: ${r.registros} pago(s) por ${money(r.total)}, aplicación ${r.fechaAplicacion}`));
+    } catch (e) { err(e); }
+  };
+  const archivoPila = async () => {
+    try {
+      const r: any = await cont.get(`/nominas/${nomina.idnomina}/archivo-pila`);
+      descargarTexto(r.nombre, r.contenido);
+      (r.advertencias.length ? err(new Error(`Plano PILA generado con pendientes: ${r.advertencias.join('; ')}`)) : ok(`Plano PILA ${r.periodoPension} (salud ${r.periodoSalud}). ${r.nota}`));
+    } catch (e) { err(e); }
+  };
+
   const tipos = cat.data?.tipos ?? [];
   return (
     <div style={{ marginTop: 16, borderTop: '1px solid #e8edf2', paddingTop: 12 }}>
@@ -105,6 +130,8 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
         <Btn small variant="secondary" icon="health_and_safety" onClick={excelPila}>Seguridad social</Btn>
         <Btn small variant="secondary" icon="account_balance" onClick={() => archivoBanco('xlsx')}>Archivo banco (Excel)</Btn>
         <Btn small variant="ghost" icon="description" onClick={() => archivoBanco('csv')}>CSV</Btn>
+        <Btn small variant="secondary" icon="account_balance" onClick={archivoPab}>PAB Bancolombia</Btn>
+        <Btn small variant="secondary" icon="upload_file" onClick={archivoPila}>Plano PILA</Btn>
       </div>
       <Tabla filas={nomina.detalle} clave={(d: any) => d.idtercero} columnas={[
         { label: 'Empleado', render: (d: any) => d.nombre },
@@ -234,6 +261,10 @@ export function EmpleadosNominaPanel() {
             <Field label="Fondo de cesantías"><input value={form.fondocesantias ?? ''} onChange={(e) => setForm({ ...form, fondocesantias: e.target.value })} style={inputStyle} /></Field>
             <Field label="Caja de compensación"><input value={form.cajacompensacion ?? ''} onChange={(e) => setForm({ ...form, cajacompensacion: e.target.value })} style={inputStyle} /></Field>
             <Field label="Clase de riesgo ARL"><select value={form.clasesriesgo ?? 1} onChange={(e) => setForm({ ...form, clasesriesgo: Number(e.target.value) })} style={inputStyle}>{[1, 2, 3, 4, 5].map((c) => <option key={c} value={c}>Clase {c}</option>)}</select></Field>
+            <Field label="Código banco (ACH)"><input value={form.codigobanco ?? ''} onChange={(e) => setForm({ ...form, codigobanco: e.target.value })} style={inputStyle} placeholder={form.codigobancosugerido ? `${form.codigobancosugerido} (sugerido para ${form.banco})` : 'Ej. 1007 Bancolombia'} /></Field>
+            <Field label="Código EPS (PILA)"><input value={form.codigoeps ?? ''} onChange={(e) => setForm({ ...form, codigoeps: e.target.value })} style={inputStyle} placeholder="Ej. EPS037" maxLength={6} /></Field>
+            <Field label="Código AFP (PILA)"><input value={form.codigoafp ?? ''} onChange={(e) => setForm({ ...form, codigoafp: e.target.value })} style={inputStyle} placeholder="Ej. 230301" maxLength={6} /></Field>
+            <Field label="Código caja (PILA)"><input value={form.codigoccf ?? ''} onChange={(e) => setForm({ ...form, codigoccf: e.target.value })} style={inputStyle} placeholder="Ej. CCF35" maxLength={6} /></Field>
             <Field label="Auxilio de transporte"><select value={form.auxiliotransporte === false ? 'no' : 'si'} onChange={(e) => setForm({ ...form, auxiliotransporte: e.target.value === 'si' })} style={inputStyle}><option value="si">Sí (hasta 2 SMMLV)</option><option value="no">No</option></select></Field>
           </Grid>
           <h4 style={{ margin: '14px 0 6px', fontSize: 13 }}>Retención en la fuente (procedimiento 1)</h4>
@@ -375,6 +406,20 @@ export function AsistenciaNominaPanel() {
     onSuccess: (r: any) => { m.ok(r.registradas ? 'Marcación registrada' : 'Ya existía'); setForm(null); invalidar(); }, onError: (e) => m.err(e),
   });
   const anular = useMutation({ mutationFn: (id: number) => cont.patch(`/nominas/marcaciones/${id}/anular`), onSuccess: () => { m.ok('Marcación anulada'); invalidar(); }, onError: (e) => m.err(e) });
+  const [importar, setImportar] = useState<any | null>(null);
+  const [verDisp, setVerDisp] = useState(false);
+  const importarM = useMutation({
+    mutationFn: () => cont.post('/nominas/marcaciones/importar', { contenido: importar.contenido, formato: importar.formato, medio: importar.medio, dispositivo: importar.archivo }),
+    onSuccess: (r: any) => { m.ok(`${r.leidas} marca(s) leídas: ${r.registradas} nuevas, ${r.duplicadas} ya existían${r.totalRechazadas ? `, ${r.totalRechazadas} línea(s) no reconocidas` : ''}${r.errores.length ? `, ${r.errores.length} con error (${r.errores.slice(0, 2).map((e: any) => e.mensaje).join('; ')})` : ''}`); setImportar(null); invalidar(); },
+    onError: (e) => m.err(e),
+  });
+  const leerArchivo = (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 5_000_000) { m.err(new Error('Archivo demasiado grande (máx. 5 MB)')); return; }
+    const r = new FileReader();
+    r.onload = () => setImportar((x: any) => ({ ...x, contenido: String(r.result ?? ''), archivo: f.name }));
+    r.readAsText(f);
+  };
   const h = (v: number) => (v ? v.toLocaleString('es-CO', { maximumFractionDigits: 2 }) : '—');
   return (
     <>
@@ -384,6 +429,8 @@ export function AsistenciaNominaPanel() {
           <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} style={{ ...inputStyle, width: 150 }} aria-label="Desde" />
           <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} style={{ ...inputStyle, width: 150 }} aria-label="Hasta" />
           <select value={vista} onChange={(e) => setVista(e.target.value as any)} style={{ ...inputStyle, width: 170 }} aria-label="Vista"><option value="horas">Horas por empleado</option><option value="marcas">Marcaciones</option></select>
+          <Btn variant="secondary" icon="upload_file" onClick={() => setImportar({ formato: 'AUTO', medio: 'BIOMETRICO', contenido: '', archivo: '' })}>Importar archivo</Btn>
+          <Btn variant="secondary" icon="router" onClick={() => setVerDisp(true)}>Lectores</Btn>
           <Btn icon="add" onClick={() => setForm({ fechahora: `${hoyCO()}T07:00`, tipo: '' })}>Marcación manual</Btn>
         </CardHeader>
         <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>Los lectores biométricos, de tarjeta o QR envían las marcas a <code>POST /api/contabilidad/nominas/marcaciones</code> con el código de marcación del empleado. Las horas se clasifican con la jornada diaria configurada; nocturno desde las 19 h; domingos y festivos de Colombia con recargo dominical. En la nómina, <b>Horas desde marcaciones</b> las convierte en novedades.</p>
@@ -406,6 +453,22 @@ export function AsistenciaNominaPanel() {
           ]} />
         )}
       </Card>
+      {importar && (
+        <Modal titulo="Importar marcaciones del reloj" onClose={() => setImportar(null)} ancho={720}>
+          <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>Acepta el archivo de registros de los relojes ZKTeco y similares (<code>attlog.dat</code> o TXT: código, fecha y hora, verificación, estado 0 entrada / 1 salida) o un CSV <code>código;AAAA-MM-DD HH:MM;ENTRADA|SALIDA</code>. El código debe ser el <b>código de marcación</b> del empleado. Las marcas repetidas no se duplican.</p>
+          <Grid cols={3}>
+            <Field label="Archivo" required><input type="file" accept=".dat,.txt,.csv" onChange={(e) => leerArchivo(e.target.files?.[0])} style={inputStyle} /></Field>
+            <Field label="Formato"><select value={importar.formato} onChange={(e) => setImportar({ ...importar, formato: e.target.value })} style={inputStyle}><option value="AUTO">Detectar</option><option value="ZKTECO">ZKTeco / tabulado</option><option value="CSV">CSV</option></select></Field>
+            <Field label="Medio"><select value={importar.medio} onChange={(e) => setImportar({ ...importar, medio: e.target.value })} style={inputStyle}><option value="BIOMETRICO">Biométrico</option><option value="TARJETA">Tarjeta</option><option value="QR">QR</option></select></Field>
+          </Grid>
+          {importar.contenido && <pre style={{ maxHeight: 160, overflow: 'auto', background: '#f8fafc', padding: 8, fontSize: 11.5, marginTop: 10 }}>{importar.contenido.split(/\r?\n/).slice(0, 8).join('\n')}</pre>}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+            <Btn variant="secondary" onClick={() => setImportar(null)}>Cancelar</Btn>
+            <Btn icon="upload" disabled={!importar.contenido || importarM.isPending} onClick={() => importarM.mutate()}>{importarM.isPending ? 'Importando…' : 'Importar'}</Btn>
+          </div>
+        </Modal>
+      )}
+      {verDisp && <DispositivosModal onClose={() => setVerDisp(false)} ok={m.ok} err={m.err} />}
       {form && (
         <Modal titulo="Marcación manual" onClose={() => setForm(null)} ancho={640}>
           <Grid cols={2}>
@@ -421,6 +484,43 @@ export function AsistenciaNominaPanel() {
         </Modal>
       )}
     </>
+  );
+}
+
+function DispositivosModal({ onClose, ok, err }: { onClose: () => void; ok: (t: string) => void; err: (e: unknown) => void }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['cont', 'nomina', 'dispositivos'], queryFn: () => cont.get<any[]>('/nominas/dispositivos') });
+  const [nuevo, setNuevo] = useState({ nombre: '', ubicacion: '' });
+  const [llave, setLlave] = useState<any | null>(null);
+  const crear = useMutation({ mutationFn: () => cont.post('/nominas/dispositivos', nuevo), onSuccess: (r: any) => { setLlave(r); setNuevo({ nombre: '', ubicacion: '' }); qc.invalidateQueries({ queryKey: ['cont', 'nomina', 'dispositivos'] }); }, onError: err });
+  const regenerar = useMutation({ mutationFn: (id: number) => cont.post(`/nominas/dispositivos/${id}/llave`), onSuccess: (r: any) => { setLlave(r); qc.invalidateQueries({ queryKey: ['cont', 'nomina', 'dispositivos'] }); }, onError: err });
+  const activar = useMutation({ mutationFn: ({ id, activo }: any) => cont.patch(`/nominas/dispositivos/${id}`, { activo }), onSuccess: () => { ok('Lector actualizado'); qc.invalidateQueries({ queryKey: ['cont', 'nomina', 'dispositivos'] }); }, onError: err });
+  const url = `${window.location.origin.replace(/:\d+$/, '')}/api/contabilidad/dispositivos/marcaciones`;
+  return (
+    <Modal titulo="Lectores de asistencia (biométricos, tarjeta, QR)" onClose={onClose} ancho={880}>
+      <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>Cada lector envía sus marcas con <code>POST {url}</code>, el encabezado <code>X-Dispositivo-Llave</code> y el cuerpo <code>{'{"marcaciones":[{"codigo":"B7","fechahora":"2026-12-01T06:00","tipo":"ENTRADA"}]}'}</code> (tipo opcional). No necesita usuario ni contraseña; la llave se puede regenerar o desactivar.</p>
+      {llave && (
+        <div style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 12.5 }}>
+          <b>Llave de «{llave.nombre}»</b> (cópiela ahora, no se vuelve a mostrar):<br /><code style={{ userSelect: 'all', wordBreak: 'break-all' }}>{llave.llave}</code>
+          <div style={{ marginTop: 6 }}><Btn small variant="secondary" icon="content_copy" onClick={() => { navigator.clipboard?.writeText(llave.llave); ok('Llave copiada'); }}>Copiar</Btn></div>
+        </div>
+      )}
+      <Tabla cargando={q.isLoading} filas={q.data ?? []} clave={(d: any) => d.iddispositivo} vacio="Sin lectores registrados" columnas={[
+        { label: 'Lector', render: (d: any) => d.nombre }, { label: 'Ubicación', render: (d: any) => d.ubicacion ?? '—' },
+        { label: 'Llave', render: (d: any) => <code>{d.prefijo}…</code> }, { label: 'Marcas', align: 'right', render: (d: any) => d.marcaciones },
+        { label: 'Último uso', render: (d: any) => d.ultimouso ? String(d.ultimouso).replace('T', ' ').slice(0, 16) : '—' },
+        { label: 'Estado', render: (d: any) => <Badge tone={d.activo ? 'green' : 'red'}>{d.activo ? 'Activo' : 'Inactivo'}</Badge> },
+        { label: '', render: (d: any) => (<div style={{ display: 'flex', gap: 4 }}>
+          <Btn small variant="ghost" icon="key" title="Regenerar llave" onClick={() => { if (window.confirm('La llave actual deja de funcionar. ¿Regenerar?')) regenerar.mutate(d.iddispositivo); }} />
+          <Btn small variant="ghost" icon={d.activo ? 'block' : 'check_circle'} title={d.activo ? 'Desactivar' : 'Activar'} onClick={() => activar.mutate({ id: d.iddispositivo, activo: !d.activo })} />
+        </div>) },
+      ]} />
+      <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'flex-end' }}>
+        <Field label="Nombre del lector" style={{ flex: 1 }}><input value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} style={inputStyle} placeholder="Reloj terminal Pasto" /></Field>
+        <Field label="Ubicación" style={{ flex: 1 }}><input value={nuevo.ubicacion} onChange={(e) => setNuevo({ ...nuevo, ubicacion: e.target.value })} style={inputStyle} /></Field>
+        <Btn icon="add" disabled={!nuevo.nombre || crear.isPending} onClick={() => crear.mutate()}>Registrar lector</Btn>
+      </div>
+    </Modal>
   );
 }
 
@@ -511,7 +611,7 @@ export function RetiroNominaPanel() {
       <p class="muted">Ingreso ${escHtml(prev.emp.fechaingreso)} · retiro ${escHtml(prev.fecharetiro)} · ${prev.diasLaborados} días · contrato ${escHtml(prev.emp.tipocontrato.toLowerCase())} · ${escHtml(MOTIVOS[prev.motivo])}</p>
       <p class="muted">Salario ${money(prev.salario)} · promedio variable ${money(prev.promedioVariable)} · auxilio ${money(prev.auxTransporte)}</p>
       ${tablaHtml([{ t: 'Concepto' }, { t: 'Días', r: true }, { t: 'Valor', r: true }], filas, ['Total devengado', '', money(prev.devengado)])}
-      ${tablaHtml([{ t: 'Descuentos' }, { t: 'Valor', r: true }], [['Saldo de préstamos', money(prev.descuentoPrestamos)], ['Otros descuentos', money(prev.otrosDescuentos)]])}
+      ${tablaHtml([{ t: 'Descuentos' }, { t: 'Valor', r: true }], [['Saldo de préstamos', money(prev.descuentoPrestamos)], ['Otros descuentos', money(prev.otrosDescuentos)], ['Retención en la fuente indemnización (art. 401-3 E.T.)', money(prev.retencionIndemnizacion ?? 0)]])}
       <h2 style="text-align:right">Neto a pagar: ${money(prev.neto)}</h2>
       <p class="muted">${escHtml(prev.indemnizacion.regla)}</p>
       <p style="margin-top:50px">Firma del trabajador: ______________________ &nbsp;&nbsp; Firma del empleador: ______________________</p>`);
@@ -540,7 +640,7 @@ export function RetiroNominaPanel() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 12 }}>
               <Kpi label="Días laborados" valor={prev.diasLaborados} />
               <Kpi label="Devengado" valor={money(prev.devengado)} />
-              <Kpi label="Descuentos" valor={money(prev.descuentoPrestamos + prev.otrosDescuentos)} />
+              <Kpi label="Descuentos" valor={money(prev.descuentoPrestamos + prev.otrosDescuentos + (prev.retencionIndemnizacion ?? 0))} />
               <Kpi label="Neto a pagar" valor={money(prev.neto)} tono="#15803d" />
             </div>
             <Tabla filas={[

@@ -4,7 +4,7 @@ import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
-  Btn, Card, CardHeader, CentroSelect, Field, FiltroFechas, Tabla, Tabs, Valor, escHtml, exportarExcel, hoyCO, imprimirDocumento,
+  AgenciaSelect, Btn, Card, CardHeader, CentroSelect, useAgenciaFiltro, Field, FiltroFechas, Tabla, Tabs, Valor, escHtml, exportarExcel, hoyCO, imprimirDocumento,
   money, tablaHtml,
 } from './contUi';
 
@@ -24,6 +24,9 @@ export const EstadosFinancierosPage = () => {
         { id: 'flujo', label: 'Flujo de efectivo', icon: 'water' }, { id: 'patrimonio', label: 'Cambios en el patrimonio', icon: 'savings' },
         { id: 'comparativo', label: 'Comparativo', icon: 'compare_arrows' },
       ]} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, margin: '-4px 0 10px' }}>
+        <span style={{ fontSize: 12, color: '#64748b' }}>Sucursal</span><AgenciaSelect />
+      </div>
       {tab === 'situacion' && <Situacion encabezado={encabezado} firmas={firmas} />}
       {tab === 'resultados' && <Resultados encabezado={encabezado} firmas={firmas} />}
       {tab === 'flujo' && <Flujo encabezado={encabezado} firmas={firmas} />}
@@ -37,7 +40,8 @@ interface E { encabezado: (t: string, p: string) => string; firmas?: string }
 
 function Situacion({ encabezado, firmas }: E) {
   const [corte, setCorte] = useState(hoyCO());
-  const q = useQuery({ queryKey: ['cont', 'situacion', corte], queryFn: () => cont.get('/estados/situacion', { corte }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'situacion', corte, idagencia], queryFn: () => cont.get('/estados/situacion', { corte, idagencia }) });
   const d = q.data;
   const seccion = (titulo: string, s: any) => (
     <div style={{ marginBottom: 14 }}>
@@ -82,7 +86,8 @@ function Resultados({ encabezado, firmas }: E) {
   const [desde, setDesde] = useState(inicioAnio());
   const [hasta, setHasta] = useState(hoyCO());
   const [idcentro, setIdcentro] = useState<number | null>(null);
-  const q = useQuery({ queryKey: ['cont', 'resultados', desde, hasta, idcentro], queryFn: () => cont.get('/estados/resultados', { desde, hasta, idcentro }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'resultados', desde, hasta, idcentro, idagencia], queryFn: () => cont.get('/estados/resultados', { desde, hasta, idcentro, idagencia }) });
   const r = q.data?.resumen;
   const filas: [string, number, boolean?][] = r ? [
     ['Ingresos operacionales', r.ingresosOperacionales], ['(−) Costo de ventas', r.costoVentas], ['= Utilidad bruta', r.utilidadBruta, true],
@@ -116,7 +121,8 @@ function Resultados({ encabezado, firmas }: E) {
 function Flujo({ encabezado, firmas }: E) {
   const [desde, setDesde] = useState(inicioAnio());
   const [hasta, setHasta] = useState(hoyCO());
-  const q = useQuery({ queryKey: ['cont', 'flujo', desde, hasta], queryFn: () => cont.get('/estados/flujo-efectivo', { desde, hasta }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'flujo', desde, hasta, idagencia], queryFn: () => cont.get('/estados/flujo-efectivo', { desde, hasta, idagencia }) });
   const d = q.data;
   const act = (a: string) => (d?.filas ?? []).filter((f: any) => f.actividad === a);
   return (
@@ -150,7 +156,8 @@ function Flujo({ encabezado, firmas }: E) {
 function Patrimonio({ encabezado, firmas }: E) {
   const [desde, setDesde] = useState(inicioAnio());
   const [hasta, setHasta] = useState(hoyCO());
-  const q = useQuery({ queryKey: ['cont', 'patrimonio', desde, hasta], queryFn: () => cont.get('/estados/patrimonio', { desde, hasta }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'patrimonio', desde, hasta, idagencia], queryFn: () => cont.get('/estados/patrimonio', { desde, hasta, idagencia }) });
   const filas = q.data?.filas ?? [];
   return (
     <Card>
@@ -177,7 +184,8 @@ function Comparativo({ encabezado }: E) {
   const anio = Number(hoyCO().slice(0, 4));
   const [a, setA] = useState({ desde: `${anio - 1}-01-01`, hasta: `${anio - 1}-12-31` });
   const [b, setB] = useState({ desde: `${anio}-01-01`, hasta: hoyCO() });
-  const q = useQuery({ queryKey: ['cont', 'comparativo', a, b], queryFn: () => cont.get('/estados/comparativo', { desdeA: a.desde, hastaA: a.hasta, desdeB: b.desde, hastaB: b.hasta }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'comparativo', a, b, idagencia], queryFn: () => cont.get('/estados/comparativo', { desdeA: a.desde, hastaA: a.hasta, desdeB: b.desde, hastaB: b.hasta, idagencia }) });
   const filas = q.data?.filas ?? [];
   return (
     <Card>

@@ -45,6 +45,8 @@ export const ROUTES = {
   CONT_ACTIVOS: '/contabilidad/activos-fijos',
   CONT_PRESUPUESTOS: '/contabilidad/presupuestos',
   CONT_NOMINA: '/contabilidad/nomina',
+  CONT_CAJA_MENOR_NIIF: '/contabilidad/caja-menor-cartera-niif',
+  CONT_FLOTA: '/contabilidad/flota',
   CONT_INTEGRACIONES: '/contabilidad/integraciones',
   CONT_CONFIGURACION: '/contabilidad/configuracion',
   CONT_LIQUIDACIONES: '/contabilidad/liquidacion-propietarios',

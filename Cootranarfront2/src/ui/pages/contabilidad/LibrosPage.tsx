@@ -4,7 +4,7 @@ import { Layout } from '../../components/layout/Layout';
 import { cont, type Cuenta } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
-  Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, FiltroFechas, Tabla, Tabs, Valor, escHtml, exportarExcel, hoyCO,
+  AgenciaSelect, Btn, Card, CardHeader, CentroSelect, useAgenciaFiltro, CuentaSelect, Field, FiltroFechas, Tabla, Tabs, Valor, escHtml, exportarExcel, hoyCO,
   imprimirDocumento, inicioMes, inputStyle, money, tablaHtml,
 } from './contUi';
 
@@ -20,6 +20,9 @@ export const LibrosPage = () => {
         { id: 'balance', label: 'Balance de prueba', icon: 'balance' }, { id: 'diario', label: 'Libro diario', icon: 'menu_book' },
         { id: 'mayor', label: 'Libro mayor', icon: 'account_tree' }, { id: 'auxiliar', label: 'Auxiliar por tercero', icon: 'groups' },
       ]} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, margin: '-4px 0 10px' }}>
+        <span style={{ fontSize: 12, color: '#64748b' }}>Sucursal</span><AgenciaSelect />
+      </div>
       {tab === 'balance' && <Balance desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} />}
       {tab === 'diario' && <Diario desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} />}
       {tab === 'mayor' && <Mayor desde={desde} hasta={hasta} setDesde={setDesde} setHasta={setHasta} />}
@@ -33,7 +36,8 @@ interface P { desde: string; hasta: string; setDesde: (v: string) => void; setHa
 function Balance({ desde, hasta, setDesde, setHasta }: P) {
   const [nivel, setNivel] = useState('4');
   const [idcentro, setIdcentro] = useState<number | null>(null);
-  const q = useQuery({ queryKey: ['cont', 'balance', desde, hasta, nivel, idcentro], queryFn: () => cont.get('/libros/balance-prueba', { desde, hasta, nivel, idcentro }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'balance', desde, hasta, nivel, idcentro, idagencia], queryFn: () => cont.get('/libros/balance-prueba', { desde, hasta, nivel, idcentro, idagencia }) });
   const filas = q.data?.filas ?? [];
   const exportar = () => exportarExcel(`balance-prueba-${desde}-${hasta}`, [{
     nombre: 'Balance', filas: filas.map((f: any) => ({
@@ -73,7 +77,8 @@ function Balance({ desde, hasta, setDesde, setHasta }: P) {
 }
 
 function Diario({ desde, hasta, setDesde, setHasta }: P) {
-  const q = useQuery({ queryKey: ['cont', 'diario', desde, hasta], queryFn: () => cont.get('/libros/diario', { desde, hasta }) });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'diario', desde, hasta, idagencia], queryFn: () => cont.get('/libros/diario', { desde, hasta, idagencia }) });
   const filas = q.data?.filas ?? [];
   return (
     <Card>
@@ -105,7 +110,8 @@ function Mayor({ desde, hasta, setDesde, setHasta }: P) {
   const [codigo, setCodigo] = useState('');
   const cuentas = useQuery({ queryKey: ['cont', 'cuentas', 'todas'], queryFn: () => cont.get<Cuenta[]>('/cuentas') });
   const sel = cuenta ?? (cuentas.data ?? []).find((c) => c.codigo === codigo) ?? null;
-  const q = useQuery({ queryKey: ['cont', 'mayor', sel?.idcuenta, desde, hasta], queryFn: () => cont.get('/libros/mayor', { idcuenta: sel!.idcuenta, desde, hasta }), enabled: !!sel });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'mayor', sel?.idcuenta, desde, hasta, idagencia], queryFn: () => cont.get('/libros/mayor', { idcuenta: sel!.idcuenta, desde, hasta, idagencia }), enabled: !!sel });
   return (
     <Card>
       <CardHeader icon="account_tree" title="Libro mayor por cuenta">
@@ -147,7 +153,8 @@ function Auxiliar({ hasta, setHasta }: { hasta: string; setHasta: (v: string) =>
   const cuentas = useQuery({ queryKey: ['cont', 'cuentas', 'todas'], queryFn: () => cont.get<Cuenta[]>('/cuentas') });
   const [codigo, setCodigo] = useState('1305');
   const sel = (cuentas.data ?? []).find((c) => c.codigo === codigo);
-  const q = useQuery({ queryKey: ['cont', 'auxiliar', sel?.idcuenta, hasta], queryFn: () => cont.get('/libros/auxiliar-terceros', { idcuenta: sel!.idcuenta, hasta }), enabled: !!sel });
+  const idagencia = useAgenciaFiltro();
+  const q = useQuery({ queryKey: ['cont', 'auxiliar', sel?.idcuenta, hasta, idagencia], queryFn: () => cont.get('/libros/auxiliar-terceros', { idcuenta: sel!.idcuenta, hasta, idagencia }), enabled: !!sel });
   const filas = q.data?.filas ?? [];
   const imprimir = () => imprimirDocumento('Auxiliar por tercero', `<h1>Auxiliar por tercero · ${escHtml(sel?.codigo)} ${escHtml(sel?.nombre)}</h1><div class="muted">Corte ${hasta}</div>${tablaHtml(
     [{ t: 'Documento' }, { t: 'Tercero' }, { t: 'Débitos', r: true }, { t: 'Créditos', r: true }, { t: 'Saldo', r: true }],
