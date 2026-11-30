@@ -132,7 +132,7 @@ const sections: NavSection[] = [
   },
   {
     id: 'contabilidad-informes',
-    title: 'Informes e Impuestos',
+    title: 'Libros e Impuestos',
     icon: 'menu_book',
     items: [
       { path: ROUTES.CONT_LIBROS, label: 'Libros contables', icon: 'menu_book', descripcion: 'Balance de prueba, libro diario, libro mayor y auxiliar por tercero.' },
@@ -363,7 +363,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           return (item.path.startsWith(ROUTES.ALMACEN) && item.path !== ROUTES.ALMACEN_CONFIGURACION) || item.path === ROUTES.CAJA;
         }
         if (user?.nombrerol === 'CONTADOR') {
-          return item.path.startsWith(ROUTES.CONT) || item.path === ROUTES.CAJA;
+          return item.path.startsWith(ROUTES.CONT);
         }
         if (user?.nombrerol === 'EMPLEADO_ENCOMIENDAS') {
           return (
