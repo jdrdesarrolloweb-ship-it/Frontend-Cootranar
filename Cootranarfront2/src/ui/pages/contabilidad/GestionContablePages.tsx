@@ -4,10 +4,11 @@ import { Layout } from '../../components/layout/Layout';
 import { cont, type Cuenta } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, Kpi, MESES, Modal, Tabla, TerceroPicker, Valor,
+  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker, Valor,
   exportarExcel, hoyCO, inputStyle, money, pedirMotivo, useMensaje,
 } from './contUi';
 import { NominaElectronicaPanel } from './NominaElectronica';
+import { AsistenciaNominaPanel, EmpleadosNominaPanel, HerramientasNomina, PrestacionesNominaPanel, PrestamosNominaPanel, RetiroNominaPanel } from './NominaCompleta';
 import { DiferidosPanel } from './ComplementosContables';
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -154,7 +155,29 @@ export const PresupuestosPage = () => {
 // ════════════════════════════════════════════════════════════════════════════
 // NÓMINA (CAUSACIÓN)
 // ════════════════════════════════════════════════════════════════════════════
+type PestanaNomina = 'nominas' | 'empleados' | 'prestamos' | 'asistencia' | 'prestaciones' | 'retiro';
+const PESTANAS_NOMINA: { id: PestanaNomina; label: string; icon: string }[] = [
+  { id: 'nominas', label: 'Nóminas', icon: 'badge' }, { id: 'empleados', label: 'Empleados', icon: 'groups' },
+  { id: 'prestamos', label: 'Préstamos y libranzas', icon: 'request_quote' }, { id: 'asistencia', label: 'Asistencia', icon: 'fingerprint' },
+  { id: 'prestaciones', label: 'Prestaciones', icon: 'savings' }, { id: 'retiro', label: 'Liquidación de contrato', icon: 'logout' },
+];
+
 export const NominaPage = () => {
+  const [pestana, setPestana] = useState<PestanaNomina>('nominas');
+  return (
+    <Layout>
+      <Tabs tabs={PESTANAS_NOMINA} value={pestana} onChange={setPestana} />
+      {pestana === 'nominas' && <NominasPanel />}
+      {pestana === 'empleados' && <EmpleadosNominaPanel />}
+      {pestana === 'prestamos' && <PrestamosNominaPanel />}
+      {pestana === 'asistencia' && <AsistenciaNominaPanel />}
+      {pestana === 'prestaciones' && <PrestacionesNominaPanel />}
+      {pestana === 'retiro' && <RetiroNominaPanel />}
+    </Layout>
+  );
+};
+
+const NominasPanel = () => {
   const qc = useQueryClient();
   const m = useMensaje();
   const lista = useQuery({ queryKey: ['cont', 'nominas'], queryFn: () => cont.get<any[]>('/nominas') });
@@ -179,13 +202,13 @@ export const NominaPage = () => {
   const anular = useMutation({ mutationFn: ({ id, motivo }: { id: number; motivo: string }) => cont.patch(`/nominas/${id}/anular`, { motivo }), onSuccess: (r: any) => { m.ok(r?.notasAjuste ? `Nómina anulada · ${r.notasAjuste} nota(s) de ajuste enviadas a la DIAN` : 'Nómina anulada'); invalidar(); det.refetch(); }, onError: (e) => m.err(e) });
   const empleadoVacio = () => ({ tercero: null, documento: '', nombre: '', idcentro: null, salario: '', auxtransporte: '', otrosdevengos: '', otrasdeducciones: '', diastrabajados: '30' });
   return (
-    <Layout>
+    <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Card>
         <CardHeader icon="badge" title="Causación de nómina">
           <Btn icon="add" onClick={() => setForm({ anio: Number(hoyCO().slice(0, 4)), mes: Number(hoyCO().slice(5, 7)), descripcion: 'Nómina mensual', empleados: [empleadoVacio()] })}>Nueva nómina</Btn>
         </CardHeader>
-        <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>Registra la causación contable (gasto, deducciones, aportes y provisiones). Los porcentajes y el salario mínimo se ajustan en Configuración › Parámetros. Después de causarla, la nómina electrónica se transmite a la DIAN a través de Factus desde el detalle de la nómina.</p>
+        <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>Registra la causación contable (gasto, deducciones, aportes y provisiones). En el detalle de cada nómina se cargan las novedades (horas extras, incapacidades, licencias, préstamos…), la retención en la fuente se calcula sola y salen los desprendibles, la planilla de seguridad social y el archivo para el banco. Los porcentajes y el salario mínimo se ajustan en Configuración › Parámetros. Después de causarla, la nómina electrónica se transmite a la DIAN a través de Factus desde el detalle de la nómina.</p>
         <Tabla cargando={lista.isLoading} filas={lista.data ?? []} clave={(n: any) => n.idnomina} onFila={(n: any) => setVer(n.idnomina)} vacio="Sin nóminas" columnas={[
           { label: 'Período', render: (n: any) => `${n.anio}-${String(n.mes).padStart(2, '0')}` },
           { label: 'Descripción', render: (n: any) => n.descripcion },
@@ -204,7 +227,9 @@ export const NominaPage = () => {
             { label: 'Pensión', align: 'right', render: (d: any) => money(d.liquidacion.pension) },
             ...(det.data.detalle.some((d: any) => Number(d.liquidacion.solidaridad) > 0)
               ? [{ label: 'F. solidaridad', align: 'right' as const, render: (d: any) => money(d.liquidacion.solidaridad) }] : []),
-            { label: 'Otras ded.', align: 'right', render: (d: any) => money(d.liquidacion.otrasdeducciones) },
+            { label: 'Otras ded.', align: 'right', render: (d: any) => money(Number(d.liquidacion.otrasdeducciones) + Number(d.liquidacion.deduccionesNovedades ?? 0)) },
+            ...(det.data.detalle.some((d: any) => Number(d.liquidacion.retencion) > 0)
+              ? [{ label: 'Retención', align: 'right' as const, render: (d: any) => money(d.liquidacion.retencion) }] : []),
             { label: 'Neto a pagar', align: 'right', render: (d: any) => <b>{money(d.liquidacion.neto)}</b> },
             { label: 'Aportes empleador', align: 'right', render: (d: any) => money(Object.values(d.liquidacion.empleador).reduce((a: number, v: any) => a + Number(v), 0)) },
             { label: 'Provisiones', align: 'right', render: (d: any) => money(Object.values(d.liquidacion.provisiones).reduce((a: number, v: any) => a + Number(v), 0)) },
@@ -221,6 +246,7 @@ export const NominaPage = () => {
             </>}
             {det.data.estado === 'CAUSADA' && <Btn variant="danger" icon="undo" disabled={anular.isPending} onClick={() => { const mo = pedirMotivo('anular la nómina (si ya fue validada por la DIAN se enviará una nota de ajuste de eliminación)'); if (mo) anular.mutate({ id: det.data.idnomina, motivo: mo }); }}>{anular.isPending ? 'Anulando…' : 'Anular (reverso)'}</Btn>}
           </div>
+          <HerramientasNomina nomina={det.data} ok={m.ok} err={m.err} onCambio={() => det.refetch()} />
           <NominaElectronicaPanel idnomina={det.data.idnomina} estadoNomina={det.data.estado} ok={m.ok} err={m.err} />
         </Modal>
       )}
@@ -270,6 +296,6 @@ export const NominaPage = () => {
           </div>
         </Modal>
       )}
-    </Layout>
+    </>
   );
 };
