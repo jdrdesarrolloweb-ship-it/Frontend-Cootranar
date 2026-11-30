@@ -18,7 +18,16 @@ export interface NotificacionItem {
 
 export type EstadoConexion = 'conectando' | 'conectado' | 'desconectado';
 
+/** Evento en vivo que emite un microservicio (no se guarda en la campana). */
+export interface EventoSistema {
+  evento: string;
+  datos: Record<string, unknown>;
+  timestamp: string;
+}
+
 const GATEWAY_PRODUCCION = 'https://cootranar-api-ecosystem.onrender.com/api';
+const EVENTO_VENTANA = 'cootranar:evento';
+const CIERRE_SESION_EXPIRADA = 4001;
 
 /**
  * URL del WebSocket:
@@ -45,17 +54,50 @@ export const tiempoRelativo = (fecha: string): string => {
   return `Hace ${d} ${d === 1 ? 'día' : 'días'}`;
 };
 
+const soportaAvisosEscritorio = () => typeof window !== 'undefined' && 'Notification' in window;
+
 /**
- * Notificaciones del sistema interno en tiempo real (WebSocket nativo contra ms-notificaciones).
- * Carga el historial por REST, recibe las nuevas por WebSocket y se reconecta solo.
+ * Escuchar eventos en vivo del sistema desde cualquier pantalla, p. ej.:
+ *   useEventoSistema('VIAJE_ACTUALIZADO', (e) => refetch());
+ * Los recibe el socket de notificaciones; no abre conexiones adicionales.
  */
-export const useNotifications = () => {
+export const useEventoSistema = (evento: string | string[], alRecibir: (e: EventoSistema) => void) => {
+  const ref = useRef(alRecibir);
+  ref.current = alRecibir;
+  const clave = Array.isArray(evento) ? evento.join('|') : evento;
+  useEffect(() => {
+    const nombres = clave.split('|');
+    const escuchar = (ev: Event) => {
+      const detalle = (ev as CustomEvent<EventoSistema>).detail;
+      if (detalle && (nombres.includes('*') || nombres.includes(detalle.evento))) ref.current(detalle);
+    };
+    window.addEventListener(EVENTO_VENTANA, escuchar);
+    return () => window.removeEventListener(EVENTO_VENTANA, escuchar);
+  }, [clave]);
+};
+
+interface Opciones {
+  /** Qué hacer al hacer clic en un aviso de escritorio (normalmente navegar a la ruta). */
+  alAbrir?: (n: NotificacionItem) => void;
+}
+
+/**
+ * Notificaciones del sistema en tiempo real (WebSocket nativo contra ms-notificaciones).
+ * Carga el historial por REST, recibe las nuevas por WebSocket, mantiene sincronizadas las
+ * pestañas del mismo usuario y se reconecta solo.
+ */
+export const useNotifications = ({ alAbrir }: Opciones = {}) => {
   const { user, token } = useAuth();
   const [notificaciones, setNotificaciones] = useState<NotificacionItem[]>([]);
   const [noLeidasServidor, setNoLeidasServidor] = useState(0);
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState<EstadoConexion>('desconectado');
+  const [permisoEscritorio, setPermisoEscritorio] = useState<NotificationPermission | 'no-soportado'>(
+    soportaAvisosEscritorio() ? Notification.permission : 'no-soportado'
+  );
   const wsRef = useRef<WebSocket | null>(null);
+  const alAbrirRef = useRef(alAbrir);
+  alAbrirRef.current = alAbrir;
   const [, setTick] = useState(0);
 
   const cargar = useCallback(async () => {
@@ -73,6 +115,21 @@ export const useNotifications = () => {
     }
   }, []);
 
+  /** Aviso del sistema operativo cuando la pestaña no está a la vista. */
+  const avisarEscritorio = useCallback((n: NotificacionItem) => {
+    if (!soportaAvisosEscritorio() || Notification.permission !== 'granted' || !document.hidden) return;
+    try {
+      const aviso = new Notification(n.titulo, { body: n.descripcion || n.modulo, tag: `cootranar-${n.id}` });
+      aviso.onclick = () => {
+        window.focus();
+        alAbrirRef.current?.(n);
+        aviso.close();
+      };
+    } catch {
+      // Algunos navegadores móviles solo permiten avisos desde un service worker
+    }
+  }, []);
+
   useEffect(() => {
     const authToken = token || localStorage.getItem('authToken');
     if (!user || !authToken) return;
@@ -85,6 +142,7 @@ export const useNotifications = () => {
 
     const conectar = () => {
       if (cerrado) return;
+      clearTimeout(reintento);
       setEstado('conectando');
       const ws = new WebSocket(`${getWsUrl()}?token=${encodeURIComponent(authToken)}`);
       wsRef.current = ws;
@@ -98,28 +156,61 @@ export const useNotifications = () => {
       };
 
       ws.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data);
-          if (msg.type === 'nueva_notificacion' && msg.data) {
+        let msg: any;
+        try { msg = JSON.parse(event.data); } catch { return; }
+        switch (msg.type) {
+          case 'nueva_notificacion': {
             const nueva: NotificacionItem = msg.data;
+            if (!nueva) return;
             setNotificaciones((prev) => (prev.some((n) => n.id === nueva.id) ? prev : [nueva, ...prev].slice(0, 100)));
             setNoLeidasServidor((n) => n + 1);
+            avisarEscritorio(nueva);
+            break;
           }
-        } catch {
-          // mensaje no JSON: se ignora
+          // Lecturas hechas en otra pestaña o dispositivo del mismo usuario
+          case 'leida':
+            setNotificaciones((prev) => prev.map((n) => (n.id === String(msg.id) ? { ...n, leido: true } : n)));
+            if (typeof msg.noLeidas === 'number') setNoLeidasServidor(msg.noLeidas);
+            break;
+          case 'todas_leidas':
+            setNotificaciones((prev) => prev.map((n) => ({ ...n, leido: true })));
+            setNoLeidasServidor(0);
+            break;
+          case 'conectado':
+            if (typeof msg.noLeidas === 'number') setNoLeidasServidor(msg.noLeidas);
+            break;
+          case 'evento':
+            window.dispatchEvent(new CustomEvent<EventoSistema>(EVENTO_VENTANA, {
+              detail: { evento: msg.evento, datos: msg.datos || {}, timestamp: msg.timestamp },
+            }));
+            break;
+          default:
+            break;
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
         clearInterval(ping);
         setEstado('desconectado');
-        if (!cerrado) {
-          reintento = setTimeout(conectar, espera);
-          espera = Math.min(espera * 2, 30000); // reintentos progresivos hasta 30 s
-        }
+        // Sesión vencida: no tiene sentido reintentar con el mismo token
+        if (cerrado || ev.code === CIERRE_SESION_EXPIRADA) return;
+        reintento = setTimeout(conectar, espera);
+        espera = Math.min(espera * 2, 30000); // reintentos progresivos hasta 30 s
       };
       ws.onerror = () => ws.close();
     };
+
+    // Al volver la red o la pestaña, reconectar enseguida en vez de esperar el reintento
+    const reconectarYa = () => {
+      const ws = wsRef.current;
+      if (cerrado || document.hidden) return;
+      if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+        espera = 2000;
+        conectar();
+      }
+    };
+    window.addEventListener('online', reconectarYa);
+    document.addEventListener('visibilitychange', reconectarYa);
 
     conectar();
     // Refrescar los "Hace X min" cada minuto
@@ -130,10 +221,19 @@ export const useNotifications = () => {
       clearTimeout(reintento);
       clearInterval(ping);
       clearInterval(reloj);
+      window.removeEventListener('online', reconectarYa);
+      document.removeEventListener('visibilitychange', reconectarYa);
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [user, token, cargar]);
+  }, [user, token, cargar, avisarEscritorio]);
+
+  const enviarWs = (msg: object) => {
+    const ws = wsRef.current;
+    if (ws?.readyState !== WebSocket.OPEN) return false;
+    ws.send(JSON.stringify(msg));
+    return true;
+  };
 
   const marcarLeida = useCallback(async (id: string) => {
     let eraNoLeida = false;
@@ -142,20 +242,25 @@ export const useNotifications = () => {
       return n.id === id ? { ...n, leido: true } : n;
     }));
     if (eraNoLeida) setNoLeidasServidor((n) => Math.max(n - 1, 0));
-    try {
-      await httpClient.patch(`/notificaciones/${id}/leido`);
-    } catch {
-      wsRef.current?.readyState === WebSocket.OPEN && wsRef.current.send(JSON.stringify({ type: 'marcar_leida', id }));
-    }
+    // Por el socket si está abierto (más rápido); si no, por REST
+    if (enviarWs({ type: 'marcar_leida', id })) return;
+    try { await httpClient.patch(`/notificaciones/${id}/leido`); } catch { /* se reintenta al recargar */ }
   }, []);
 
   const marcarTodasLeidas = useCallback(async () => {
     setNotificaciones((prev) => prev.map((n) => ({ ...n, leido: true })));
     setNoLeidasServidor(0);
+    if (enviarWs({ type: 'marcar_todas_leidas' })) return;
+    try { await httpClient.patch('/notificaciones/marcar-todas-leidas'); } catch { /* se reintenta al recargar */ }
+  }, []);
+
+  /** Pide permiso para avisos de escritorio (debe llamarse desde un clic del usuario). */
+  const activarAvisosEscritorio = useCallback(async () => {
+    if (!soportaAvisosEscritorio() || Notification.permission !== 'default') return;
     try {
-      await httpClient.patch('/notificaciones/marcar-todas-leidas');
+      setPermisoEscritorio(await Notification.requestPermission());
     } catch {
-      wsRef.current?.readyState === WebSocket.OPEN && wsRef.current.send(JSON.stringify({ type: 'marcar_todas_leidas' }));
+      // navegador sin soporte de la promesa
     }
   }, []);
 
@@ -168,5 +273,7 @@ export const useNotifications = () => {
     marcarLeida,
     marcarTodasLeidas,
     recargar: cargar,
+    permisoEscritorio,
+    activarAvisosEscritorio,
   };
 };

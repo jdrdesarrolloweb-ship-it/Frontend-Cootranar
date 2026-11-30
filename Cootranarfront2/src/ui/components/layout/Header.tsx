@@ -413,7 +413,13 @@ export const Header = () => {
   const isDark = theme === 'dark';
 
   // Notificaciones reales en tiempo real (antes era una lista fija de ejemplo)
-  const { notificaciones, noLeidasCount, estado: estadoNotificaciones, marcarLeida, marcarTodasLeidas } = useNotifications();
+  // Al hacer clic en un aviso de escritorio se marca leída y se abre su módulo
+  const { notificaciones, noLeidasCount, estado: estadoNotificaciones, marcarLeida, marcarTodasLeidas, activarAvisosEscritorio } = useNotifications({
+    alAbrir: (n) => {
+      marcarLeida(n.id);
+      if (n.ruta) navigate(n.ruta);
+    },
+  });
   const [menuNotificacionesAbierto, setMenuNotificacionesAbierto] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
@@ -627,7 +633,11 @@ export const Header = () => {
         {/* Contenedor Botón y Menú de Notificaciones */}
         <div ref={notifRef} style={{ position: 'relative' }}>
           <button
-            onClick={() => setMenuNotificacionesAbierto((v) => !v)}
+            onClick={() => {
+              setMenuNotificacionesAbierto((v) => !v);
+              // El navegador solo permite pedir el permiso desde un clic del usuario
+              activarAvisosEscritorio();
+            }}
             title="Ver notificaciones del sistema"
             style={{
               width: isMobile ? '34px' : '38px',
