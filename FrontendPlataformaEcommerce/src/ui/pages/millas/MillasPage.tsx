@@ -38,6 +38,43 @@ export function MillasPage() {
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
   const [cargandoWallet, setCargandoWallet] = useState(false);
   const [errorWallet, setErrorWallet] = useState<string | null>(null);
+  const [codigoReferidoInput, setCodigoReferidoInput] = useState('');
+  const [aplicandoReferido, setAplicandoReferido] = useState(false);
+  const [msgReferido, setMsgReferido] = useState<{ tipo: 'ok' | 'err'; texto: string } | null>(null);
+  const [copiadoCodigo, setCopiadoCodigo] = useState(false);
+
+  const copiarCodigoReferido = () => {
+    const code = resumen?.referidos?.codigoPropio || resumen?.usuario?.numeroSocio;
+    if (!code) return;
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiadoCodigo(true);
+    setTimeout(() => setCopiadoCodigo(false), 2500);
+  };
+
+  const handleAplicarReferido = async () => {
+    const code = codigoReferidoInput.trim().toUpperCase();
+    if (!code) return;
+    setAplicandoReferido(true);
+    setMsgReferido(null);
+    try {
+      const res = await millasApi.aplicarReferido(code);
+      setMsgReferido({ tipo: 'ok', texto: res.mensaje });
+      setCodigoReferidoInput('');
+      const [nuevoResumen, nuevoHistorial] = await Promise.all([
+        millasApi.obtenerResumen(),
+        millasApi.obtenerHistorial(),
+      ]);
+      setResumen(nuevoResumen);
+      setHistorial(nuevoHistorial);
+    } catch (err: any) {
+      setMsgReferido({
+        tipo: 'err',
+        texto: err?.response?.data?.message || err?.message || 'No se pudo aplicar el código de referido.',
+      });
+    } finally {
+      setAplicandoReferido(false);
+    }
+  };
 
   // Estados de la calculadora interactiva
   const [montoSimulado, setMontoSimulado] = useState<number>(45000);
@@ -546,7 +583,10 @@ export function MillasPage() {
                   {resumen?.estadisticas.totalViajes || 0} <span className="text-xs font-bold text-slate-400">{idioma === 'es' ? 'viajes' : 'trips'}</span>
                 </span>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  +{formatNum(resumen?.estadisticas?.millasPorViajes)} {idioma === 'es' ? 'millas acumuladas en ruta' : 'miles earned in routes'}
+                  +{formatNum(resumen?.estadisticas?.millasPorViajes)} {idioma === 'es' ? 'millas en ruta' : 'miles on routes'}
+                  {(resumen?.estadisticas?.totalEncomiendas || 0) > 0 && (
+                    <> · +{formatNum(resumen?.estadisticas?.millasPorEncomiendas)} en {resumen?.estadisticas?.totalEncomiendas} encomienda(s)</>
+                  )}
                 </p>
               </div>
             </div>
@@ -598,6 +638,120 @@ export function MillasPage() {
 
           </div>
         </div>
+
+        {/* ── SECCIÓN: INVITA Y GANA (REFERIDOS) + RETOS DE VIAJES ── */}
+        {resumen && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Tarjeta de Referidos */}
+            <div className="lg:col-span-6 p-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0e3a8c] dark:text-blue-400">
+                    <span className="material-symbols-outlined text-base">group_add</span>
+                    Invita y gana millas
+                  </span>
+                  <h3 className="text-lg font-black text-[#131b3e] dark:text-white mt-0.5">
+                    Comparte tu código de socio
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Tú ganas <strong>+{formatNum(resumen.referidos?.bonoReferidor ?? 200)} millas</strong> y tu amigo recibe{' '}
+                    <strong>+{formatNum(resumen.referidos?.bonoReferido ?? 150)} millas</strong> al usar tu código.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#0e3a8c] dark:text-blue-300 text-xs font-extrabold shrink-0">
+                  {resumen.referidos?.referidosExitosos ?? 0} invitado(s)
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3">
+                <span className="font-mono font-black text-base text-[#0e3a8c] dark:text-blue-300 flex-1 tracking-wider">
+                  {resumen.referidos?.codigoPropio || resumen.usuario.numeroSocio}
+                </span>
+                <button
+                  type="button"
+                  onClick={copiarCodigoReferido}
+                  className="px-3.5 py-2 bg-[#0e3a8c] hover:bg-blue-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-sm">{copiadoCodigo ? 'check' : 'content_copy'}</span>
+                  {copiadoCodigo ? '¡Copiado!' : 'Copiar'}
+                </button>
+              </div>
+
+              {!resumen.referidos?.yaAplicoReferido && (
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-700/70 space-y-2">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block">
+                    ¿Te invitó un amigo? Ingresa su código:
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={codigoReferidoInput}
+                      onChange={(e) => setCodigoReferidoInput(e.target.value.toUpperCase())}
+                      placeholder="Ej: CTN-000012"
+                      className="flex-1 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-xs font-mono uppercase text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-[#0e3a8c]/20"
+                    />
+                    <button
+                      type="button"
+                      disabled={!codigoReferidoInput.trim() || aplicandoReferido}
+                      onClick={handleAplicarReferido}
+                      className="px-4 py-2 bg-[#c62828] hover:bg-red-800 text-white rounded-xl text-xs font-bold disabled:opacity-40 cursor-pointer transition-colors"
+                    >
+                      {aplicandoReferido ? 'Aplicando…' : 'Aplicar'}
+                    </button>
+                  </div>
+                  {msgReferido && (
+                    <p className={`text-xs font-semibold ${msgReferido.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {msgReferido.texto}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Tarjeta de Retos de Viajes */}
+            <div className="lg:col-span-6 p-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  <span className="material-symbols-outlined text-base">emoji_events</span>
+                  Retos y misiones activas
+                </span>
+                <h3 className="text-lg font-black text-[#131b3e] dark:text-white mt-0.5">
+                  Completa metas y gana bonos extra
+                </h3>
+              </div>
+
+              {resumen.retos && resumen.retos.length > 0 ? (
+                <div className="space-y-3">
+                  {resumen.retos.map((reto) => {
+                    const pct = Math.min(Math.round((reto.progresoViajes / Math.max(reto.metaViajes, 1)) * 100), 100);
+                    return (
+                      <div key={reto.idPromocion} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-[#131b3e] dark:text-white">{reto.nombre}</span>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${reto.completado ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
+                            {reto.completado ? 'Completado ✓' : `+${formatNum(reto.recompensaMillas)} pts`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{reto.descripcion}</p>
+                        <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div className="h-full bg-gradient-to-r from-[#0e3a8c] to-[#c62828] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
+                          <span>{reto.progresoViajes} / {reto.metaViajes} viajes</span>
+                          <span>Vigente hasta {reto.fechaFin}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                  Tus viajes y envíos de encomiendas suman millas automáticamente. Cuando se activen retos de temporada aparecerá aquí tu progreso en tiempo real.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ── SECCIÓN: CALCULADORA INTERACTIVA DE MILLAS CON IDENTIDAD COOTRANAR ── */}
         <div className="bg-gradient-to-br from-[#0e3a8c] via-[#092257] to-[#06163a] rounded-3xl p-6 sm:p-8 text-white shadow-2xl border border-blue-800/40 relative overflow-hidden">
@@ -735,6 +889,14 @@ export function MillasPage() {
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between">
                     <div>
                       <span className="text-[10px] text-slate-400 uppercase font-bold block">Costo</span>
+                      {(rec.descuentoRedencionPct ?? 0) > 0 && rec.millasOriginales && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] text-slate-400 line-through">{formatNum(rec.millasOriginales)} pts</span>
+                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                            -{rec.descuentoRedencionPct}%
+                          </span>
+                        </div>
+                      )}
                       <span className="text-base font-black text-[#c62828] dark:text-red-400">
                         {formatNum(rec.millasRequeridas)} pts
                       </span>

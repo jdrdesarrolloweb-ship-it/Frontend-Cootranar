@@ -185,6 +185,8 @@ export function SeleccionAsientosPage() {
   const [misCupones, setMisCupones] = useState<CuponMillas[]>([]);
   const [cargandoMillas, setCargandoMillas] = useState(false);
   const [procesandoMillas, setProcesandoMillas] = useState(false);
+  const [usarPagoMixto, setUsarPagoMixto] = useState(false);
+  const [millasMixtas, setMillasMixtas] = useState(0);
 
   // Cupón
   const [codigoCuponInput, setCodigoCuponInput] = useState('');
@@ -796,7 +798,7 @@ export function SeleccionAsientosPage() {
         correoPasajero: pasajeros[idx].correoPasajero || undefined,
       }));
 
-      await iniciarPago(state!.idviaje, asientosDTO);
+      await iniciarPago(state!.idviaje, asientosDTO, millasMixtasEfectivas > 0 ? millasMixtasEfectivas : undefined);
     } finally {
       setIniciandoPago(false);
     }
@@ -963,6 +965,24 @@ export function SeleccionAsientosPage() {
   const saldoMillas = resumenMillas?.saldoMillas || 0;
   const tieneMillasSuficientes = saldoMillas >= millasRequeridas;
   const numerosAsientos = asientosSeleccionados.map(a => a.numeroasiento).sort((a, b) => a - b);
+
+  // Descuento automático por nivel y pago mixto (Millas + Wompi) configurables desde Admin
+  const programaActivo = (resumenMillas?.reglas?.programaActivo ?? configMillas?.programaActivo) !== false;
+  const aplicaDescuentoNivel = programaActivo && ((resumenMillas?.reglas?.aplicaDescuentoNivel ?? configMillas?.aplicaDescuentoNivel) !== false);
+  const descuentoNivelPct = aplicaDescuentoNivel && estaAutenticado
+    ? (parseFloat(String(resumenMillas?.nivel?.descuentoTiquetes || '0').replace('%', '')) || 0)
+    : 0;
+  const descuentoNivelCop = Math.round(precioTotal * (descuentoNivelPct / 100));
+  const totalTrasNivel = Math.max(0, precioTotal - descuentoNivelCop);
+  const permitirPagoMixto = programaActivo && ((resumenMillas?.reglas?.permitirPagoMixto ?? configMillas?.permitirPagoMixto) !== false);
+  const porcentajeMaximoMixto = resumenMillas?.reglas?.porcentajeMaximoMixto ?? configMillas?.porcentajeMaximoMixto ?? 50;
+  const maxCopMixto = Math.min(Math.floor(totalTrasNivel * (porcentajeMaximoMixto / 100)), Math.max(totalTrasNivel - 1500, 0));
+  const maxMillasMixtas = Math.min(saldoMillas, Math.floor(maxCopMixto / valorMillaCop));
+  const millasMixtasEfectivas = metodoPago === 'WOMPI' && usarPagoMixto && permitirPagoMixto && maxMillasMixtas > 0
+    ? Math.min(Math.max(millasMixtas, 0), maxMillasMixtas)
+    : 0;
+  const descuentoMixtoCop = millasMixtasEfectivas * valorMillaCop;
+  const totalAPagarWompi = Math.max(0, totalTrasNivel - descuentoMixtoCop);
 
   const formatCountdown = (seg: number) => {
     const m = Math.floor(seg / 60).toString().padStart(2, '0');
@@ -1413,6 +1433,76 @@ export function SeleccionAsientosPage() {
                     )}
                   </div>
 
+                  {/* Descuento automático por nivel + Pago Mixto (Millas + Wompi) */}
+                  {metodoPago === 'WOMPI' && estaAutenticado && (descuentoNivelCop > 0 || (permitirPagoMixto && maxMillasMixtas > 0)) && (
+                    <div className="mb-4 bg-blue-50/70 dark:bg-blue-950/30 rounded-2xl p-4 border border-blue-200/80 dark:border-blue-800/60 space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[#0e3a8c] dark:text-blue-300 flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-base">workspace_premium</span>
+                          Beneficios Club Millas ({resumenMillas?.nivel?.nombre || 'Socio'})
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Saldo: {saldoMillas.toLocaleString('es-CO')} pts
+                        </span>
+                      </div>
+
+                      {descuentoNivelCop > 0 && (
+                        <div className="flex items-center justify-between text-xs bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-3 py-2 rounded-xl">
+                          <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+                            Descuento automático Nivel {resumenMillas?.nivel?.nombre} (-{descuentoNivelPct}%)
+                          </span>
+                          <span className="font-black text-emerald-700 dark:text-emerald-300">
+                            -${descuentoNivelCop.toLocaleString('es-CO')} COP
+                          </span>
+                        </div>
+                      )}
+
+                      {permitirPagoMixto && maxMillasMixtas > 0 && (
+                        <div className="space-y-2.5 pt-1">
+                          <label className="flex items-center justify-between gap-2 cursor-pointer">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                              Combinar con mis millas (hasta {porcentajeMaximoMixto}% del viaje)
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={usarPagoMixto}
+                              onChange={(e) => {
+                                const activo = e.target.checked;
+                                setUsarPagoMixto(activo);
+                                if (activo && millasMixtas === 0) setMillasMixtas(maxMillasMixtas);
+                              }}
+                              className="w-4 h-4 accent-[#0e3a8c] cursor-pointer"
+                            />
+                          </label>
+
+                          {usarPagoMixto && (
+                            <div className="space-y-1.5 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-slate-500 dark:text-slate-400">Millas a aplicar:</span>
+                                <span className="font-black text-[#0e3a8c] dark:text-blue-400">
+                                  {millasMixtasEfectivas.toLocaleString('es-CO')} pts (-${descuentoMixtoCop.toLocaleString('es-CO')} COP)
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0}
+                                max={maxMillasMixtas}
+                                step={10}
+                                value={millasMixtasEfectivas}
+                                onChange={(e) => setMillasMixtas(Number(e.target.value))}
+                                className="w-full accent-[#0e3a8c] cursor-pointer"
+                              />
+                              <div className="flex justify-between text-[10px] text-slate-400">
+                                <span>0 pts</span>
+                                <span>Máx: {maxMillasMixtas.toLocaleString('es-CO')} pts</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Info detallada de pago con millas si está seleccionado */}
                   {metodoPago === 'MILLAS' && (
                     <div className="mb-4 bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 space-y-2">
@@ -1488,7 +1578,7 @@ export function SeleccionAsientosPage() {
                         ) : (
                           <>
                             <span className="material-symbols-outlined text-base">payment</span>
-                            {s.confirmarYPagar} — {totalAPagar.toLocaleString('es-CO')} COP
+                            {s.confirmarYPagar} — {totalAPagarWompi.toLocaleString('es-CO')} COP
                           </>
                         )}
                       </button>

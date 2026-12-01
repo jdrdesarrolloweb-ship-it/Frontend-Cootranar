@@ -27,6 +27,7 @@ export interface AsientoTransaccionDTO {
 export interface PrepararTransaccionDTO {
   idViaje: number;
   asientos: AsientoTransaccionDTO[];
+  millasAUsar?: number;
 }
 
 export interface DatosTransaccionWompi {

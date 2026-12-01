@@ -347,6 +347,8 @@ const AYUDA_TIPO: Record<TipoPromocion, string> = {
   MULTIPLICADOR: 'Multiplica las millas del viaje. Valor 2 = doble de millas.',
   PORCENTAJE_EXTRA: 'Suma un porcentaje sobre las millas del viaje. Valor 20 = 20% más.',
   MILLAS_EXTRA: 'Suma una cantidad fija de millas por viaje. Valor 500 = 500 millas extra.',
+  DESCUENTO_REDENCION: 'Reduce las millas necesarias al canjear recompensas. Valor 25 = 25% menos millas.',
+  RETO_VIAJES: 'Otorga un bono de millas cuando el pasajero completa N viajes dentro de las fechas.',
 };
 
 export const ModalPromocion = ({ promocion, rutas, onClose, onGuardar, guardando, error }: {
@@ -370,6 +372,7 @@ export const ModalPromocion = ({ promocion, rutas, onClose, onGuardar, guardando
   const [idRuta, setIdRuta] = useState<string>(promocion?.idruta != null ? String(promocion.idruta) : '');
   const [montoMinimo, setMontoMinimo] = useState(String(promocion?.montominimo ?? 0));
   const [topeMillas, setTopeMillas] = useState(promocion?.topemillas != null ? String(promocion.topemillas) : '');
+  const [metaViajes, setMetaViajes] = useState(promocion?.metaviajes != null ? String(promocion.metaviajes) : '3');
   const [icono, setIcono] = useState(promocion?.icono ?? 'campaign');
   const [color, setColor] = useState(promocion?.color ?? '#f59e0b');
   const [activo, setActivo] = useState(promocion?.activo ?? true);
@@ -393,6 +396,7 @@ export const ModalPromocion = ({ promocion, rutas, onClose, onGuardar, guardando
         idRuta: idRuta === '' ? null : Number(idRuta),
         montoMinimo: Number(montoMinimo),
         topeMillas: topeMillas === '' ? null : Number(topeMillas),
+        metaViajes: tipo === 'RETO_VIAJES' ? Number(metaViajes) : null,
         icono: icono.trim(),
         color,
         activo,
@@ -417,17 +421,28 @@ export const ModalPromocion = ({ promocion, rutas, onClose, onGuardar, guardando
         <Campo label="Tipo de beneficio *" id="promo-tipo" ayuda={AYUDA_TIPO[tipo]}>
           <select id="promo-tipo" value={tipo} onChange={e => setTipo(e.target.value as TipoPromocion)}
             style={{ ...inputStyle, cursor: 'pointer' }}>
-            <option value="MULTIPLICADOR">Multiplicador</option>
-            <option value="PORCENTAJE_EXTRA">Porcentaje extra</option>
-            <option value="MILLAS_EXTRA">Millas fijas extra</option>
+            <option value="MULTIPLICADOR">Multiplicador (ej. 2x millas)</option>
+            <option value="PORCENTAJE_EXTRA">Porcentaje extra al acumular (%)</option>
+            <option value="MILLAS_EXTRA">Millas fijas extra por viaje</option>
+            <option value="DESCUENTO_REDENCION">Descuento al redimir millas (%)</option>
+            <option value="RETO_VIAJES">Reto de viajes (bono al cumplir meta)</option>
           </select>
         </Campo>
-        <Campo label="Valor *" id="promo-valor">
+        <Campo label={tipo === 'DESCUENTO_REDENCION' ? 'Descuento (%) *' : tipo === 'RETO_VIAJES' ? 'Millas de premio *' : 'Valor *'} id="promo-valor">
           <input id="promo-valor" type="number" step={tipo === 'MULTIPLICADOR' ? '0.1' : '1'}
-            min={tipo === 'MULTIPLICADOR' ? 1 : 1} value={valor}
+            min={1} max={tipo === 'DESCUENTO_REDENCION' ? 80 : undefined} value={valor}
             onChange={e => setValor(e.target.value)} style={inputStyle} />
         </Campo>
       </div>
+
+      {tipo === 'RETO_VIAJES' && (
+        <div style={{ marginBottom: '14px' }}>
+          <Campo label="Meta de viajes *" id="promo-meta" ayuda="Cantidad de viajes completados dentro de las fechas para ganar el premio">
+            <input id="promo-meta" type="number" min={1} max={100} value={metaViajes}
+              onChange={e => setMetaViajes(e.target.value)} style={inputStyle} />
+          </Campo>
+        </div>
+      )}
 
       <div style={grid2}>
         <Campo label="Desde *" id="promo-inicio">
@@ -442,9 +457,10 @@ export const ModalPromocion = ({ promocion, rutas, onClose, onGuardar, guardando
         <Campo label="Canal de venta" id="promo-origen" ayuda="Dónde aplica la promoción">
           <select id="promo-origen" value={origen} onChange={e => setOrigen(e.target.value as OrigenPromocion)}
             style={{ ...inputStyle, cursor: 'pointer' }}>
-            <option value="AMBOS">Taquilla y e-commerce</option>
+            <option value="AMBOS">Todos los canales (Taquilla, Web y Encomiendas)</option>
             <option value="Taquilla">Solo taquilla</option>
             <option value="E-commerce">Solo e-commerce</option>
+            <option value="ENCOMIENDAS">Solo encomiendas</option>
           </select>
         </Campo>
         <Campo label="Ruta" id="promo-ruta" ayuda="Vacío = todas las rutas">

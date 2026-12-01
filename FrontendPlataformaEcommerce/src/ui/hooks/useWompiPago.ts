@@ -15,7 +15,7 @@ interface UseWompiPagoReturn {
   fase: FasePago;
   datosTransaccion: DatosTransaccionWompi | null;
   error: ErrorPago | null;
-  iniciarPago: (idViaje: number, asientos: AsientoTransaccionDTO[]) => Promise<void>;
+  iniciarPago: (idViaje: number, asientos: AsientoTransaccionDTO[], millasAUsar?: number) => Promise<void>;
   completarPerfil: (datos: CompletarPerfilDTO) => Promise<void>;
   resetear: () => void;
 }
@@ -26,11 +26,15 @@ export function useWompiPago(): UseWompiPagoReturn {
   const [error, setError] = useState<ErrorPago | null>(null);
   const [paramsPendientes, setParamsPendientes] = useState<PrepararTransaccionDTO | null>(null);
 
-  const iniciarPago = async (idViaje: number, asientos: AsientoTransaccionDTO[]) => {
+  const iniciarPago = async (idViaje: number, asientos: AsientoTransaccionDTO[], millasAUsar?: number) => {
     setError(null);
     setFase('verificando');
 
-    const payload: PrepararTransaccionDTO = { idViaje, asientos };
+    const payload: PrepararTransaccionDTO = {
+      idViaje,
+      asientos,
+      ...(millasAUsar && millasAUsar > 0 ? { millasAUsar } : {}),
+    };
     setParamsPendientes(payload);
 
     try {

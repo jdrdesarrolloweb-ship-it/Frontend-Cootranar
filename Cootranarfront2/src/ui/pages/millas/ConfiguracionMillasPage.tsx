@@ -40,11 +40,15 @@ const ETIQUETA_TIPO: Record<string, string> = {
   MULTIPLICADOR: 'Multiplicador',
   PORCENTAJE_EXTRA: '% extra',
   MILLAS_EXTRA: 'Millas fijas',
+  DESCUENTO_REDENCION: 'Dcto. redención',
+  RETO_VIAJES: 'Reto viajes',
 };
 
 const describirBeneficio = (p: PromocionMillas) => {
   if (p.tipo === 'MULTIPLICADOR') return `x${Number(p.valor)}`;
   if (p.tipo === 'PORCENTAJE_EXTRA') return `+${Number(p.valor)}%`;
+  if (p.tipo === 'DESCUENTO_REDENCION') return `-${Number(p.valor)}% millas`;
+  if (p.tipo === 'RETO_VIAJES') return `${p.metaviajes ?? 1} viajes → +${Number(p.valor)} m`;
   return `+${Number(p.valor)} millas`;
 };
 
@@ -144,7 +148,13 @@ export const ConfiguracionMillasPage = () => {
         montosRapidos: Array.isArray(c.montosrapidos) ? c.montosrapidos.map(Number) : [],
         acumulaTaquilla: c.acumulataquilla,
         acumulaEcommerce: c.acumulaecommerce,
+        acumulaEncomiendas: c.acumulaencomiendas ?? true,
         aplicarMultiplicadorNivel: c.aplicarmultiplicadornivel,
+        aplicarDescuentoNivel: c.aplicardescuentonivel ?? true,
+        permitirPagoMixto: c.permitirpagomixto ?? true,
+        porcentajeMaximoMixto: Number(c.porcentajemaximomixto ?? 50),
+        bonoReferidor: Number(c.bonoreferidor ?? 200),
+        bonoReferido: Number(c.bonoreferido ?? 150),
       });
     } catch (err) {
       setErrorCarga(mensajeError(err, 'No se pudo cargar la configuración del programa de millas.'));
@@ -428,9 +438,35 @@ export const ConfiguracionMillasPage = () => {
                       valor={reglas.acumulaTaquilla} onChange={v => setReglas({ ...reglas, acumulaTaquilla: v })} />
                     <Interruptor id="cfg-eco" label="Acumular en ventas de e-commerce"
                       valor={reglas.acumulaEcommerce} onChange={v => setReglas({ ...reglas, acumulaEcommerce: v })} />
+                    <Interruptor id="cfg-enc" label="Acumular en envíos de encomiendas"
+                      ayuda="Los remitentes registrados suman millas automáticamente por el valor de cada encomienda enviada."
+                      valor={reglas.acumulaEncomiendas} onChange={v => setReglas({ ...reglas, acumulaEncomiendas: v })} />
                     <Interruptor id="cfg-mult" label="Aplicar el multiplicador del nivel"
                       ayuda="Si lo activas, los clientes de niveles altos acumulan más y sus saldos suben. Apagado, el multiplicador es solo informativo."
                       valor={reglas.aplicarMultiplicadorNivel} onChange={v => setReglas({ ...reglas, aplicarMultiplicadorNivel: v })} />
+                    <Interruptor id="cfg-desc-niv" label="Aplicar descuento automático por nivel al pagar"
+                      ayuda="Descuenta automáticamente el porcentaje del nivel (5% Plata, 10% Oro, 15% Platino VIP) en el checkout de Wompi."
+                      valor={reglas.aplicarDescuentoNivel} onChange={v => setReglas({ ...reglas, aplicarDescuentoNivel: v })} />
+                    <Interruptor id="cfg-mixto" label="Permitir pago mixto (Millas + Wompi)"
+                      ayuda="Permite a los clientes usar sus millas como descuento parcial y pagar el saldo restante por Wompi."
+                      valor={reglas.permitirPagoMixto} onChange={v => setReglas({ ...reglas, permitirPagoMixto: v })} />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '13px', marginTop: '16px' }}>
+                    {reglas.permitirPagoMixto && (
+                      <Campo label="Tope pago mixto (%)" id="cfg-max-mixto" ayuda="Máximo % del pasaje cubierto con millas (5–95%)">
+                        <input id="cfg-max-mixto" type="number" min={5} max={95} value={reglas.porcentajeMaximoMixto}
+                          onChange={e => setReglas({ ...reglas, porcentajeMaximoMixto: Number(e.target.value) })} style={inputStyle} />
+                      </Campo>
+                    )}
+                    <Campo label="Bono para quien refiere (millas)" id="cfg-bono-ref" ayuda="Millas que gana el socio al invitar un amigo">
+                      <input id="cfg-bono-ref" type="number" min={0} value={reglas.bonoReferidor}
+                        onChange={e => setReglas({ ...reglas, bonoReferidor: Number(e.target.value) })} style={inputStyle} />
+                    </Campo>
+                    <Campo label="Bono para el invitado (millas)" id="cfg-bono-inv" ayuda="Millas extra que recibe el amigo al aplicar el código">
+                      <input id="cfg-bono-inv" type="number" min={0} value={reglas.bonoReferido}
+                        onChange={e => setReglas({ ...reglas, bonoReferido: Number(e.target.value) })} style={inputStyle} />
+                    </Campo>
                   </div>
                 </div>
               </Tarjeta>

@@ -14,7 +14,13 @@ export interface ReglasMillas {
   montosrapidos: number[];
   acumulataquilla: boolean;
   acumulaecommerce: boolean;
+  acumulaencomiendas?: boolean;
   aplicarmultiplicadornivel: boolean;
+  aplicardescuentonivel?: boolean;
+  permitirpagomixto?: boolean;
+  porcentajemaximomixto?: number;
+  bonoreferidor?: number;
+  bonoreferido?: number;
   fechaactualizacion?: string;
   idusuarioactualiza?: number | null;
 }
@@ -29,7 +35,13 @@ export interface ReglasMillasInput {
   montosRapidos: number[];
   acumulaTaquilla: boolean;
   acumulaEcommerce: boolean;
+  acumulaEncomiendas: boolean;
   aplicarMultiplicadorNivel: boolean;
+  aplicarDescuentoNivel: boolean;
+  permitirPagoMixto: boolean;
+  porcentajeMaximoMixto: number;
+  bonoReferidor: number;
+  bonoReferido: number;
 }
 
 export interface NivelMillas {
@@ -84,8 +96,8 @@ export interface RecompensaMillasInput {
   activo: boolean;
 }
 
-export type TipoPromocion = 'MULTIPLICADOR' | 'MILLAS_EXTRA' | 'PORCENTAJE_EXTRA';
-export type OrigenPromocion = 'Taquilla' | 'E-commerce' | 'AMBOS';
+export type TipoPromocion = 'MULTIPLICADOR' | 'MILLAS_EXTRA' | 'PORCENTAJE_EXTRA' | 'DESCUENTO_REDENCION' | 'RETO_VIAJES';
+export type OrigenPromocion = 'Taquilla' | 'E-commerce' | 'AMBOS' | 'ENCOMIENDAS';
 
 export interface PromocionMillas {
   idpromocion: number;
@@ -100,6 +112,7 @@ export interface PromocionMillas {
   nombreruta: string | null;
   montominimo: number;
   topemillas: number | null;
+  metaviajes?: number | null;
   icono: string;
   color: string;
   activo: boolean;
@@ -118,6 +131,7 @@ export interface PromocionMillasInput {
   idRuta: number | null;
   montoMinimo: number;
   topeMillas: number | null;
+  metaViajes?: number | null;
   icono: string;
   color: string;
   activo: boolean;

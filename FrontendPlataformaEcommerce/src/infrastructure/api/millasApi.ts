@@ -30,10 +30,41 @@ export interface SiguienteNivelInfo {
 export interface EstadisticasMillas {
   totalViajes: number;
   millasPorViajes: number;
+  totalEncomiendas?: number;
+  millasPorEncomiendas?: number;
   bonoBienvenida: number;
   millasAcumuladasTotal: number;
   millasCanjeadas: number;
   ahorroTotalCop: number;
+}
+
+export interface RetoViaje {
+  idPromocion: number;
+  nombre: string;
+  descripcion: string;
+  metaViajes: number;
+  progresoViajes: number;
+  recompensaMillas: number;
+  completado: boolean;
+  fechaInicio: string;
+  fechaFin: string;
+  icono: string;
+  color: string;
+}
+
+export interface ReferidosInfo {
+  codigoPropio: string;
+  yaAplicoReferido: boolean;
+  referidosExitosos: number;
+  bonoReferidor: number;
+  bonoReferido: number;
+}
+
+export interface PromocionRedencionInfo {
+  idPromocion: number;
+  nombre: string;
+  porcentaje: number;
+  fechaFin: string;
 }
 
 export interface MillasResumen {
@@ -46,6 +77,20 @@ export interface MillasResumen {
   nivel: NivelInfo;
   siguienteNivel: SiguienteNivelInfo | null;
   estadisticas: EstadisticasMillas;
+  retos?: RetoViaje[];
+  referidos?: ReferidosInfo;
+  promocionRedencion?: PromocionRedencionInfo | null;
+  reglas?: {
+    programaActivo: boolean;
+    pesosPorMilla: number;
+    valorMillaCop: number;
+    aplicaMultiplicadorNivel: boolean;
+    aplicaDescuentoNivel?: boolean;
+    acumulaEncomiendas?: boolean;
+    permitirPagoMixto?: boolean;
+    porcentajeMaximoMixto?: number;
+    montosRapidos?: number[];
+  };
 }
 
 export interface MovimientoMilla {
@@ -89,7 +134,10 @@ export interface RecompensaCatalogo {
   idRecompensa: number;
   titulo: string;
   descripcion: string | null;
+  millasOriginales?: number;
   millasRequeridas: number;
+  descuentoRedencionPct?: number;
+  promocionRedencion?: string | null;
   valorDescuentoCop: number;
   categoria: string;
   icono: string;
@@ -101,8 +149,9 @@ export interface PromocionVigente {
   idPromocion: number;
   nombre: string;
   descripcion: string | null;
-  tipo: 'MULTIPLICADOR' | 'MILLAS_EXTRA' | 'PORCENTAJE_EXTRA';
+  tipo: 'MULTIPLICADOR' | 'MILLAS_EXTRA' | 'PORCENTAJE_EXTRA' | 'DESCUENTO_REDENCION' | 'RETO_VIAJES';
   valor: number;
+  metaViajes?: number | null;
   fechaInicio: string;
   fechaFin: string;
   origenAplicable: string;
@@ -123,6 +172,13 @@ export interface ConfiguracionPublicaMillas {
   bonoBienvenida: number;
   montosRapidos: number[];
   aplicaMultiplicadorNivel: boolean;
+  aplicaDescuentoNivel?: boolean;
+  acumulaEncomiendas?: boolean;
+  permitirPagoMixto?: boolean;
+  porcentajeMaximoMixto?: number;
+  bonoReferidor?: number;
+  bonoReferido?: number;
+  promocionRedencion?: PromocionRedencionInfo | null;
   totalNiveles: number;
   promocionesVigentes: PromocionVigente[];
 }
@@ -238,6 +294,17 @@ export const millasApi = {
   async validarCupon(codigoCupon: string): Promise<ValidarCuponResponse> {
     const res = await httpClient.post<{ success: boolean; data: ValidarCuponResponse }>('/millas/validar-cupon', { codigoCupon });
     return res.data.data;
+  },
+
+  async aplicarReferido(codigoReferido: string): Promise<{
+    success: boolean;
+    bonoReferido: number;
+    bonoReferidor: number;
+    referidorNombre: string;
+    mensaje: string;
+  }> {
+    const res = await httpClient.post<{ success: boolean; data: any }>('/millas/aplicar-referido', { codigoReferido });
+    return res.data.data ?? res.data;
   },
 
   async comprarViajeConMillas(payload: {
