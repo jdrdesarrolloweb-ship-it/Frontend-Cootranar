@@ -8,6 +8,12 @@ import { activarBloqueoInspeccion } from './shared/utils/bloqueoInspeccion';
 
 activarBloqueoInspeccion();
 
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   '186642839091-tqu5tuisap4q95d2hldn1a0u64cde6p8.apps.googleusercontent.com';
