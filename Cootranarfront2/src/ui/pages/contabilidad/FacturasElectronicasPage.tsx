@@ -39,7 +39,32 @@ export const FacturasElectronicasPage = () => {
   const [ver, setVer] = useState<any | null>(null);
   const [exportando, setExportando] = useState(false);
   const [reenviandoId, setReenviandoId] = useState<string | null>(null);
+  const [enviandoCorreoId, setEnviandoCorreoId] = useState<string | null>(null);
+  const [avisoModal, setAvisoModal] = useState<{ tipo: 'ok' | 'err'; texto: string } | null>(null);
   useEffect(() => { const t = setTimeout(() => { setBusqueda(texto.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [texto]);
+
+  const abrirModal = (doc: any) => {
+    setAvisoModal(null);
+    setVer(doc);
+  };
+
+  const reenviarCorreo = async (doc: any) => {
+    const key = `${doc.origen}-${doc.tipo}-${doc.idorigen}`;
+    setEnviandoCorreoId(key);
+    setAvisoModal(null);
+    try {
+      const r: any = await cont.post(`/facturas-electronicas/${doc.origen}/${doc.idorigen}/reenviar-correo`, { tipo: doc.tipo });
+      const textoOk = r?.mensaje || `Documento reenviado al correo ${doc.correo}`;
+      m.ok(textoOk);
+      setAvisoModal({ tipo: 'ok', texto: textoOk });
+    } catch (e: any) {
+      const textoErr = e?.response?.data?.message || e?.message || 'No se pudo reenviar el correo';
+      m.err(e);
+      setAvisoModal({ tipo: 'err', texto: textoErr });
+    } finally {
+      setEnviandoCorreoId(null);
+    }
+  };
 
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ['cont', 'fe'] });
@@ -190,7 +215,7 @@ export const FacturasElectronicasPage = () => {
           )}
           <Btn variant="secondary" icon="download" disabled={exportando || !q.data?.items?.length} onClick={excel}>{exportando ? 'Exportando…' : 'Excel'}</Btn>
         </CardHeader>
-        <Tabla cargando={q.isLoading} filas={q.data?.items ?? []} clave={(d: any) => `${d.origen}-${d.tipo}-${d.idorigen}`} onFila={setVer} vacio="No hay documentos electrónicos con esos filtros" columnas={[
+        <Tabla cargando={q.isLoading} filas={q.data?.items ?? []} clave={(d: any) => `${d.origen}-${d.tipo}-${d.idorigen}`} onFila={abrirModal} vacio="No hay documentos electrónicos con esos filtros" columnas={[
           { label: 'Fecha', render: (d: any) => <span style={{ fontSize: 12.5 }}>{fechaHora(d.fecha)}</span> },
           { label: 'Módulo', render: (d: any) => <><span className="material-symbols-outlined" style={{ fontSize: 16, verticalAlign: 'middle', color: '#64748b' }}>{ORIGENES[d.origen]?.icono}</span> {ORIGENES[d.origen]?.nombre}</> },
           { label: 'Documento', render: (d: any) => <><b>{d.numero ?? 'Sin número'}</b><div style={{ fontSize: 11.5, color: '#64748b' }}>{TIPOS[d.tipo] ?? d.tipo} · {d.referencia}</div></> },
@@ -205,6 +230,9 @@ export const FacturasElectronicasPage = () => {
               {d.origen === 'ALMACEN' && d.estadonormal !== 'APROBADA' && (
                 <Btn small variant="ghost" icon="send" title="Reenviar documento de almacén a la DIAN" disabled={reenviandoId !== null} onClick={() => reenviarAlmacen(d.idorigen, d.tipo === 'NOTA_CREDITO')} />
               )}
+              {d.correo && (
+                <Btn small variant="ghost" icon="mail" title={`Reenviar al correo (${d.correo})`} disabled={enviandoCorreoId !== null} onClick={() => reenviarCorreo(d)} />
+              )}
               {d.urlpdf && <Btn small variant="ghost" icon="picture_as_pdf" title="Ver PDF" onClick={() => window.open(d.urlpdf, '_blank', 'noopener')} />}
               {d.cufe && <Btn small variant="ghost" icon="verified" title="Verificar en la DIAN" onClick={() => window.open(urlDian(d.cufe), '_blank', 'noopener')} />}
             </div>
@@ -214,7 +242,8 @@ export const FacturasElectronicasPage = () => {
       </Card>
 
       {ver && (
-        <Modal titulo={`${TIPOS[ver.tipo] ?? ver.tipo} ${ver.numero ?? ''}`} onClose={() => setVer(null)} ancho={720}>
+        <Modal titulo={`${TIPOS[ver.tipo] ?? ver.tipo} ${ver.numero ?? ''}`} onClose={() => { setVer(null); setAvisoModal(null); }} ancho={720}>
+          {avisoModal && <div style={{ marginBottom: 12 }}><Alerta msg={avisoModal} onClose={() => setAvisoModal(null)} /></div>}
           <Grid cols={2}>
             <Dato k="Módulo" v={ORIGENES[ver.origen]?.nombre} />
             <Dato k="Referencia" v={ver.referencia} />
@@ -222,12 +251,13 @@ export const FacturasElectronicasPage = () => {
             <Dato k="Estado" v={<Badge tone={TONO[ver.estadonormal]}>{ver.estado}</Badge>} />
             <Dato k="Cliente / empleado" v={ver.cliente} />
             <Dato k="Identificación" v={ver.documento} />
+            <Dato k="Correo registrado" v={ver.correo ?? <span style={{ color: '#94a3b8' }}>Sin correo registrado</span>} />
             <Dato k="Valor" v={money(ver.valor)} />
             <Dato k="Número" v={ver.numero ?? 'Sin número (no aprobado)'} />
           </Grid>
           <Dato k={ver.origen === 'NOMINA' ? 'CUNE' : 'CUFE'} v={<span style={{ fontFamily: 'monospace', fontSize: 11.5, wordBreak: 'break-all' }}>{ver.cufe ?? '—'}</span>} />
           {ver.mensaje && <div style={{ marginTop: 10 }}><Alerta msg={{ tipo: 'err', texto: ver.mensaje }} /></div>}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
             {ver.origen === 'TIQUETES' && !ver.cufe && (
               <Btn variant="secondary" icon="send" disabled={reenviandoId !== null} onClick={() => reenviarTiquete(ver.idorigen)}>
                 {reenviandoId === `T-${ver.idorigen}` ? 'Enviando a DIAN…' : 'Reenviar a DIAN'}
@@ -238,6 +268,15 @@ export const FacturasElectronicasPage = () => {
                 {reenviandoId?.startsWith(`A-${ver.idorigen}-`) ? 'Enviando a DIAN…' : 'Reenviar a DIAN'}
               </Btn>
             )}
+            <Btn
+              variant="secondary"
+              icon="mail"
+              disabled={!ver.correo || enviandoCorreoId !== null}
+              title={ver.correo ? `Reenviar factura a ${ver.correo}` : 'Este documento no tiene un correo registrado'}
+              onClick={() => reenviarCorreo(ver)}
+            >
+              {enviandoCorreoId === `${ver.origen}-${ver.tipo}-${ver.idorigen}` ? 'Enviando correo…' : 'Reenviar al correo'}
+            </Btn>
             {ver.cufe && <Btn variant="secondary" icon="verified" onClick={() => window.open(urlDian(ver.cufe), '_blank', 'noopener')}>Verificar en la DIAN</Btn>}
             {ver.urlpdf && <Btn icon="picture_as_pdf" onClick={() => window.open(ver.urlpdf, '_blank', 'noopener')}>Ver PDF</Btn>}
           </div>
