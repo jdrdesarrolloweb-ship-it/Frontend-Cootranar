@@ -224,6 +224,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
   const navRef = useRef<HTMLElement>(null);
   const prevPathnameRef = useRef<string>(location.pathname);
   const [scrollActual, setScrollActual] = useState<number>(ultimoScrollSidebar);
+  const [busquedaMenu, setBusquedaMenu] = useState<string>('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const guardarScrollSidebar = (valor: number) => {
     ultimoScrollSidebar = valor;
@@ -379,6 +381,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
       return { ...section, items };
     })
     .filter((section) => section.items.length > 0);
+
+  // Filtrado por buscador del menú lateral (sin tildes, busca en sección, nombre y descripción)
+  const normalizarTexto = (s: string) =>
+    s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const terminoBusqueda = normalizarTexto(busquedaMenu.trim());
+  const hayBusqueda = terminoBusqueda.length > 0;
+
+  const visibleSections = hayBusqueda
+    ? filteredSections
+        .map((section) => {
+          const coincideSeccion = normalizarTexto(section.title).includes(terminoBusqueda);
+          if (coincideSeccion) return section;
+          const tokens = terminoBusqueda.split(/\s+/).filter(Boolean);
+          const items = section.items.filter((item) => {
+            const textoItem = normalizarTexto(`${section.title} ${item.label} ${item.descripcion ?? ''}`);
+            return tokens.every((tok) => textoItem.includes(tok));
+          });
+          return { ...section, items };
+        })
+        .filter((section) => section.items.length > 0)
+    : filteredSections;
 
   // Paleta de colores dinámica según el tema
   const colors = isDark
@@ -560,6 +583,119 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           )}
         </div>
 
+        {/* ── 2.4 Buscador rápido de pestañas y módulos ── */}
+        {!collapsed || isMobile ? (
+          <div style={{ padding: '0 12px 8px', flexShrink: 0 }}>
+            <div
+              style={{
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <span
+                className="material-symbols-outlined"
+                style={{
+                  position: 'absolute',
+                  left: '10px',
+                  fontSize: '17px',
+                  color: colors.textMuted,
+                  pointerEvents: 'none',
+                }}
+              >
+                search
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={busquedaMenu}
+                onChange={(e) => setBusquedaMenu(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setBusquedaMenu('');
+                  } else if (e.key === 'Enter' && visibleSections[0]?.items[0]) {
+                    navigate(visibleSections[0].items[0].path);
+                    setBusquedaMenu('');
+                    if (isMobile) setMobileOpen(false);
+                  }
+                }}
+                placeholder="Buscar pestaña…"
+                aria-label="Buscar pestaña en el menú"
+                style={{
+                  width: '100%',
+                  height: '34px',
+                  paddingLeft: '32px',
+                  paddingRight: busquedaMenu ? '28px' : '10px',
+                  borderRadius: '10px',
+                  border: `1px solid ${colors.border}`,
+                  backgroundColor: isDark ? '#1e1e22' : '#f8fafc',
+                  color: colors.text,
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                  transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                }}
+              />
+              {busquedaMenu && (
+                <button
+                  type="button"
+                  onClick={() => setBusquedaMenu('')}
+                  title="Limpiar búsqueda"
+                  aria-label="Limpiar búsqueda"
+                  style={{
+                    position: 'absolute',
+                    right: '6px',
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: '50%',
+                    border: 'none',
+                    background: 'transparent',
+                    color: colors.textMuted,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 0,
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
+                    close
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div style={{ padding: '0 8px 6px', display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => {
+                toggle();
+                setTimeout(() => searchInputRef.current?.focus(), 220);
+              }}
+              title="Buscar pestaña"
+              aria-label="Buscar pestaña"
+              style={{
+                width: '44px',
+                height: '32px',
+                borderRadius: '10px',
+                border: `1px solid ${colors.border}`,
+                backgroundColor: isDark ? '#1e1e22' : '#f8fafc',
+                color: colors.text,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '17px' }}>
+                search
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* ── 2.5 Controles rápidos: Cerrar menús desplegados y Subir al inicio ── */}
         <div
           style={{
@@ -680,8 +816,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
             gap: '2px',
           }}
         >
-          {filteredSections.map((section, sIndex) => {
-            const abierta = Boolean(seccionesAbiertas[section.id]);
+          {visibleSections.length === 0 && hayBusqueda && (
+            <div
+              style={{
+                padding: '18px 12px',
+                textAlign: 'center',
+                color: colors.textMuted,
+                fontSize: '12px',
+              }}
+            >
+              Sin resultados para "{busquedaMenu.trim()}"
+            </div>
+          )}
+          {visibleSections.map((section, sIndex) => {
+            const abierta = hayBusqueda ? true : Boolean(seccionesAbiertas[section.id]);
             const tieneActivo = section.items.some((it) => isActive(it.path));
 
             return (
