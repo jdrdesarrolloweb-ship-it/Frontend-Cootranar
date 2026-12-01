@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '../../../infrastructure/supabase/supabaseClient';
+import { httpClient } from '../../../infrastructure/api/httpClient';
 import { ROUTES } from '../../../shared/constants';
 import type { DatosTransaccionWompi } from '../../../infrastructure/api/wompiApi';
 
@@ -94,29 +95,49 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
     };
   }, [datos.referencia, limpiarModalesWompi]);
 
-  // 1b. Respaldo de sondeo cada 2.5s sobre pagowompi para redirigir automáticamente apenas se apruebe
+  // 1b. Respaldo de sondeo cada 2.5s consultando el backend (/wompi/pagos/:ref/estado, que
+  // además concilia directamente con Wompi si el webhook aún no llega) y fallback a Supabase.
   useEffect(() => {
     if (!abierto) return;
     let cancelado = false;
+    const redirigirSiEstadoFinal = (estado?: string | null) => {
+      if (cancelado || !estado) return false;
+      if (estado === 'APROBADO') {
+        limpiarModalesWompi();
+        window.location.href = `${ROUTES.PAGO_RESULTADO}?status=APPROVED&reference=${datos.referencia}`;
+        return true;
+      }
+      if (estado === 'RECHAZADO') {
+        limpiarModalesWompi();
+        window.location.href = `${ROUTES.PAGO_RESULTADO}?status=DECLINED&reference=${datos.referencia}`;
+        return true;
+      }
+      return false;
+    };
+
     const intervalo = setInterval(async () => {
       try {
-        const { data } = await supabase
-          .from('pagowompi')
-          .select('estado')
-          .eq('referencia', datos.referencia)
-          .maybeSingle();
-        if (cancelado || !data?.estado) return;
-        if (data.estado === 'APROBADO') {
+        const res = await httpClient.get<{ estado?: string }>(
+          `/wompi/pagos/${encodeURIComponent(datos.referencia)}/estado`
+        );
+        if (redirigirSiEstadoFinal(res.data?.estado)) {
           clearInterval(intervalo);
-          limpiarModalesWompi();
-          window.location.href = `${ROUTES.PAGO_RESULTADO}?status=APPROVED&reference=${datos.referencia}`;
-        } else if (data.estado === 'RECHAZADO') {
-          clearInterval(intervalo);
-          limpiarModalesWompi();
-          window.location.href = `${ROUTES.PAGO_RESULTADO}?status=DECLINED&reference=${datos.referencia}`;
+          return;
         }
       } catch {
-        // Ignorar errores transitorios de red
+        // Fallback a lectura directa en Supabase si la API falla transitoriamente
+        try {
+          const { data } = await supabase
+            .from('pagowompi')
+            .select('estado')
+            .eq('referencia', datos.referencia)
+            .maybeSingle();
+          if (redirigirSiEstadoFinal(data?.estado)) {
+            clearInterval(intervalo);
+          }
+        } catch {
+          // Ignorar errores transitorios de red
+        }
       }
     }, 2500);
     return () => {
@@ -194,16 +215,36 @@ export function WompiCheckout({ datos, onCerrar }: Props) {
     setAbierto(true);
 
     try {
-      checkout.open((result: any) => {
+      checkout.open(async (result: any) => {
         console.log('[WompiCheckout] Callback WidgetCheckout finalizado:', result);
         const tx = result?.transaction;
         const estadoTx = String(tx?.status || '').toUpperCase();
         if (estadoTx === 'APPROVED') {
           limpiarModalesWompi();
           window.location.href = `${ROUTES.PAGO_RESULTADO}?status=APPROVED&reference=${datos.referencia}${tx?.id ? `&id=${tx.id}` : ''}`;
-        } else if (estadoTx === 'DECLINED' || estadoTx === 'VOIDED' || estadoTx === 'ERROR') {
+          return;
+        }
+        if (estadoTx === 'DECLINED' || estadoTx === 'VOIDED' || estadoTx === 'ERROR') {
           limpiarModalesWompi();
           window.location.href = `${ROUTES.PAGO_RESULTADO}?status=DECLINED&reference=${datos.referencia}${tx?.id ? `&id=${tx.id}` : ''}`;
+          return;
+        }
+        // Si el usuario pulsó "Volver al comercio" o el widget devolvió PENDING/sin estado,
+        // consultamos inmediatamente al backend pasando el id de transacción para conciliar.
+        try {
+          const res = await httpClient.get<{ estado?: string }>(
+            `/wompi/pagos/${encodeURIComponent(datos.referencia)}/estado`,
+            { params: tx?.id ? { id: tx.id } : undefined }
+          );
+          if (res.data?.estado === 'APROBADO') {
+            limpiarModalesWompi();
+            window.location.href = `${ROUTES.PAGO_RESULTADO}?status=APPROVED&reference=${datos.referencia}${tx?.id ? `&id=${tx.id}` : ''}`;
+          } else if (res.data?.estado === 'RECHAZADO') {
+            limpiarModalesWompi();
+            window.location.href = `${ROUTES.PAGO_RESULTADO}?status=DECLINED&reference=${datos.referencia}${tx?.id ? `&id=${tx.id}` : ''}`;
+          }
+        } catch {
+          // El sondeo de respaldo seguirá verificando
         }
       });
     } catch (err) {

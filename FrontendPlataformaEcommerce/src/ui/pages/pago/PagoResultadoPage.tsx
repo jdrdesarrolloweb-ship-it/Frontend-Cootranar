@@ -14,11 +14,35 @@ export function PagoResultadoPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
-  const status = params.get('status') ?? params.get('transaction_status');
-  const reference = params.get('reference');
+  const statusParam = params.get('status') ?? params.get('transaction_status');
+  const referenceParam = params.get('reference');
   // Id de la transacción en Wompi (lo agrega Wompi al redirigir y el widget al terminar):
   // el servidor lo usa para confirmar con Wompi que el pago está aprobado antes de emitir tiquetes.
   const idTransaccion = params.get('id');
+  const envParam = params.get('env');
+
+  const [statusResuelto, setStatusResuelto] = useState<string | null>(statusParam);
+  const [referenceResuelta, setReferenceResuelta] = useState<string | null>(referenceParam);
+
+  // Cuando Wompi redirige directo a redirectUrl, solo envía ?id=xxx&env=test (sin status ni reference).
+  // Consultamos la API pública de Wompi para resolver status y reference automáticamente.
+  useEffect(() => {
+    if ((statusResuelto && referenceResuelta) || !idTransaccion) return;
+    let cancelado = false;
+    const base = envParam === 'prod' ? 'https://production.wompi.co/v1' : 'https://sandbox.wompi.co/v1';
+    fetch(`${base}/transactions/${encodeURIComponent(idTransaccion)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelado || !json?.data) return;
+        if (!statusResuelto && json.data.status) setStatusResuelto(String(json.data.status).toUpperCase());
+        if (!referenceResuelta && json.data.reference) setReferenceResuelta(String(json.data.reference));
+      })
+      .catch(() => { /* ignorar */ });
+    return () => { cancelado = true; };
+  }, [idTransaccion, envParam, statusResuelto, referenceResuelta]);
+
+  const status = statusResuelto;
+  const reference = referenceResuelta;
 
   const esAprobado = status === 'APPROVED';
   const esRechazado = status === 'DECLINED' || status === 'VOIDED';
