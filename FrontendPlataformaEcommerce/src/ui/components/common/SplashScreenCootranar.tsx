@@ -171,11 +171,20 @@ export function SplashScreenCootranar() {
     };
     salirRef.current = salir;
 
+    // Failsafe absoluto: el splash nunca puede quedarse bloqueando la página
+    const failsafeSalir = setTimeout(() => salir(true), 4800);
+    const failsafeOcultar = setTimeout(() => {
+      delete document.documentElement.dataset.splash;
+      delete document.documentElement.dataset.splashLogo;
+      setVisible(false);
+    }, 5800);
+
     Promise.race([
       Promise.all([logoLetras, condorAlaSuperior, condorCuerpo, condorAlaInferior].map(precargar)),
       new Promise<void>((r) => setTimeout(r, 450)),
     ]).then(() => {
       if (cancelado) return;
+      try {
       const stage = stageRef.current;
       const wrap = condorWrapRef.current;
       const letras = letrasRef.current;
@@ -420,10 +429,16 @@ export function SplashScreenCootranar() {
       mostrarSubtitulo(tl, 2.25);
       tl.to({}, { duration: 0.35 });
       terminar(tl);
+      } catch (err) {
+        console.error('[SplashScreenCootranar] Error en animación, cerrando splash:', err);
+        setVisible(false);
+      }
     });
 
     return () => {
       cancelado = true;
+      clearTimeout(failsafeSalir);
+      clearTimeout(failsafeOcultar);
       tweens.forEach((t) => t.kill());
       flapTl?.kill();
     };
