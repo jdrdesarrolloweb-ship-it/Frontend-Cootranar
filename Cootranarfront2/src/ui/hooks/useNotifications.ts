@@ -74,47 +74,38 @@ export const tiempoRelativo = (fecha: string): string => {
 
 const soportaAvisosEscritorio = () => typeof window !== 'undefined' && 'Notification' in window;
 const SONIDO_KEY = 'cootranar_notif_sonido';
+const SONIDO_URL = '/sounds/notificacion.mp3';
 
-let sharedAudioCtx: AudioContext | null = null;
+let sharedAudio: HTMLAudioElement | null = null;
 
-function obtenerAudioCtx(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return null;
-  if (!sharedAudioCtx) {
-    try { sharedAudioCtx = new Ctx(); } catch { return null; }
+function obtenerAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  if (!sharedAudio) {
+    try {
+      sharedAudio = new Audio(SONIDO_URL);
+      sharedAudio.preload = 'auto';
+      sharedAudio.volume = 0.85;
+    } catch {
+      return null;
+    }
   }
-  return sharedAudioCtx;
+  return sharedAudio;
 }
 
-/** Tono suave de dos notas (C6 → E6) vía Web Audio API, sin archivos externos. */
+/** Reproduce el sonido MP3 de notificación de Cootranar (auto-desbloqueado tras primera interacción). */
 function reproducirSonidoAlerta() {
-  const ctx = obtenerAudioCtx();
-  if (!ctx) return;
+  const audio = obtenerAudio();
+  if (!audio) return;
   try {
-    if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
-    }
-    const ahora = ctx.currentTime;
-    const notas = [
-      { freq: 1046.5, inicio: 0, duracion: 0.11 },     // C6
-      { freq: 1318.51, inicio: 0.09, duracion: 0.16 }, // E6
-    ];
-    for (const n of notas) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(n.freq, ahora + n.inicio);
-      gain.gain.setValueAtTime(0.0001, ahora + n.inicio);
-      gain.gain.exponentialRampToValueAtTime(0.14, ahora + n.inicio + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ahora + n.inicio + n.duracion);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ahora + n.inicio);
-      osc.stop(ahora + n.inicio + n.duracion + 0.01);
+    audio.currentTime = 0;
+    const promesa = audio.play();
+    if (promesa && typeof promesa.catch === 'function') {
+      promesa.catch(() => {
+        // Bloqueado por política de autoplay antes de la primera interacción del usuario
+      });
     }
   } catch {
-    // Bloqueado por política de autoplay antes de la primera interacción
+    // Ignorar error de reproducción
   }
 }
 
@@ -169,12 +160,29 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
   alAbrirRef.current = alAbrir;
   const [, setTick] = useState(0);
 
-  // Desbloquear AudioContext en la primera interacción del usuario (política autoplay)
+  // Precargar y desbloquear el audio en la primera interacción del usuario (política autoplay)
   useEffect(() => {
     const desbloquear = () => {
-      const ctx = obtenerAudioCtx();
-      if (ctx && ctx.state === 'suspended') {
-        void ctx.resume().catch(() => {});
+      const audio = obtenerAudio();
+      if (!audio) return;
+      try {
+        audio.muted = true;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = false;
+          }).catch(() => {
+            audio.muted = false;
+          });
+        } else {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.muted = false;
+        }
+      } catch {
+        audio.muted = false;
       }
     };
     window.addEventListener('pointerdown', desbloquear, { once: true, passive: true });
