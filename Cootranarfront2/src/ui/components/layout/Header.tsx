@@ -414,7 +414,7 @@ export const Header = () => {
 
   // Notificaciones reales en tiempo real (antes era una lista fija de ejemplo)
   // Al hacer clic en un aviso de escritorio se marca leída y se abre su módulo
-  const { notificaciones, noLeidasCount, estado: estadoNotificaciones, marcarLeida, marcarTodasLeidas, activarAvisosEscritorio } = useNotifications({
+  const { notificaciones, noLeidasCount, estado: estadoNotificaciones, marcarLeida, marcarTodasLeidas, activarAvisosEscritorio, sonidoActivo, toggleSonido } = useNotifications({
     alAbrir: (n) => {
       marcarLeida(n.id);
       if (n.ruta) navigate(n.ruta);
@@ -760,6 +760,25 @@ export const Header = () => {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={toggleSonido}
+                      title={sonidoActivo ? 'Silenciar sonido de notificaciones' : 'Activar sonido de notificaciones'}
+                      aria-label={sonidoActivo ? 'Silenciar sonido' : 'Activar sonido'}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: sonidoActivo ? (isDark ? '#60a5fa' : '#0D3B8E') : (isDark ? '#71717a' : '#94a3b8'),
+                        cursor: 'pointer',
+                        padding: '2px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                        {sonidoActivo ? 'volume_up' : 'volume_off'}
+                      </span>
+                    </button>
                     {noLeidas > 0 && (
                       <button
                         onClick={handleMarcarTodoLeido}

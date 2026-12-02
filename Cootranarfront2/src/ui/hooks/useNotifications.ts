@@ -73,6 +73,50 @@ export const tiempoRelativo = (fecha: string): string => {
 };
 
 const soportaAvisosEscritorio = () => typeof window !== 'undefined' && 'Notification' in window;
+const SONIDO_KEY = 'cootranar_notif_sonido';
+
+let sharedAudioCtx: AudioContext | null = null;
+
+function obtenerAudioCtx(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return null;
+  if (!sharedAudioCtx) {
+    try { sharedAudioCtx = new Ctx(); } catch { return null; }
+  }
+  return sharedAudioCtx;
+}
+
+/** Tono suave de dos notas (C6 → E6) vía Web Audio API, sin archivos externos. */
+function reproducirSonidoAlerta() {
+  const ctx = obtenerAudioCtx();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+    const ahora = ctx.currentTime;
+    const notas = [
+      { freq: 1046.5, inicio: 0, duracion: 0.11 },     // C6
+      { freq: 1318.51, inicio: 0.09, duracion: 0.16 }, // E6
+    ];
+    for (const n of notas) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, ahora + n.inicio);
+      gain.gain.setValueAtTime(0.0001, ahora + n.inicio);
+      gain.gain.exponentialRampToValueAtTime(0.14, ahora + n.inicio + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ahora + n.inicio + n.duracion);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ahora + n.inicio);
+      osc.stop(ahora + n.inicio + n.duracion + 0.01);
+    }
+  } catch {
+    // Bloqueado por política de autoplay antes de la primera interacción
+  }
+}
 
 /**
  * Escuchar eventos en vivo del sistema desde cualquier pantalla, p. ej.:
@@ -112,19 +156,58 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
   const [permisoEscritorio, setPermisoEscritorio] = useState<NotificationPermission | 'no-soportado'>(
     soportaAvisosEscritorio() ? Notification.permission : 'no-soportado'
   );
+  const [sonidoActivo, setSonidoActivo] = useState<boolean>(() => {
+    try { return localStorage.getItem(SONIDO_KEY) !== 'false'; } catch { return true; }
+  });
   const wsRef = useRef<WebSocket | null>(null);
   const generationRef = useRef(0);
+  const snapshotInicialRef = useRef(false);
+  const prevNoLeidasRef = useRef(0);
+  const sonidoActivoRef = useRef(sonidoActivo);
+  sonidoActivoRef.current = sonidoActivo;
   const alAbrirRef = useRef(alAbrir);
   alAbrirRef.current = alAbrir;
   const [, setTick] = useState(0);
+
+  // Desbloquear AudioContext en la primera interacción del usuario (política autoplay)
+  useEffect(() => {
+    const desbloquear = () => {
+      const ctx = obtenerAudioCtx();
+      if (ctx && ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', desbloquear, { once: true, passive: true });
+    window.addEventListener('keydown', desbloquear, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', desbloquear);
+      window.removeEventListener('keydown', desbloquear);
+    };
+  }, []);
+
+  const toggleSonido = useCallback(() => {
+    setSonidoActivo((prev) => {
+      const next = !prev;
+      try { localStorage.setItem(SONIDO_KEY, String(next)); } catch { /* ignorar */ }
+      if (next) reproducirSonidoAlerta();
+      return next;
+    });
+  }, []);
 
   const cargar = useCallback(async () => {
     try {
       setCargando(true);
       const res = await httpClient.get('/notificaciones', { params: { limite: 50 } });
       if (res.data?.success && Array.isArray(res.data.data)) {
+        const nuevoConteo = Number(res.data.noLeidas) || 0;
+        // Primera carga silenciosa: solo suena si ya hubo snapshot inicial y aumentan las no leídas
+        if (snapshotInicialRef.current && nuevoConteo > prevNoLeidasRef.current && sonidoActivoRef.current) {
+          reproducirSonidoAlerta();
+        }
+        snapshotInicialRef.current = true;
+        prevNoLeidasRef.current = nuevoConteo;
         setNotificaciones(res.data.data);
-        setNoLeidasServidor(Number(res.data.noLeidas) || 0);
+        setNoLeidasServidor(nuevoConteo);
       }
     } catch (err) {
       console.warn('[useNotifications] No se pudieron cargar las notificaciones:', err);
@@ -289,21 +372,42 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
           case 'nueva_notificacion': {
             const nueva: NotificacionItem = msg.data;
             if (!nueva || typeof nueva.id !== 'string') return;
-            setNotificaciones((prev) => (prev.some((n) => n.id === nueva.id) ? prev : [nueva, ...prev].slice(0, 100)));
-            setNoLeidasServidor((n) => n + 1);
+            let esNueva = false;
+            setNotificaciones((prev) => {
+              if (prev.some((n) => n.id === nueva.id)) return prev;
+              esNueva = true;
+              return [nueva, ...prev].slice(0, 100);
+            });
+            setNoLeidasServidor((n) => {
+              const next = n + 1;
+              prevNoLeidasRef.current = Math.max(prevNoLeidasRef.current, next);
+              return next;
+            });
+            if (snapshotInicialRef.current && sonidoActivoRef.current && (esNueva || !nueva.leido)) {
+              reproducirSonidoAlerta();
+            }
             avisarEscritorio(nueva);
             break;
           }
           case 'leida':
             setNotificaciones((prev) => prev.map((n) => (n.id === String(msg.id) ? { ...n, leido: true } : n)));
-            if (typeof msg.noLeidas === 'number') setNoLeidasServidor(msg.noLeidas);
+            if (typeof msg.noLeidas === 'number') {
+              prevNoLeidasRef.current = msg.noLeidas;
+              setNoLeidasServidor(msg.noLeidas);
+            }
             break;
           case 'todas_leidas':
             setNotificaciones((prev) => prev.map((n) => ({ ...n, leido: true })));
+            prevNoLeidasRef.current = 0;
             setNoLeidasServidor(0);
             break;
           case 'conectado':
-            if (typeof msg.noLeidas === 'number') setNoLeidasServidor(msg.noLeidas);
+            if (typeof msg.noLeidas === 'number') {
+              if (!snapshotInicialRef.current) {
+                prevNoLeidasRef.current = msg.noLeidas;
+              }
+              setNoLeidasServidor(msg.noLeidas);
+            }
             break;
           case 'evento':
             if (typeof msg.evento === 'string') {
@@ -413,5 +517,7 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
     recargar: cargar,
     permisoEscritorio,
     activarAvisosEscritorio,
+    sonidoActivo,
+    toggleSonido,
   };
 };
