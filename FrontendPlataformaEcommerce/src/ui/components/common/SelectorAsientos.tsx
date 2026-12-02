@@ -7,6 +7,7 @@ export interface AsientoConEstado {
   espoltrona: boolean;
   estado: EstadoAsiento;
   precio: number | null;
+  esMio?: boolean;
 }
 
 interface CeldaDistribucion {
@@ -92,15 +93,33 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
               }
 
               const clickable = asiento.estado === 'LIBRE' || asiento.estado === 'SELECCIONADO';
+              const esMiAsiento = Boolean(asiento.esMio && asiento.estado === 'OCUPADO');
+
+              const claseAsiento = esMiAsiento
+                ? 'bg-[#0e3a8c] border-2 border-amber-400 ring-2 ring-amber-400/50 text-white cursor-not-allowed shadow-sm'
+                : estilosPorEstado[asiento.estado];
+
+              const tooltipAsiento = esMiAsiento
+                ? (celda.esPoltrona ? 'Tu asiento comprado (Poltrona)' : 'Tu asiento comprado')
+                : (celda.esPoltrona ? 'Poltrona' : undefined);
 
               return (
                 <button
                   key={celda.id}
                   onClick={() => clickable && onSeleccionar(asiento)}
                   disabled={!clickable}
-                  title={celda.esPoltrona ? 'Poltrona' : undefined}
-                  className={`w-9 h-9 shrink-0 rounded-lg text-xs font-bold transition-all relative ${estilosPorEstado[asiento.estado]}`}
+                  title={tooltipAsiento}
+                  aria-label={esMiAsiento ? `Asiento ${asiento.numeroasiento}, tu asiento comprado` : `Asiento ${asiento.numeroasiento}`}
+                  className={`w-9 h-9 shrink-0 rounded-lg text-xs font-bold transition-all relative ${claseAsiento}`}
                 >
+                  {esMiAsiento && (
+                    <span
+                      className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-amber-400 text-[#0e3a8c] flex items-center justify-center text-[10px] font-black shadow-sm leading-none"
+                      aria-hidden="true"
+                    >
+                      ★
+                    </span>
+                  )}
                   {celda.esPoltrona && (
                     <span className="absolute -top-1 -right-1 text-[8px] leading-none">★</span>
                   )}

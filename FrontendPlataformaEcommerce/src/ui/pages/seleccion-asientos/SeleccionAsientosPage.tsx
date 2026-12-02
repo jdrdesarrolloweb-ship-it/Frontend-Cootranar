@@ -165,8 +165,8 @@ export function SeleccionAsientosPage() {
 
   // --- Login diferido: el catálogo es público y la cuenta se pide al reservar ---
   const [asientoPendienteLogin, setAsientoPendienteLogin] = useState<AsientoConEstado | null>(null);
-  // Login hecho desde el navbar: re-renderizar para recalcular la sesión (aviso, millas).
-  const [, setVersionSesion] = useState(0);
+  // Login hecho desde el navbar: re-renderizar para recalcular la sesión (aviso, millas, mis asientos).
+  const [versionSesion, setVersionSesion] = useState(0);
   // Login sin asiento pendiente (p. ej. para pagar con millas): modal, sin salir de la vista.
   const [loginGeneralAbierto, setLoginGeneralAbierto] = useState(false);
   useEffect(() => {
@@ -328,6 +328,32 @@ export function SeleccionAsientosPage() {
 
     cargar();
   }, [state?.idviaje, state?.idPuntoOrigen, state?.idPuntoDestino]);
+
+  // Si el usuario inicia sesión mientras ya está en la vista, refrescar los asientos para marcar los propios (esMio)
+  useEffect(() => {
+    if (!estaAutenticado || versionSesion === 0 || !state?.idviaje) return;
+    let cancelado = false;
+    httpClient.get<{ data: AsientosResponse }>(
+      `/plataforma-ecommerce/viaje/${state.idviaje}/asientos`,
+      {
+        params: {
+          idPuntoOrigen: puntosResueltos.idPuntoOrigen ?? state.idPuntoOrigen ?? 0,
+          idPuntoDestino: puntosResueltos.idPuntoDestino ?? state.idPuntoDestino ?? 0,
+          origen: state.origen,
+          destino: state.destino,
+        },
+      }
+    ).then((res) => {
+      if (cancelado) return;
+      const nuevos = res.data.data.asientos;
+      setAsientos((prev) => prev.map((a) => {
+        if (asientosReservadosRef.current.has(a.idasientoviaje)) return a;
+        const actualizado = nuevos.find((n) => n.idasientoviaje === a.idasientoviaje);
+        return actualizado ?? a;
+      }));
+    }).catch(() => {});
+    return () => { cancelado = true; };
+  }, [estaAutenticado, versionSesion, state?.idviaje, state?.idPuntoOrigen, state?.idPuntoDestino, state?.origen, state?.destino, puntosResueltos.idPuntoOrigen, puntosResueltos.idPuntoDestino]);
 
   // --- Realtime ---
   const handleCambioRealtime = useCallback((idasientoviaje: number, nuevoEstado: EstadoAsiento) => {
@@ -1121,8 +1147,33 @@ export function SeleccionAsientosPage() {
                       <span className="text-xs text-slate-500 dark:text-slate-400">{item.label}</span>
                     </div>
                   ))}
+                  {asientos.some((a) => a.esMio && a.estado === 'OCUPADO') && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-4 h-4 rounded bg-[#0e3a8c] border border-amber-400 relative flex items-center justify-center">
+                        <span className="text-[9px] text-amber-400 leading-none font-black">★</span>
+                      </div>
+                      <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">{s.tuAsiento}</span>
+                    </div>
+                  )}
                 </div>
               </div>
+
+              {(() => {
+                const misAsientosComprados = asientos
+                  .filter((a) => a.esMio && a.estado === 'OCUPADO')
+                  .map((a) => a.numeroasiento);
+                if (misAsientosComprados.length === 0) return null;
+                return (
+                  <div className="mb-4 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-semibold">
+                    <span className="w-5 h-5 rounded-full bg-amber-400 text-[#0e3a8c] flex items-center justify-center text-xs font-black shrink-0">★</span>
+                    <span>
+                      {misAsientosComprados.length === 1 ? s.yaTienesAsiento : s.yaTienesAsientos}{' '}
+                      <strong className="font-extrabold">#{misAsientosComprados.join(', #')}</strong>{' '}
+                      {s.enEsteViaje}.
+                    </span>
+                  </div>
+                );
+              })()}
 
               {segundosRestantes !== null && (
                 <div className={`mb-4 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold ${
