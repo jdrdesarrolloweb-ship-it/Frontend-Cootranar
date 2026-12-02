@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../shared/constants';
 import { useSidebar } from '../../context/SidebarContext';
 import { useAuth } from '../../hooks/useAuth';
-import { useNotifications, tiempoRelativo } from '../../hooks/useNotifications';
+import { useNotifications, tiempoRelativo, type NotificacionItem } from '../../hooks/useNotifications';
 
 const getPageHeaderInfo = (pathname: string) => {
   if (pathname.startsWith('/rutas/') && pathname.includes('/tarifas-masivas')) {
@@ -413,11 +413,13 @@ export const Header = () => {
   const isDark = theme === 'dark';
 
   // Notificaciones reales en tiempo real (antes era una lista fija de ejemplo)
-  // Al hacer clic en un aviso de escritorio se marca leída y se abre su módulo
+  // Al hacer clic en un aviso de escritorio se marca leída y se abre el detalle de esa notificación
+  const [notificacionSeleccionada, setNotificacionSeleccionada] = useState<NotificacionItem | null>(null);
   const { notificaciones, noLeidasCount, estado: estadoNotificaciones, marcarLeida, marcarTodasLeidas, activarAvisosEscritorio, sonidoActivo, toggleSonido } = useNotifications({
     alAbrir: (n) => {
       marcarLeida(n.id);
-      if (n.ruta) navigate(n.ruta);
+      setMenuNotificacionesAbierto(false);
+      setNotificacionSeleccionada({ ...n, leido: true });
     },
   });
   const [menuNotificacionesAbierto, setMenuNotificacionesAbierto] = useState(false);
@@ -498,13 +500,11 @@ export const Header = () => {
     marcarTodasLeidas();
   };
 
-  /** Abrir una notificación: se marca leída y se navega al módulo correspondiente */
-  const handleAbrirNotificacion = (id: string, ruta?: string | null) => {
-    marcarLeida(id);
-    if (ruta) {
-      setMenuNotificacionesAbierto(false);
-      navigate(ruta);
-    }
+  /** Abrir una notificación: se marca leída y se muestra el detalle completo de esa notificación */
+  const handleAbrirNotificacion = (item: NotificacionItem) => {
+    marcarLeida(item.id);
+    setMenuNotificacionesAbierto(false);
+    setNotificacionSeleccionada({ ...item, leido: true });
   };
 
   return (
@@ -827,7 +827,7 @@ export const Header = () => {
                     notificaciones.map((item) => (
                       <div
                         key={item.id}
-                        onClick={() => handleAbrirNotificacion(item.id, item.ruta)}
+                        onClick={() => handleAbrirNotificacion(item)}
                         style={{
                           padding: '12px 16px',
                           display: 'flex',
@@ -1022,6 +1022,253 @@ export const Header = () => {
           </button>
         )}
       </div>
+
+      {/* Modal de detalle de la notificación seleccionada */}
+      {notificacionSeleccionada && (
+        <div
+          onClick={() => setNotificacionSeleccionada(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 9999,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '500px',
+              borderRadius: '18px',
+              backgroundColor: isDark ? '#18181b' : '#ffffff',
+              border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e2e8f0',
+              boxShadow: '0 24px 48px -12px rgba(0,0,0,0.35)',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Cabecera del detalle */}
+            <div
+              style={{
+                padding: '18px 20px',
+                borderBottom: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #f1f5f9',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '12px',
+              }}
+            >
+              <div
+                style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '12px',
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9',
+                  color: notificacionSeleccionada.color || '#0D3B8E',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
+                  {notificacionSeleccionada.icono || 'notifications'}
+                </span>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                  <span
+                    style={{
+                      fontSize: '10.5px',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      backgroundColor: isDark ? 'rgba(59,130,246,0.18)' : '#eff6ff',
+                      color: isDark ? '#93c5fd' : '#0D3B8E',
+                    }}
+                  >
+                    {notificacionSeleccionada.modulo}
+                  </span>
+                  {notificacionSeleccionada.prioridad === 'ALTA' && (
+                    <span
+                      style={{
+                        fontSize: '10.5px',
+                        fontWeight: 800,
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        backgroundColor: '#fef2f2',
+                        color: '#dc2626',
+                      }}
+                    >
+                      Urgente
+                    </span>
+                  )}
+                  <span style={{ fontSize: '11px', color: isDark ? '#94a3b8' : '#64748b' }}>
+                    #{notificacionSeleccionada.id}
+                  </span>
+                </div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '16px',
+                    fontWeight: 800,
+                    color: isDark ? '#ffffff' : '#0f172a',
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {notificacionSeleccionada.titulo}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotificacionSeleccionada(null)}
+                aria-label="Cerrar detalle"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: isDark ? '#94a3b8' : '#64748b',
+                  cursor: 'pointer',
+                  padding: '2px',
+                  display: 'flex',
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>close</span>
+              </button>
+            </div>
+
+            {/* Cuerpo completo */}
+            <div style={{ padding: '18px 20px', display: 'grid', gap: '14px' }}>
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid #e2e8f0',
+                  fontSize: '13.5px',
+                  lineHeight: 1.55,
+                  color: isDark ? '#e2e8f0' : '#334155',
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-word',
+                }}
+              >
+                {notificacionSeleccionada.descripcion || 'Sin descripción adicional.'}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  fontSize: '12px',
+                  color: isDark ? '#94a3b8' : '#64748b',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>schedule</span>
+                  {new Date(notificacionSeleccionada.fecha).toLocaleString('es-CO', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}{' '}
+                  ({tiempoRelativo(notificacionSeleccionada.fecha)})
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#16a34a', fontWeight: 700 }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>done_all</span>
+                  Leída
+                </span>
+              </div>
+            </div>
+
+            {/* Acciones */}
+            <div
+              style={{
+                padding: '14px 20px',
+                borderTop: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #f1f5f9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificacionSeleccionada(null);
+                  setMenuNotificacionesAbierto(true);
+                }}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '10px',
+                  border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid #cbd5e1',
+                  background: 'transparent',
+                  color: isDark ? '#e2e8f0' : '#334155',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>arrow_back</span>
+                Volver a la lista
+              </button>
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {notificacionSeleccionada.ruta && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const destino = notificacionSeleccionada.ruta!;
+                      setNotificacionSeleccionada(null);
+                      navigate(destino, { state: { notificacion: notificacionSeleccionada } });
+                    }}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: '#0D3B8E',
+                      color: '#ffffff',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}
+                  >
+                    <span>Ir al módulo</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>open_in_new</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNotificacionSeleccionada(null)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: isDark ? '#27272a' : '#f1f5f9',
+                    color: isDark ? '#e2e8f0' : '#0f172a',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
