@@ -440,6 +440,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
       dropdownBg: '#ffffff',
     };
 
+  const estaColapsado = collapsed && !isMobile;
   const ancho = isMobile ? 260 : (collapsed ? 74 : 260);
 
   return (
@@ -482,9 +483,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
         {/* ── 1. Top Window Dots (macOS style) ── */}
         <div
           style={{
-            padding: collapsed ? '16px 0 10px' : '16px 20px 10px',
+            padding: estaColapsado ? '16px 0 10px' : '16px 20px 10px',
             display: 'flex',
-            justifyContent: collapsed ? 'center' : 'flex-start',
+            justifyContent: estaColapsado ? 'center' : 'flex-start',
             alignItems: 'center',
             gap: '6px',
             flexShrink: 0,
@@ -498,18 +499,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
         {/* ── 2. Brand & Collapse Row ── */}
         <div
           style={{
-            padding: collapsed ? '4px 0 12px' : '6px 16px 14px',
+            padding: estaColapsado ? '4px 0 12px' : '6px 16px 14px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'space-between',
+            justifyContent: estaColapsado ? 'center' : 'space-between',
             flexShrink: 0,
           }}
         >
-          {!collapsed ? (
+          {!estaColapsado ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
               <button
-                onClick={toggle}
-                title="Contraer barra lateral"
+                onClick={() => (isMobile ? setMobileOpen(false) : toggle())}
+                title={isMobile ? 'Cerrar menú' : 'Contraer barra lateral'}
                 style={{
                   width: '36px',
                   height: '36px',
@@ -527,7 +528,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
-                  menu
+                  {isMobile ? 'close' : 'menu'}
                 </span>
               </button>
 
@@ -809,7 +810,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
             flex: 1,
             overflowY: 'auto',
             overflowX: 'hidden',
-            padding: collapsed ? '6px 8px' : '4px 10px',
+            padding: estaColapsado ? '6px 8px' : '4px 10px',
             scrollbarWidth: 'none',
             display: 'flex',
             flexDirection: 'column',
@@ -839,7 +840,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                     style={{
                       height: '1px',
                       backgroundColor: colors.divider,
-                      margin: collapsed ? '6px 6px' : '5px 8px',
+                      margin: estaColapsado ? '6px 6px' : '5px 8px',
                     }}
                   />
                 )}
@@ -1136,14 +1137,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
         {/* ── 4. Theme Switcher (Light / Dark pill toggle) ── */}
         <div
           style={{
-            padding: collapsed ? '10px 0' : '10px 14px',
+            padding: estaColapsado ? '10px 0' : '10px 14px',
             display: 'flex',
             justifyContent: 'center',
             flexShrink: 0,
             borderTop: `1px solid ${colors.divider}`,
           }}
         >
-          {!collapsed ? (
+          {!estaColapsado ? (
             <div
               style={{
                 width: '100%',
@@ -1265,14 +1266,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
         <div
           ref={profileRef}
           style={{
-            padding: collapsed ? '10px 0 14px' : '10px 14px 14px',
+            padding: estaColapsado ? '10px 0 14px' : '10px 14px 14px',
             borderTop: `1px solid ${colors.divider}`,
             flexShrink: 0,
             position: 'relative',
           }}
         >
           {isLoading ? (
-            !collapsed ? (
+            !estaColapsado ? (
               <div
                 style={{
                   display: 'flex',
@@ -1294,7 +1295,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                 <div style={{ ...boneStyle, width: '40px', height: '40px', borderRadius: '50%' }} />
               </div>
             )
-          ) : !collapsed ? (
+          ) : !estaColapsado ? (
             <div
               style={{
                 display: 'flex',
@@ -1467,10 +1468,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
             <div
               style={{
                 position: 'absolute',
-                bottom: collapsed ? '4px' : '100%',
-                left: collapsed ? '76px' : '14px',
-                right: collapsed ? 'auto' : '14px',
-                marginBottom: collapsed ? '0px' : '8px',
+                bottom: estaColapsado ? '4px' : '100%',
+                left: estaColapsado ? '76px' : '14px',
+                right: estaColapsado ? 'auto' : '14px',
+                marginBottom: estaColapsado ? '0px' : '8px',
                 backgroundColor: colors.dropdownBg,
                 border: `1px solid ${colors.border}`,
                 borderRadius: '16px',
