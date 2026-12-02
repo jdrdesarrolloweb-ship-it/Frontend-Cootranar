@@ -27,7 +27,20 @@ export interface EventoSistema {
 
 const GATEWAY_PRODUCCION = 'https://cootranar-api-ecosystem.onrender.com/api';
 const EVENTO_VENTANA = 'cootranar:evento';
-const CIERRE_SESION_EXPIRADA = 4001;
+
+// Códigos de cierre que detienen reconexión automática
+const CIERRES_SIN_RECONEXION = new Set([4001, 4401, 4403, 4409]);
+
+// Parámetros de resiliencia (patrón SP Sales)
+const TICKET_REGEX = /^[\w-]{43,}$/;
+const TICKET_TIMEOUT_MS = 10_000;
+const HANDSHAKE_TIMEOUT_MS = 10_000;
+const SILENCE_WATCHDOG_MS = 60_000;
+const BACKOFF_INICIAL_MS = 1_000;
+const BACKOFF_MAX_MS = 30_000;
+const POLL_DESCONECTADO_MS = 20_000;
+const POLL_RESPALDO_CONECTADO_MS = 60_000;
+const MAX_FRAME_CHARS = 16_384;
 
 /**
  * URL del WebSocket:
@@ -40,7 +53,12 @@ const getWsUrl = (): string => {
   if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL;
   const absoluta = (url?: string) => (url && /^https?:\/\//.test(url) ? url : null);
   const base = absoluta(API_BASE_URL) || absoluta(import.meta.env.VITE_API_URL) || GATEWAY_PRODUCCION;
-  return base.replace(/^http/, 'ws').replace(/\/api\/?$/, '') + '/ws';
+  const url = new URL(base.replace(/^http/, 'ws').replace(/\/api\/?$/, '') + '/ws');
+  if (url.username || url.password) {
+    url.username = '';
+    url.password = '';
+  }
+  return url.toString();
 };
 
 /** "Hace 5 min", "Hace 2 horas", "Hace 3 días" */
@@ -82,9 +100,8 @@ interface Opciones {
 }
 
 /**
- * Notificaciones del sistema en tiempo real (WebSocket nativo contra ms-notificaciones).
- * Carga el historial por REST, recibe las nuevas por WebSocket, mantiene sincronizadas las
- * pestañas del mismo usuario y se reconecta solo.
+ * Notificaciones del sistema en tiempo real (WebSocket nativo + tickets de un solo uso + fallback HTTP).
+ * Regla de oro: el WebSocket avisa; las peticiones HTTP autenticadas son la fuente de verdad.
  */
 export const useNotifications = ({ alAbrir }: Opciones = {}) => {
   const { user, token } = useAuth();
@@ -96,6 +113,7 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
     soportaAvisosEscritorio() ? Notification.permission : 'no-soportado'
   );
   const wsRef = useRef<WebSocket | null>(null);
+  const generationRef = useRef(0);
   const alAbrirRef = useRef(alAbrir);
   alAbrirRef.current = alAbrir;
   const [, setTick] = useState(0);
@@ -132,42 +150,150 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
 
   useEffect(() => {
     const authToken = token || localStorage.getItem('authToken');
-    if (!user || !authToken) return;
+    if (!user || !authToken) {
+      generationRef.current += 1;
+      wsRef.current?.close();
+      wsRef.current = null;
+      setEstado('desconectado');
+      return;
+    }
 
-    cargar();
+    const gen = ++generationRef.current;
     let cerrado = false;
-    let reintento: ReturnType<typeof setTimeout>;
-    let ping: ReturnType<typeof setInterval>;
-    let espera = 2000;
+    let conectado = false;
+    let reintentoTimer: ReturnType<typeof setTimeout> | undefined;
+    let handshakeTimer: ReturnType<typeof setTimeout> | undefined;
+    let watchdogTimer: ReturnType<typeof setTimeout> | undefined;
+    let abortTicket: AbortController | null = null;
+    let espera = BACKOFF_INICIAL_MS;
 
-    const conectar = () => {
-      if (cerrado) return;
-      clearTimeout(reintento);
+    const esVigente = () => !cerrado && generationRef.current === gen;
+
+    const limpiarTimersSocket = () => {
+      clearTimeout(handshakeTimer);
+      clearTimeout(watchdogTimer);
+    };
+
+    const cerrarSocketActual = () => {
+      limpiarTimersSocket();
+      const ws = wsRef.current;
+      wsRef.current = null;
+      if (ws) {
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onerror = null;
+        ws.onclose = null;
+        try { ws.close(); } catch { /* ignorar */ }
+      }
+    };
+
+    const programarReintento = () => {
+      if (!esVigente()) return;
+      clearTimeout(reintentoTimer);
+      const delay = espera;
+      espera = Math.min(espera * 2, BACKOFF_MAX_MS);
+      reintentoTimer = setTimeout(() => { void conectar(); }, delay);
+    };
+
+    const armarWatchdog = (ws: WebSocket) => {
+      clearTimeout(watchdogTimer);
+      watchdogTimer = setTimeout(() => {
+        if (!esVigente() || wsRef.current !== ws) return;
+        // 60 s sin PING ni eventos → conexión zombi; cerrar y reconectar con ticket nuevo
+        conectado = false;
+        setEstado('desconectado');
+        cerrarSocketActual();
+        programarReintento();
+      }, SILENCE_WATCHDOG_MS);
+    };
+
+    const solicitarTicket = async (): Promise<string | null> => {
+      abortTicket?.abort();
+      const controller = new AbortController();
+      abortTicket = controller;
+      const timer = setTimeout(() => controller.abort(), TICKET_TIMEOUT_MS);
+      try {
+        const res = await httpClient.post<{ ticket?: string; expiraEn?: string }>(
+          '/notificaciones/ticket',
+          null,
+          { params: { canal: 'NOTIFICACIONES' }, signal: controller.signal }
+        );
+        const ticket = res.data?.ticket;
+        const expiraEn = res.data?.expiraEn;
+        if (!ticket || !TICKET_REGEX.test(ticket)) return null;
+        if (expiraEn && !(Date.parse(expiraEn) > Date.now())) return null;
+        return ticket;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+        if (abortTicket === controller) abortTicket = null;
+      }
+    };
+
+    const conectar = async () => {
+      if (!esVigente()) return;
+      clearTimeout(reintentoTimer);
+      cerrarSocketActual();
       setEstado('conectando');
-      const ws = new WebSocket(`${getWsUrl()}?token=${encodeURIComponent(authToken)}`);
+
+      const ticket = await solicitarTicket();
+      if (!esVigente()) return;
+      if (!ticket) {
+        conectado = false;
+        setEstado('desconectado');
+        programarReintento();
+        return;
+      }
+
+      const wsUrl = `${getWsUrl()}?ticket=${encodeURIComponent(ticket)}`;
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
+      handshakeTimer = setTimeout(() => {
+        if (!esVigente() || wsRef.current !== ws || ws.readyState === WebSocket.OPEN) return;
+        conectado = false;
+        setEstado('desconectado');
+        cerrarSocketActual();
+        programarReintento();
+      }, HANDSHAKE_TIMEOUT_MS);
+
       ws.onopen = () => {
+        if (!esVigente() || wsRef.current !== ws) {
+          try { ws.close(); } catch { /* ignorar */ }
+          return;
+        }
+        clearTimeout(handshakeTimer);
+        conectado = true;
+        espera = BACKOFF_INICIAL_MS;
         setEstado('conectado');
-        espera = 2000;
-        ping = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ type: 'ping' })), 25000);
-        // Al reconectar se recarga para no perder lo que llegó mientras no había conexión
-        cargar();
+        armarWatchdog(ws);
+        // Reconciliar estado real por HTTP al reconectar
+        void cargar();
       };
 
       ws.onmessage = (event) => {
+        if (!esVigente() || wsRef.current !== ws) return;
+        if (typeof event.data !== 'string' || event.data.length > MAX_FRAME_CHARS) return;
         let msg: any;
         try { msg = JSON.parse(event.data); } catch { return; }
+        if (!msg || typeof msg !== 'object' || msg.v !== 1 || typeof msg.type !== 'string') return;
+
+        // Cualquier frame v1 válido reinicia el watchdog de silencio (60 s)
+        armarWatchdog(ws);
+        espera = BACKOFF_INICIAL_MS;
+
+        if (msg.type === 'PING') return;
+
         switch (msg.type) {
           case 'nueva_notificacion': {
             const nueva: NotificacionItem = msg.data;
-            if (!nueva) return;
+            if (!nueva || typeof nueva.id !== 'string') return;
             setNotificaciones((prev) => (prev.some((n) => n.id === nueva.id) ? prev : [nueva, ...prev].slice(0, 100)));
             setNoLeidasServidor((n) => n + 1);
             avisarEscritorio(nueva);
             break;
           }
-          // Lecturas hechas en otra pestaña o dispositivo del mismo usuario
           case 'leida':
             setNotificaciones((prev) => prev.map((n) => (n.id === String(msg.id) ? { ...n, leido: true } : n)));
             if (typeof msg.noLeidas === 'number') setNoLeidasServidor(msg.noLeidas);
@@ -180,9 +306,11 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
             if (typeof msg.noLeidas === 'number') setNoLeidasServidor(msg.noLeidas);
             break;
           case 'evento':
-            window.dispatchEvent(new CustomEvent<EventoSistema>(EVENTO_VENTANA, {
-              detail: { evento: msg.evento, datos: msg.datos || {}, timestamp: msg.timestamp },
-            }));
+            if (typeof msg.evento === 'string') {
+              window.dispatchEvent(new CustomEvent<EventoSistema>(EVENTO_VENTANA, {
+                detail: { evento: msg.evento, datos: msg.datos || {}, timestamp: msg.ocurridoEn || msg.timestamp || new Date().toISOString() },
+              }));
+            }
             break;
           default:
             break;
@@ -190,51 +318,65 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
       };
 
       ws.onclose = (ev) => {
-        clearInterval(ping);
+        if (wsRef.current === ws) {
+          limpiarTimersSocket();
+          wsRef.current = null;
+        }
+        conectado = false;
         setEstado('desconectado');
-        // Sesión vencida: no tiene sentido reintentar con el mismo token
-        if (cerrado || ev.code === CIERRE_SESION_EXPIRADA) return;
-        reintento = setTimeout(conectar, espera);
-        espera = Math.min(espera * 2, 30000); // reintentos progresivos hasta 30 s
+        if (!esVigente() || CIERRES_SIN_RECONEXION.has(ev.code)) return;
+        programarReintento();
       };
-      ws.onerror = () => ws.close();
+
+      ws.onerror = () => {
+        try { ws.close(); } catch { /* ignorar */ }
+      };
     };
 
-    // Al volver la red o la pestaña, reconectar enseguida en vez de esperar el reintento
-    const reconectarYa = () => {
+    const reconectarYReconciliar = () => {
+      if (!esVigente() || document.hidden) return;
+      void cargar();
       const ws = wsRef.current;
-      if (cerrado || document.hidden) return;
       if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
-        espera = 2000;
-        conectar();
+        espera = BACKOFF_INICIAL_MS;
+        void conectar();
       }
     };
-    window.addEventListener('online', reconectarYa);
-    document.addEventListener('visibilitychange', reconectarYa);
 
-    conectar();
-    // Refrescar los "Hace X min" cada minuto
-    const reloj = setInterval(() => setTick((t) => t + 1), 60000);
+    window.addEventListener('online', reconectarYReconciliar);
+    document.addEventListener('visibilitychange', reconectarYReconciliar);
+
+    void cargar();
+    void conectar();
+
+    // Polling híbrido de respaldo: 20 s si desconectado, 60 s de seguridad si conectado (solo pestaña visible)
+    let ultimoPoll = Date.now();
+    const pollTimer = setInterval(() => {
+      if (!esVigente() || document.hidden) return;
+      const intervalo = conectado ? POLL_RESPALDO_CONECTADO_MS : POLL_DESCONECTADO_MS;
+      if (Date.now() - ultimoPoll >= intervalo) {
+        ultimoPoll = Date.now();
+        void cargar();
+      }
+    }, 5_000);
+
+    // Refrescar etiquetas "Hace X min" cada minuto
+    const reloj = setInterval(() => setTick((t) => t + 1), 60_000);
 
     return () => {
       cerrado = true;
-      clearTimeout(reintento);
-      clearInterval(ping);
+      generationRef.current += 1;
+      abortTicket?.abort();
+      clearTimeout(reintentoTimer);
+      clearInterval(pollTimer);
       clearInterval(reloj);
-      window.removeEventListener('online', reconectarYa);
-      document.removeEventListener('visibilitychange', reconectarYa);
-      wsRef.current?.close();
-      wsRef.current = null;
+      window.removeEventListener('online', reconectarYReconciliar);
+      document.removeEventListener('visibilitychange', reconectarYReconciliar);
+      cerrarSocketActual();
     };
   }, [user, token, cargar, avisarEscritorio]);
 
-  const enviarWs = (msg: object) => {
-    const ws = wsRef.current;
-    if (ws?.readyState !== WebSocket.OPEN) return false;
-    ws.send(JSON.stringify(msg));
-    return true;
-  };
-
+  // Acciones siempre por HTTP autenticado (fuente de verdad); el Hub sincroniza las demás pestañas por WS.
   const marcarLeida = useCallback(async (id: string) => {
     let eraNoLeida = false;
     setNotificaciones((prev) => prev.map((n) => {
@@ -242,16 +384,13 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
       return n.id === id ? { ...n, leido: true } : n;
     }));
     if (eraNoLeida) setNoLeidasServidor((n) => Math.max(n - 1, 0));
-    // Por el socket si está abierto (más rápido); si no, por REST
-    if (enviarWs({ type: 'marcar_leida', id })) return;
-    try { await httpClient.patch(`/notificaciones/${id}/leido`); } catch { /* se reintenta al recargar */ }
+    try { await httpClient.patch(`/notificaciones/${id}/leido`); } catch { /* se reconcilia en la siguiente carga */ }
   }, []);
 
   const marcarTodasLeidas = useCallback(async () => {
     setNotificaciones((prev) => prev.map((n) => ({ ...n, leido: true })));
     setNoLeidasServidor(0);
-    if (enviarWs({ type: 'marcar_todas_leidas' })) return;
-    try { await httpClient.patch('/notificaciones/marcar-todas-leidas'); } catch { /* se reintenta al recargar */ }
+    try { await httpClient.patch('/notificaciones/marcar-todas-leidas'); } catch { /* se reconcilia en la siguiente carga */ }
   }, []);
 
   /** Pide permiso para avisos de escritorio (debe llamarse desde un clic del usuario). */
@@ -266,7 +405,6 @@ export const useNotifications = ({ alAbrir }: Opciones = {}) => {
 
   return {
     notificaciones,
-    // El servidor cuenta también las no leídas que no alcanzan a estar en la lista cargada
     noLeidasCount: Math.max(noLeidasServidor, notificaciones.filter((n) => !n.leido).length),
     cargando,
     estado,
