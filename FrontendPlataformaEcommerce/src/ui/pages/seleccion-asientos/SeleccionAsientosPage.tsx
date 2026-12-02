@@ -1052,6 +1052,7 @@ export function SeleccionAsientosPage() {
   const handleLoginExitoso = () => {
     const pendiente = asientoPendienteLogin;
     setAsientoPendienteLogin(null);
+    setVersionSesion((v) => v + 1);
     if (pendiente) void handleSeleccionar(pendiente);
   };
 
