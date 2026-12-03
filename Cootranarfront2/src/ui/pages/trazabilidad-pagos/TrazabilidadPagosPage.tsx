@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Layout } from '../../components/layout/Layout';
 import { DatePicker } from '@/components/ui/date-picker';
 import { trazabilidadPagosApi } from '../../../infrastructure/services/trazabilidadPagosApi';
 import type {
@@ -135,7 +136,8 @@ export const TrazabilidadPagosPage: React.FC = () => {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-[1440px] mx-auto">
+    <Layout>
+      <div className="p-4 md:p-6 space-y-6 max-w-[1440px] mx-auto">
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -431,6 +433,7 @@ export const TrazabilidadPagosPage: React.FC = () => {
           onActualizado={recargarDetalleYLista}
         />
       )}
-    </div>
+      </div>
+    </Layout>
   );
 };
