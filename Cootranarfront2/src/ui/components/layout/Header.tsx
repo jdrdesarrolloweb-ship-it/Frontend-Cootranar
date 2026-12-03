@@ -122,6 +122,16 @@ const getPageHeaderInfo = (pathname: string) => {
           </>
         ),
       };
+    case ROUTES.TRAZABILIDAD_PAGOS:
+      return {
+        title: 'Trazabilidad de Pagos',
+        breadcrumbs: (
+          <>
+            Inicio &rsaquo; Análisis &rsaquo;{' '}
+            <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Trazabilidad de Pagos</span>
+          </>
+        ),
+      };
     case ROUTES.CONFIGURACION_MILLAS:
       return {
         title: 'Programa de Millas',

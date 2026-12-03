@@ -36,6 +36,7 @@ const sections: NavSection[] = [
     items: [
       { path: ROUTES.DASHBOARD, label: 'Dashboard', icon: 'dashboard', descripcion: 'Resumen financiero, métricas clave y estadísticas operativas del día.' },
       { path: ROUTES.REPORTE_INGRESOS, label: 'Ingresos por Bus', icon: 'bar_chart', descripcion: 'Consolidado de recaudo, ocupación y rendimiento por vehículo.' },
+      { path: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', icon: 'timeline', descripcion: 'Auditoría Wompi, webhooks, conciliación y línea de tiempo por pago.' },
     ],
   },
   {

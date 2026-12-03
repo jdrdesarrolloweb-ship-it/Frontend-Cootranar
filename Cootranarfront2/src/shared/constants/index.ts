@@ -29,6 +29,7 @@ export const ROUTES = {
   TARIFAS_ENCOMIENDAS: '/encomiendas/tarifas',
   TARIFAS_RUTA: '/rutas/tarifas',
   REPORTE_INGRESOS: '/reportes/ingresos-por-bus',
+  TRAZABILIDAD_PAGOS: '/trazabilidad-pagos',
   CONFIGURACION_MILLAS: '/millas/configuracion',
   CONTENIDO_WEB: '/contenido-web',
   DEPARTAMENTOS: '/departamentos',

@@ -48,6 +48,7 @@ import { OficinasEncomiendasPage } from '../pages/oficinas-encomiendas/OficinasE
 import { TarifasEncomiendasPage } from '../pages/encomiendas/TarifasEncomiendasPage';
 import { UsuariosPage } from '../pages/usuarios/UsuariosPage';
 import { ReporteIngresosPage } from '../pages/reportes/ReporteIngresosPage';
+import { TrazabilidadPagosPage } from '../pages/trazabilidad-pagos/TrazabilidadPagosPage';
 import { PerfilPage } from '../pages/perfil/PerfilPage';
 import { AlmacenDashboardPage } from '../pages/almacen/AlmacenDashboardPage';
 import { PuntoVentaPage } from '../pages/almacen/PuntoVentaPage';
@@ -145,6 +146,7 @@ export const AppRouter = () => {
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR']} />}>
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
             <Route path={ROUTES.REPORTE_INGRESOS} element={<ReporteIngresosPage />} />
+            <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
             <Route path={ROUTES.TIQUETES} element={<TiquetesPage />} />
             <Route path={ROUTES.RUTAS} element={<RutasPage />} />
             <Route path="/rutas/:idruta/tarifas" element={<TarifasRutaPage />} />
