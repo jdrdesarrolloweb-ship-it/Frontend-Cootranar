@@ -43,6 +43,28 @@ function badgeEstado(estado: string) {
   return 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300';
 }
 
+function obtenerTarifaWompiItem(p: PagoTrazabilidadItemDTO) {
+  const e = String(p.estado || '').toUpperCase();
+  const aprobado = e === 'APROBADO' || e === 'APPROVED';
+  if (!aprobado) {
+    return { aplicada: false, comision: 0, iva: 0, total: 0, neto: 0 };
+  }
+  if (p.total_tarifa_wompi != null && p.comision_wompi != null && p.iva_comision_wompi != null) {
+    return {
+      aplicada: true,
+      comision: Number(p.comision_wompi),
+      iva: Number(p.iva_comision_wompi),
+      total: Number(p.total_tarifa_wompi),
+      neto: Number(p.monto_neto ?? Math.max(0, Number(p.monto) - Number(p.total_tarifa_wompi))),
+    };
+  }
+  const monto = Number(p.monto) || 0;
+  const comision = Math.round(monto * 0.0265 + 700);
+  const iva = Math.round(comision * 0.19);
+  const total = comision + iva;
+  return { aplicada: true, comision, iva, total, neto: Math.max(0, Math.round(monto - total)) };
+}
+
 export const TrazabilidadPagosPage: React.FC = () => {
   const [filtros, setFiltros] = useState<FiltrosTrazabilidadPagos>({
     search: '',
@@ -179,7 +201,11 @@ export const TrazabilidadPagosPage: React.FC = () => {
           <p className="text-xl font-extrabold text-[#0D3B8E] dark:text-blue-400 mt-1">
             {formatearCOP(kpis?.totalRecaudado ?? 0)}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{kpis?.totalTransacciones ?? 0} transacciones</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            {kpis?.totalTarifasWompi != null
+              ? `Wompi: -${formatearCOP(kpis.totalTarifasWompi)} · Neto: ${formatearCOP(kpis.totalNetoRecaudado ?? 0)}`
+              : `${kpis?.totalTransacciones ?? 0} transacciones`}
+          </p>
         </div>
 
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -319,6 +345,7 @@ export const TrazabilidadPagosPage: React.FC = () => {
                 <th className="py-3 px-4 font-bold">Origen</th>
                 <th className="py-3 px-4 font-bold">Método</th>
                 <th className="py-3 px-4 font-bold">Monto</th>
+                <th className="py-3 px-4 font-bold" title="Tarifa Wompi (2.65% + $700) + IVA 19%">Tarifa / Imp. Wompi</th>
                 <th className="py-3 px-4 font-bold">Estado</th>
                 <th className="py-3 px-4 font-bold">Fecha</th>
                 <th className="py-3 px-4 font-bold text-right">Acciones</th>
@@ -327,18 +354,20 @@ export const TrazabilidadPagosPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {cargando ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Cargando transacciones...
                   </td>
                 </tr>
               ) : pagos.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     No se encontraron pagos con los filtros aplicados.
                   </td>
                 </tr>
               ) : (
-                pagos.map((p) => (
+                pagos.map((p) => {
+                  const tarifa = obtenerTarifaWompiItem(p);
+                  return (
                   <tr
                     key={p.id_pago_wompi}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
@@ -366,8 +395,25 @@ export const TrazabilidadPagosPage: React.FC = () => {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100">
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {formatearCOP(p.monto)}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {tarifa.aplicada ? (
+                        <div>
+                          <div className="font-bold text-rose-600 dark:text-rose-400">
+                            -{formatearCOP(tarifa.total)}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            Com. {formatearCOP(tarifa.comision)} + IVA {formatearCOP(tarifa.iva)}
+                          </div>
+                          <div className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            Neto: {formatearCOP(tarifa.neto)}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeEstado(p.estado)}`}>
@@ -388,7 +434,8 @@ export const TrazabilidadPagosPage: React.FC = () => {
                       </button>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

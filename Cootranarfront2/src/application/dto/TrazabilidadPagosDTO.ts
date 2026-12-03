@@ -17,6 +17,13 @@ export interface DesgloseMetodoDTO {
 export interface KpisTrazabilidadDTO {
   totalTransacciones: number;
   totalRecaudado: number;
+  totalTarifasWompi?: number;
+  totalNetoRecaudado?: number;
+  tarifaWompiConfig?: {
+    tasaPorcentaje: number;
+    tarifaFija: number;
+    ivaPorcentaje: number;
+  };
   aprobados: number;
   pendientes: number;
   rechazados: number;
@@ -39,6 +46,10 @@ export interface PagoTrazabilidadItemDTO {
   telefono_cliente: string | null;
   monto: number;
   monto_centavos: number;
+  comision_wompi?: number;
+  iva_comision_wompi?: number;
+  total_tarifa_wompi?: number;
+  monto_neto?: number;
   moneda: string;
   metodo_pago_wompi: string | null;
   card_brand: string | null;

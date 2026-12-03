@@ -149,6 +149,11 @@ export const ModalDetallePagoTimeline: React.FC<Props> = ({
                   <p className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                     {formatearCOP(detalle.pago.monto)}
                   </p>
+                  {detalle.pago.total_tarifa_wompi != null && detalle.pago.total_tarifa_wompi > 0 && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-0.5">
+                      Wompi: -{formatearCOP(detalle.pago.total_tarifa_wompi)} (Neto: {formatearCOP(detalle.pago.monto_neto ?? 0)})
+                    </p>
+                  )}
                   <span className="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
                     {detalle.pago.estado}
                   </span>
