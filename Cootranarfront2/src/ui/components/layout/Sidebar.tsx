@@ -76,12 +76,17 @@ const sections: NavSection[] = [
     title: 'Gestión Empleados',
     icon: 'assignment_ind',
     items: [
-      { path: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', icon: 'groups', descripcion: 'Centro unificado para gestionar empleados por cada rol operativo.' },
+      { path: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', icon: 'groups', descripcion: 'Centro unificado para gestionar cada rol operativo.' },
+      { path: ROUTES.EMPLEADOS_ADMINISTRADORES, label: 'Administradores', icon: 'admin_panel_settings', descripcion: 'Gestión exclusiva de usuarios con rol Administrador.' },
+      { path: ROUTES.EMPLEADOS_ALMACEN, label: 'Almacenistas', icon: 'warehouse', descripcion: 'Personal de los puntos de almacén de repuestos y lubricantes.' },
       { path: ROUTES.CONDUCTORES, label: 'Conductores', icon: 'badge', descripcion: 'Hojas de vida, licencias de conducción y control de conductores.' },
+      { path: ROUTES.EMPLEADOS_CONTADORES, label: 'Contadores', icon: 'account_balance', descripcion: 'Gestión exclusiva del equipo contable.' },
+      { path: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Encomiendas', icon: 'person_pin', descripcion: 'Personal operativo a cargo de la gestión de carga.' },
+      { path: ROUTES.EMPLEADOS_GESTION_HUMANA, label: 'Gestión Humana', icon: 'diversity_3', descripcion: 'Personal de talento humano y administración de nómina.' },
       { path: ROUTES.TAQUILLEROS, label: 'Taquilleros', icon: 'assignment_ind', descripcion: 'Asignación de turnos, apertura y arqueo de taquillas.' },
-      { path: ROUTES.EMPLEADOS_ALMACEN, label: 'Empleados Almacén', icon: 'warehouse', descripcion: 'Personal de los puntos de almacén de repuestos y lubricantes.' },
-      { path: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Empleados Encomiendas', icon: 'person_pin', descripcion: 'Personal operativo a cargo de la gestión de carga.' },
-      { path: ROUTES.USUARIOS, label: 'Usuarios y Roles', icon: 'manage_accounts', descripcion: 'Cuentas de usuario, contraseñas y asignación de roles del sistema.' },
+      { path: ROUTES.EMPLEADOS_TESORERA, label: 'Tesorería', icon: 'account_balance_wallet', descripcion: 'Personal de tesorería, caja, bancos y pagos Wompi.' },
+      { path: ROUTES.EMPLEADOS_PROPIETARIOS, label: 'Propietarios', icon: 'key', descripcion: 'Socios propietarios de buses vinculados a la cooperativa.' },
+      { path: ROUTES.EMPLEADOS_CLIENTES, label: 'Clientes', icon: 'shopping_bag', descripcion: 'Directorio de clientes y viajeros de la plataforma.' },
     ],
   },
   {
@@ -383,10 +388,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
         if (user?.nombrerol === 'GESTION_HUMANA') {
           return (
             item.path === ROUTES.GESTION_EMPLEADOS ||
+            item.path.startsWith('/empleados/') ||
             item.path === ROUTES.CONDUCTORES ||
-            item.path === ROUTES.TAQUILLEROS ||
-            item.path === ROUTES.EMPLEADOS_ALMACEN ||
-            item.path === ROUTES.EMPLEADOS_ENCOMIENDAS ||
             item.path === ROUTES.USUARIOS ||
             item.path === ROUTES.CONT_NOMINA
           );

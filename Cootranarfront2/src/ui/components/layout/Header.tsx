@@ -79,6 +79,26 @@ const getPageHeaderInfo = (pathname: string) => {
       ),
     };
   }
+  const titulosPorRol: Record<string, { title: string; label: string }> = {
+    [ROUTES.EMPLEADOS_ADMINISTRADORES]: { title: 'Gestión de Administradores', label: 'Administradores' },
+    [ROUTES.EMPLEADOS_CONTADORES]: { title: 'Gestión de Contadores', label: 'Contadores' },
+    [ROUTES.EMPLEADOS_TESORERA]: { title: 'Gestión de Tesorería', label: 'Tesorería' },
+    [ROUTES.EMPLEADOS_GESTION_HUMANA]: { title: 'Gestión Humana', label: 'Gestión Humana' },
+    [ROUTES.EMPLEADOS_PROPIETARIOS]: { title: 'Gestión de Propietarios', label: 'Propietarios' },
+    [ROUTES.EMPLEADOS_CLIENTES]: { title: 'Gestión de Clientes', label: 'Clientes' },
+  };
+  if (titulosPorRol[pathname]) {
+    const info = titulosPorRol[pathname];
+    return {
+      title: info.title,
+      breadcrumbs: (
+        <>
+          Inicio &rsaquo; Gestión Empleados &rsaquo;{' '}
+          <span style={{ color: '#0D3B8E', fontWeight: 600 }}>{info.label}</span>
+        </>
+      ),
+    };
+  }
   if (pathname === ROUTES.GESTION_EMPLEADOS) {
     return {
       title: 'Gestión de Empleados',

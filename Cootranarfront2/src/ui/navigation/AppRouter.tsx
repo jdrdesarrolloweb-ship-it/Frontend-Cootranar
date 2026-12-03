@@ -139,6 +139,78 @@ export const AppRouter = () => {
             <Route path={ROUTES.TAQUILLEROS} element={<TaquillerosPage />} />
             <Route path={ROUTES.EMPLEADOS_ALMACEN} element={<EmpleadosAlmacenPage />} />
             <Route path={ROUTES.USUARIOS} element={<UsuariosPage />} />
+            <Route
+              path={ROUTES.EMPLEADOS_ADMINISTRADORES}
+              element={
+                <UsuariosPage
+                  rolFijo="ADMINISTRADOR"
+                  tituloModulo="Gestión de Administradores"
+                  subtituloModulo="Personal administrativo con control general y configuración del sistema."
+                  botonCrearLabel="Nuevo Administrador"
+                  iconoModulo="admin_panel_settings"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_CONTADORES}
+              element={
+                <UsuariosPage
+                  rolFijo="CONTADOR"
+                  tituloModulo="Gestión de Contadores"
+                  subtituloModulo="Personal contable con acceso a contabilidad, libros, impuestos y facturación."
+                  botonCrearLabel="Nuevo Contador"
+                  iconoModulo="account_balance"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_TESORERA}
+              element={
+                <UsuariosPage
+                  rolFijo="TESORERA"
+                  tituloModulo="Gestión de Tesorería (Tesoreras)"
+                  subtituloModulo="Personal encargado de tesorería, caja, bancos, trazabilidad Wompi y pagos."
+                  botonCrearLabel="Nueva Tesorera"
+                  iconoModulo="account_balance_wallet"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_GESTION_HUMANA}
+              element={
+                <UsuariosPage
+                  rolFijo="GESTION_HUMANA"
+                  tituloModulo="Gestión Humana"
+                  subtituloModulo="Equipo de talento humano encargado de empleados por rol y nómina."
+                  botonCrearLabel="Nuevo Gestión Humana"
+                  iconoModulo="diversity_3"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_PROPIETARIOS}
+              element={
+                <UsuariosPage
+                  rolFijo="PROPIETARIO"
+                  tituloModulo="Gestión de Propietarios / Socios"
+                  subtituloModulo="Socios propietarios de buses vinculados a la cooperativa y sus vehículos."
+                  botonCrearLabel="Nuevo Propietario"
+                  iconoModulo="key"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_CLIENTES}
+              element={
+                <UsuariosPage
+                  rolFijo="CLIENTE"
+                  tituloModulo="Gestión de Clientes"
+                  subtituloModulo="Directorio de clientes y viajeros registrados en la plataforma E-commerce."
+                  botonCrearLabel="Nuevo Cliente"
+                  iconoModulo="shopping_bag"
+                />
+              }
+            />
           </Route>
 
           {/* Contabilidad (Administrador y Contador) */}

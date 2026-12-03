@@ -198,19 +198,33 @@ const inputStyle: React.CSSProperties = {
   fontFamily: 'inherit',
 };
 
-export const UsuariosPage = () => {
+export interface UsuariosPageProps {
+  rolFijo?: string;
+  tituloModulo?: string;
+  subtituloModulo?: string;
+  botonCrearLabel?: string;
+  iconoModulo?: string;
+}
+
+export const UsuariosPage: React.FC<UsuariosPageProps> = ({
+  rolFijo,
+  tituloModulo,
+  subtituloModulo,
+  botonCrearLabel,
+  iconoModulo,
+}) => {
   const [searchParams] = useSearchParams();
-  const rolQuery = searchParams.get('rol')?.toUpperCase() || 'TODOS';
+  const rolEfectivo = rolFijo?.toUpperCase() || searchParams.get('rol')?.toUpperCase() || 'TODOS';
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
-  const [filterRol, setFilterRol] = useState(rolQuery);
+  const [filterRol, setFilterRol] = useState(rolEfectivo);
   const [filterEstado, setFilterEstado] = useState('TODOS');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    setFilterRol(rolQuery);
+    setFilterRol(rolEfectivo);
     setPage(1);
-  }, [rolQuery]);
+  }, [rolEfectivo]);
 
   const {
     usuarios,
@@ -284,7 +298,12 @@ export const UsuariosPage = () => {
       tipodocumento: 'CC',
       documento: '',
       telefono: '',
-      idrol: roles[0]?.idrol || 0,
+      idrol:
+        (rolFijo
+          ? roles.find((r) => r.nombre.toUpperCase() === rolFijo.toUpperCase())?.idrol
+          : undefined) ||
+        roles[0]?.idrol ||
+        0,
       habilitarEcommerce: false,
     });
     setFormMsg(null);
@@ -469,15 +488,15 @@ export const UsuariosPage = () => {
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>
-                  manage_accounts
+                  {iconoModulo || 'manage_accounts'}
                 </span>
               </div>
               <div>
                 <h1 style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: '#0f172a' }}>
-                  Gestión Integral de Usuarios y Roles
+                  {tituloModulo || 'Gestión Integral de Usuarios y Roles'}
                 </h1>
                 <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748b' }}>
-                  Administración de cuentas internas, asignación de roles y control de acceso a E-commerce para propietarios y personal.
+                  {subtituloModulo || 'Administración de cuentas internas, asignación de roles y control de acceso a E-commerce para propietarios y personal.'}
                 </p>
               </div>
             </div>
@@ -506,7 +525,7 @@ export const UsuariosPage = () => {
             <span className="material-symbols-outlined" style={{ fontSize: '19px' }}>
               person_add
             </span>
-            Nuevo Usuario
+            {botonCrearLabel || 'Nuevo Usuario'}
           </button>
         </div>
 
@@ -624,7 +643,8 @@ export const UsuariosPage = () => {
 
             {/* Selectores de Filtro */}
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-              {/* Filtro por Rol */}
+              {/* Filtro por Rol (oculto cuando el módulo es exclusivo de un rol) */}
+              {!rolFijo && (
               <div style={{ position: 'relative' }}>
                 <select
                   value={filterRol}
@@ -660,6 +680,7 @@ export const UsuariosPage = () => {
                   expand_more
                 </span>
               </div>
+              )}
 
               {/* Filtro por Estado */}
               <div style={{ position: 'relative' }}>
