@@ -187,7 +187,7 @@ export const PermisosRolesPage: React.FC = () => {
                     const rutas = Array.from(rutasSeleccionadas);
                     navigate(rutas.includes(ROUTES.DASHBOARD) ? ROUTES.DASHBOARD : (rutas[0] || ROUTES.DASHBOARD));
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-[#0D3B8E]/30 dark:border-blue-500/40 text-[#0D3B8E] dark:text-blue-300 text-xs font-bold cursor-pointer transition-colors"
                   title={`Simular la vista del sistema como ${rolActual.nombre} sin perder tu rol de Administrador`}
                 >
                   <span className="material-symbols-outlined text-sm">visibility</span>

@@ -77,12 +77,12 @@ export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps)
         }}
       >
         {rolVistaPrevia && (
-          <div className="bg-amber-500 text-slate-950 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-sm z-40 shrink-0">
+          <div className="bg-[#0D3B8E] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shadow-sm z-40 shrink-0 border-b border-blue-950/30">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">visibility</span>
+              <span className="material-symbols-outlined text-base text-blue-200">visibility</span>
               <span>
-                Vista previa activa como <strong className="uppercase underline">{rolVistaPrevia}</strong>
-                <span className="hidden sm:inline font-semibold opacity-80"> (tu rol real sigue siendo ADMINISTRADOR)</span>
+                Vista previa activa como <strong className="uppercase tracking-wide underline decoration-blue-300">{rolVistaPrevia}</strong>
+                <span className="hidden sm:inline font-normal text-blue-100/90"> (tu rol real sigue siendo ADMINISTRADOR)</span>
               </span>
             </div>
 
@@ -96,12 +96,12 @@ export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps)
                   navigate(rutas[0] || ROUTES.DASHBOARD);
                 }}
                 aria-label="Cambiar rol de vista previa"
-                className="h-7 px-2 rounded-md bg-white/90 text-slate-900 text-xs font-bold border border-amber-700/30 outline-none cursor-pointer"
+                className="h-7 px-2 rounded-md bg-white/15 hover:bg-white/20 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer"
               >
                 {roles
                   .filter((r) => r.nombre !== 'ADMINISTRADOR')
                   .map((r) => (
-                    <option key={r.idrol} value={r.nombre}>
+                    <option key={r.idrol} value={r.nombre} className="text-slate-900 bg-white">
                       Ver como: {r.nombre}
                     </option>
                   ))}
@@ -110,7 +110,7 @@ export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps)
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.PERMISOS_ROLES)}
-                className="px-2.5 py-1 rounded-md bg-slate-900/15 hover:bg-slate-900/25 text-slate-950 text-xs font-bold cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/20 cursor-pointer"
               >
                 Permisos
               </button>
@@ -121,7 +121,7 @@ export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps)
                   setRolVistaPrevia(null);
                   navigate(ROUTES.PERMISOS_ROLES);
                 }}
-                className="flex items-center gap-1 px-3 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                className="flex items-center gap-1 px-3 py-1 rounded-md bg-white hover:bg-blue-50 text-[#0D3B8E] text-xs font-bold cursor-pointer shadow-xs"
               >
                 <span className="material-symbols-outlined text-sm">logout</span>
                 Volver a Administrador
