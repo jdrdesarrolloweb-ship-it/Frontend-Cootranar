@@ -15,6 +15,7 @@ import { ROUTES } from '../../../shared/constants';
 import type { FiltrosReporte as Filtros } from '../../../application/dto/ReporteDTO';
 import { getAuthUser } from '../../../shared/utils/authUtils';
 import { DashboardPorRolView } from '../../components/dashboard/DashboardPorRolView';
+import { usePermisos } from '../../context/PermisosContext';
 
 const BLUE = '#0D3B8E';
 const cardShadow = '0 1px 3px 0 rgba(0,0,0,0.02), 0 1px 2px -1px rgba(0,0,0,0.02)';
@@ -28,7 +29,8 @@ const thStyle = (align: 'left' | 'center' | 'right'): React.CSSProperties => ({
 
 export const DashboardPage = () => {
   const user = getAuthUser();
-  const rol = String(user?.nombrerol || 'ADMINISTRADOR').toUpperCase();
+  const { rolActivoVista } = usePermisos();
+  const rol = String(rolActivoVista || user?.nombrerol || 'ADMINISTRADOR').toUpperCase();
 
   if (rol !== 'ADMINISTRADOR') {
     const nombre = [user?.nombre, user?.apellido].filter(Boolean).join(' ').trim();

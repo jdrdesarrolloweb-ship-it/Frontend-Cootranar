@@ -355,12 +355,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
     navigate(ROUTES.LOGIN);
   };
 
-  const { tieneAccesoRuta } = usePermisos();
+  const { tieneAccesoRuta, rolActivoVista } = usePermisos();
 
-  // Filtrar secciones según los permisos efectivos del rol del usuario (dinámicos desde BD o por defecto)
+  // Filtrar secciones según los permisos efectivos del rol activo (incluyendo vista previa de Admin)
   const filteredSections = sections
     .map((section) => {
-      const items = section.items.filter((item) => tieneAccesoRuta(item.path, user?.nombrerol));
+      const items = section.items.filter((item) => tieneAccesoRuta(item.path, rolActivoVista || user?.nombrerol));
       return { ...section, items };
     })
     .filter((section) => section.items.length > 0);

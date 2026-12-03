@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
 import { usePermisos } from '../../context/PermisosContext';
 import { permisosRolesApi } from '../../../infrastructure/services/permisosRolesApi';
@@ -11,7 +12,8 @@ import {
 import { ROUTES } from '../../../shared/constants';
 
 export const PermisosRolesPage: React.FC = () => {
-  const { roles, personalizado, cargando, recargarPermisos, obtenerRutasEfectivas } = usePermisos();
+  const navigate = useNavigate();
+  const { roles, personalizado, cargando, recargarPermisos, obtenerRutasEfectivas, setRolVistaPrevia } = usePermisos();
 
   const [rolSeleccionadoId, setRolSeleccionadoId] = useState<number | null>(null);
   const [rutasSeleccionadas, setRutasSeleccionadas] = useState<Set<string>>(new Set());
@@ -177,6 +179,21 @@ export const PermisosRolesPage: React.FC = () => {
 
           {rolActual && (
             <div className="flex flex-wrap items-center gap-2">
+              {rolActual.nombre !== 'ADMINISTRADOR' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRolVistaPrevia(rolActual.nombre);
+                    const rutas = Array.from(rutasSeleccionadas);
+                    navigate(rutas.includes(ROUTES.DASHBOARD) ? ROUTES.DASHBOARD : (rutas[0] || ROUTES.DASHBOARD));
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer shadow-xs"
+                  title={`Simular la vista del sistema como ${rolActual.nombre} sin perder tu rol de Administrador`}
+                >
+                  <span className="material-symbols-outlined text-sm">visibility</span>
+                  Ver como {rolActual.nombre}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleRestablecer}
