@@ -76,9 +76,10 @@ export const AppRouter = () => {
           {/* Enlace del correo de recuperación de contraseña */}
           <Route path={ROUTES.NUEVA_PASSWORD} element={<LoginPage modo="restablecer" />} />
           
-          {/* Ruta universal de Perfil para cualquier usuario autenticado */}
+          {/* Ruta universal de Perfil y Dashboard adaptable por rol */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'TESORERA', 'GESTION_HUMANA', 'OPERADOR']} />}>
             <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
+            <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
           </Route>
 
           {/* Rutas compartidas (Administrador y Taquillero) */}
@@ -238,7 +239,6 @@ export const AppRouter = () => {
 
           {/* Rutas exclusivas del Administrador */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR']} />}>
-            <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
             <Route path={ROUTES.REPORTE_INGRESOS} element={<ReporteIngresosPage />} />
             <Route path={ROUTES.TIQUETES} element={<TiquetesPage />} />
             <Route path={ROUTES.RUTAS} element={<RutasPage />} />

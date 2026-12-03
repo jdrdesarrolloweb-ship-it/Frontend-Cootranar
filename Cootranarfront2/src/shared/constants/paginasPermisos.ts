@@ -116,6 +116,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
   }
   if (r === 'TAQUILLERO') {
     return [
+      ROUTES.DASHBOARD,
       ROUTES.CAJA,
       ROUTES.TAQUILLA,
       ROUTES.VIAJES,
@@ -124,17 +125,24 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
     ];
   }
   if (r === 'ALMACENISTA') {
-    return TODAS_LAS_RUTAS.filter(
-      (ruta) => (ruta.startsWith(ROUTES.ALMACEN) && ruta !== ROUTES.ALMACEN_CONFIGURACION) || ruta === ROUTES.CAJA
-    );
+    return [
+      ROUTES.DASHBOARD,
+      ...TODAS_LAS_RUTAS.filter(
+        (ruta) => (ruta.startsWith(ROUTES.ALMACEN) && ruta !== ROUTES.ALMACEN_CONFIGURACION) || ruta === ROUTES.CAJA
+      ),
+    ];
   }
   if (r === 'CONTADOR') {
-    return TODAS_LAS_RUTAS.filter(
-      (ruta) => ruta.startsWith(ROUTES.CONT) || ruta === ROUTES.CAJA || ruta === ROUTES.TRAZABILIDAD_PAGOS
-    );
+    return [
+      ROUTES.DASHBOARD,
+      ...TODAS_LAS_RUTAS.filter(
+        (ruta) => ruta.startsWith(ROUTES.CONT) || ruta === ROUTES.CAJA || ruta === ROUTES.TRAZABILIDAD_PAGOS
+      ),
+    ];
   }
   if (r === 'EMPLEADO_ENCOMIENDAS' || r === 'ENCOMIENDAS') {
     return [
+      ROUTES.DASHBOARD,
       ROUTES.ENCOMIENDAS,
       ROUTES.DESPACHOS,
       ROUTES.TARIFAS_ENCOMIENDAS,
@@ -144,6 +152,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
   }
   if (r === 'TESORERA') {
     return [
+      ROUTES.DASHBOARD,
       ROUTES.CAJA,
       ROUTES.TRAZABILIDAD_PAGOS,
       ROUTES.CONT_TESORERIA,
@@ -155,6 +164,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
   }
   if (r === 'GESTION_HUMANA') {
     return [
+      ROUTES.DASHBOARD,
       ROUTES.GESTION_EMPLEADOS,
       ROUTES.EMPLEADOS_ADMINISTRADORES,
       ROUTES.EMPLEADOS_ALMACEN,
