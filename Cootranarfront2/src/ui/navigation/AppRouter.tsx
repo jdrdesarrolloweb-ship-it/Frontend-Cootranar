@@ -22,6 +22,7 @@ import { ConfiguracionMillasPage } from '../pages/millas/ConfiguracionMillasPage
 import { GestionContenidoWebPage } from '../pages/contenido-web/GestionContenidoWebPage';
 import { TarifasRutaPage } from '../pages/rutas/TarifasRutaPage';
 import { ConfiguracionMasivaTarifasPage } from '../pages/rutas/ConfiguracionMasivaTarifasPage';
+import { GestionEmpleadosPage } from '../pages/empleados/GestionEmpleadosPage';
 import { TaquillerosPage } from '../pages/empleados/TaquillerosPage';
 import { EmpleadosEncomiendasPage } from '../pages/empleados/EmpleadosEncomiendasPage';
 import { EmpleadosAlmacenPage } from '../pages/empleados/EmpleadosAlmacenPage';
@@ -160,6 +161,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.VEHICULOS} element={<VehiculosPage />} />
             <Route path={ROUTES.TIPOS_SERVICIO} element={<TiposServicioPage />} />
             <Route path={ROUTES.TIPOS_BUS} element={<TiposBusPage />} />
+            <Route path={ROUTES.GESTION_EMPLEADOS} element={<GestionEmpleadosPage />} />
             <Route path={ROUTES.TAQUILLEROS} element={<TaquillerosPage />} />
             <Route path={ROUTES.USUARIOS} element={<UsuariosPage />} />
             <Route path={ROUTES.CONFIGURACION_MILLAS} element={<ConfiguracionMillasPage />} />

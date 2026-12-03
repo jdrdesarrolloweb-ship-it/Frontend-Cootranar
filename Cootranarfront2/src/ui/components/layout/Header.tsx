@@ -79,6 +79,17 @@ const getPageHeaderInfo = (pathname: string) => {
       ),
     };
   }
+  if (pathname === ROUTES.GESTION_EMPLEADOS) {
+    return {
+      title: 'Gestión de Empleados',
+      breadcrumbs: (
+        <>
+          Inicio &rsaquo;{' '}
+          <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Gestión de Empleados</span>
+        </>
+      ),
+    };
+  }
   if (pathname === ROUTES.EMPLEADOS_ALMACEN) {
     return {
       title: 'Empleados de Almacén',
@@ -227,8 +238,8 @@ const getPageHeaderInfo = (pathname: string) => {
         title: 'Empleados de Encomiendas',
         breadcrumbs: (
           <>
-            Inicio &rsaquo; Encomiendas &rsaquo;{' '}
-            <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Empleados</span>
+            Inicio &rsaquo; Gestión Empleados &rsaquo;{' '}
+            <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Empleados Encomiendas</span>
           </>
         ),
       };
@@ -337,7 +348,7 @@ const getPageHeaderInfo = (pathname: string) => {
         title: 'Gestión de Conductores',
         breadcrumbs: (
           <>
-            Inicio &rsaquo; Recursos y Legal &rsaquo;{' '}
+            Inicio &rsaquo; Gestión Empleados &rsaquo;{' '}
             <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Conductores</span>
           </>
         ),
@@ -364,11 +375,11 @@ const getPageHeaderInfo = (pathname: string) => {
       };
     case ROUTES.USUARIOS:
       return {
-        title: 'Gestión de Usuarios',
+        title: 'Usuarios y Roles',
         breadcrumbs: (
           <>
-            Inicio &rsaquo; Recursos y Legal &rsaquo;{' '}
-            <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Usuarios</span>
+            Inicio &rsaquo; Gestión Empleados &rsaquo;{' '}
+            <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Usuarios y Roles</span>
           </>
         ),
       };

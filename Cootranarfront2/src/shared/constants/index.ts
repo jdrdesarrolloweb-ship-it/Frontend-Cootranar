@@ -22,6 +22,7 @@ export const ROUTES = {
   BUSES_SEMILLA: '/viajes/buses-semilla',
   TIPOS_SERVICIO: '/tipos-servicio',
   TIPOS_BUS: '/tipos-bus',
+  GESTION_EMPLEADOS: '/empleados',
   TAQUILLEROS: '/empleados/taquilleros',
   EMPLEADOS_ENCOMIENDAS: '/empleados/encomiendas',
   EMPLEADOS_ALMACEN: '/empleados/almacen',

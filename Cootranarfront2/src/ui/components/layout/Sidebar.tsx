@@ -72,14 +72,25 @@ const sections: NavSection[] = [
     ],
   },
   {
+    id: 'empleados',
+    title: 'Gestión Empleados',
+    icon: 'assignment_ind',
+    items: [
+      { path: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', icon: 'groups', descripcion: 'Centro unificado para gestionar empleados por cada rol operativo.' },
+      { path: ROUTES.CONDUCTORES, label: 'Conductores', icon: 'badge', descripcion: 'Hojas de vida, licencias de conducción y control de conductores.' },
+      { path: ROUTES.TAQUILLEROS, label: 'Taquilleros', icon: 'assignment_ind', descripcion: 'Asignación de turnos, apertura y arqueo de taquillas.' },
+      { path: ROUTES.EMPLEADOS_ALMACEN, label: 'Empleados Almacén', icon: 'warehouse', descripcion: 'Personal de los puntos de almacén de repuestos y lubricantes.' },
+      { path: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Empleados Encomiendas', icon: 'person_pin', descripcion: 'Personal operativo a cargo de la gestión de carga.' },
+      { path: ROUTES.USUARIOS, label: 'Usuarios y Roles', icon: 'manage_accounts', descripcion: 'Cuentas de usuario, contraseñas y asignación de roles del sistema.' },
+    ],
+  },
+  {
     id: 'recursos-legal',
-    title: 'Recursos y Legal',
+    title: 'Seguros y Legal',
     icon: 'shield_person',
     items: [
-      { path: ROUTES.CONDUCTORES, label: 'Conductores', icon: 'badge', descripcion: 'Hojas de vida, licencias de conducción y control de conductores.' },
       { path: ROUTES.ASEGURADORAS, label: 'Aseguradoras', icon: 'health_and_safety', descripcion: 'Empresas aseguradoras y convenios de respaldo de la flota.' },
       { path: ROUTES.POLIZAS, label: 'Pólizas', icon: 'policy', descripcion: 'Pólizas contractuales y extracontractuales vigentes.' },
-      { path: ROUTES.USUARIOS, label: 'Usuarios', icon: 'group', descripcion: 'Cuentas de usuario, roles y credenciales de acceso.' },
     ],
   },
   {
@@ -175,16 +186,6 @@ const sections: NavSection[] = [
       { path: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', icon: 'contact_page', descripcion: 'Saldos a favor y a cargo de cada asociado; impresión masiva.' },
       { path: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', icon: 'directions_bus', descripcion: 'Clasificación de cada bus y lo pendiente por liquidar.' },
       { path: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', icon: 'tune', descripcion: 'Seguro, administración, fondos y conceptos de cargo.' },
-    ],
-  },
-  {
-    id: 'empleados',
-    title: 'Gestión Empleados',
-    icon: 'assignment_ind',
-    items: [
-      { path: ROUTES.TAQUILLEROS, label: 'Taquilleros', icon: 'assignment_ind', descripcion: 'Asignación de turnos, apertura y arqueo de taquillas.' },
-      { path: ROUTES.EMPLEADOS_ALMACEN, label: 'Empleados Almacén', icon: 'badge', descripcion: 'Personal de los puntos de almacén de repuestos y lubricantes.' },
-      { path: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Empleados Encomiendas', icon: 'person_pin', descripcion: 'Personal operativo a cargo de la gestión de carga.' },
     ],
   },
   {
