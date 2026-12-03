@@ -78,6 +78,7 @@ export const ROUTES = {
   ALMACEN_CARTERA: '/almacen/cartera',
   ALMACEN_CONFIGURACION: '/almacen/configuracion',
   BASE_DATOS: '/sistema/base-datos',
+  PERMISOS_ROLES: '/sistema/permisos-roles',
 } as const;
 
 export const ESTADOS_TIQUETE = {

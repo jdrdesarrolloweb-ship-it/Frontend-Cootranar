@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../shared/constants';
 import { useAuth } from '../../hooks/useAuth';
 import { useSidebar } from '../../context/SidebarContext';
+import { usePermisos } from '../../context/PermisosContext';
 import logoCootranar from '../../../assets/LOGO-COOTRANAR.png';
 
 // Mantiene la posición exacta del scroll del menú lateral al cambiar de página
@@ -207,6 +208,7 @@ const sections: NavSection[] = [
     title: 'Sistema',
     icon: 'database',
     items: [
+      { path: ROUTES.PERMISOS_ROLES, label: 'Permisos por Rol', icon: 'admin_panel_settings', descripcion: 'Configurar qué páginas y módulos puede ver cada rol del sistema.' },
       { path: ROUTES.BASE_DATOS, label: 'Base de datos', icon: 'database', descripcion: 'Consultar, editar y eliminar registros de las tablas (con cascada) y limpiar la base de datos.' },
     ],
   },
@@ -353,58 +355,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
     navigate(ROUTES.LOGIN);
   };
 
-  // Filtrar secciones según el rol del usuario
+  const { tieneAccesoRuta } = usePermisos();
+
+  // Filtrar secciones según los permisos efectivos del rol del usuario (dinámicos desde BD o por defecto)
   const filteredSections = sections
     .map((section) => {
-      const items = section.items.filter((item) => {
-        // Administración de base de datos: solo administradores
-        if (item.path === ROUTES.BASE_DATOS) return user?.nombrerol === 'ADMINISTRADOR';
-        if (user?.nombrerol === 'TAQUILLERO') {
-          return (
-            item.path === ROUTES.CAJA ||
-            item.path === ROUTES.TAQUILLA ||
-            item.path === ROUTES.VIAJES ||
-            item.path === ROUTES.BUSES_SEMILLA ||
-            item.path === ROUTES.GESTION_TIQUETES
-          );
-        }
-        if (user?.nombrerol === 'ALMACENISTA') {
-          return (item.path.startsWith(ROUTES.ALMACEN) && item.path !== ROUTES.ALMACEN_CONFIGURACION) || item.path === ROUTES.CAJA;
-        }
-        if (user?.nombrerol === 'CONTADOR') {
-          return item.path.startsWith(ROUTES.CONT) || item.path === ROUTES.TRAZABILIDAD_PAGOS;
-        }
-        if (user?.nombrerol === 'TESORERA') {
-          return (
-            item.path === ROUTES.CAJA ||
-            item.path === ROUTES.TRAZABILIDAD_PAGOS ||
-            item.path === ROUTES.CONT_TESORERIA ||
-            item.path === ROUTES.CONT_CAJA_MENOR_NIIF ||
-            item.path === ROUTES.CONT_FACTURAS ||
-            item.path === ROUTES.CONT_LIQUIDACIONES ||
-            item.path === ROUTES.CONT_EXT_SOCIOS
-          );
-        }
-        if (user?.nombrerol === 'GESTION_HUMANA') {
-          return (
-            item.path === ROUTES.GESTION_EMPLEADOS ||
-            item.path.startsWith('/empleados/') ||
-            item.path === ROUTES.CONDUCTORES ||
-            item.path === ROUTES.USUARIOS ||
-            item.path === ROUTES.CONT_NOMINA
-          );
-        }
-        if (user?.nombrerol === 'EMPLEADO_ENCOMIENDAS') {
-          return (
-            item.path === ROUTES.ENCOMIENDAS ||
-            item.path === ROUTES.DESPACHOS ||
-            item.path === ROUTES.TARIFAS_ENCOMIENDAS ||
-            item.path === ROUTES.OFICINAS_ENCOMIENDAS ||
-            item.path === ROUTES.EMPLEADOS_ENCOMIENDAS
-          );
-        }
-        return true;
-      });
+      const items = section.items.filter((item) => tieneAccesoRuta(item.path, user?.nombrerol));
       return { ...section, items };
     })
     .filter((section) => section.items.length > 0);

@@ -63,6 +63,7 @@ import { CarteraSociosPage } from '../pages/almacen/CarteraSociosPage';
 import { ConfiguracionAlmacenPage } from '../pages/almacen/ConfiguracionAlmacenPage';
 import { PrivateRoute } from './PrivateRoute';
 import { BaseDatosPage } from '../pages/base-datos/BaseDatosPage';
+import { PermisosRolesPage } from '../pages/sistema/PermisosRolesPage';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { ROUTES } from '../../shared/constants';
 
@@ -255,6 +256,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.CONTENIDO_WEB} element={<GestionContenidoWebPage />} />
             <Route path={ROUTES.ALMACEN_CONFIGURACION} element={<ConfiguracionAlmacenPage />} />
             <Route path={ROUTES.BASE_DATOS} element={<BaseDatosPage />} />
+            <Route path={ROUTES.PERMISOS_ROLES} element={<PermisosRolesPage />} />
           </Route>
 
           <Route path="/" element={<Navigate to={ROUTES.LOGIN} replace />} />

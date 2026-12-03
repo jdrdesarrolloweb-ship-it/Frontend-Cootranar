@@ -99,6 +99,17 @@ const getPageHeaderInfo = (pathname: string) => {
       ),
     };
   }
+  if (pathname === ROUTES.PERMISOS_ROLES) {
+    return {
+      title: 'Permisos por Rol',
+      breadcrumbs: (
+        <>
+          Inicio &rsaquo; Sistema &rsaquo;{' '}
+          <span style={{ color: '#0D3B8E', fontWeight: 600 }}>Permisos por Rol</span>
+        </>
+      ),
+    };
+  }
   if (pathname === ROUTES.GESTION_EMPLEADOS) {
     return {
       title: 'Gestión de Empleados',

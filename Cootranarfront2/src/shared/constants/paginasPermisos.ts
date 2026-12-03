@@ -1,0 +1,173 @@
+import { ROUTES } from './index';
+
+export interface PaginaPermiso {
+  ruta: string;
+  label: string;
+  seccion: string;
+  icono: string;
+}
+
+export const CATALOGO_PAGINAS: PaginaPermiso[] = [
+  // Análisis
+  { ruta: ROUTES.DASHBOARD, label: 'Dashboard', seccion: 'Análisis', icono: 'dashboard' },
+  { ruta: ROUTES.REPORTE_INGRESOS, label: 'Ingresos por Bus', seccion: 'Análisis', icono: 'bar_chart' },
+  { ruta: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', seccion: 'Análisis', icono: 'timeline' },
+
+  // Taquilla
+  { ruta: ROUTES.TAQUILLA, label: 'Venta de Tiquetes', seccion: 'Taquilla', icono: 'confirmation_number' },
+  { ruta: ROUTES.GESTION_TIQUETES, label: 'Tiquetes por Viaje', seccion: 'Taquilla', icono: 'receipt_long' },
+
+  // Gestión Base
+  { ruta: ROUTES.CIUDADES, label: 'Ciudades', seccion: 'Gestión Base', icono: 'location_city' },
+  { ruta: ROUTES.AGENCIAS, label: 'Agencias', seccion: 'Gestión Base', icono: 'storefront' },
+  { ruta: ROUTES.OFICINAS, label: 'Oficinas', seccion: 'Gestión Base', icono: 'apartment' },
+
+  // Operaciones
+  { ruta: ROUTES.TIPOS_BUS, label: 'Tipos de Bus', seccion: 'Operaciones', icono: 'directions_bus' },
+  { ruta: ROUTES.TIPOS_SERVICIO, label: 'Tipos de Servicio', seccion: 'Operaciones', icono: 'tune' },
+  { ruta: ROUTES.VEHICULOS, label: 'Vehículos', seccion: 'Operaciones', icono: 'commute' },
+  { ruta: ROUTES.RUTAS, label: 'Rutas', seccion: 'Operaciones', icono: 'alt_route' },
+  { ruta: ROUTES.VIAJES, label: 'Viajes', seccion: 'Operaciones', icono: 'schedule' },
+  { ruta: ROUTES.BUSES_SEMILLA, label: 'Buses Semilla', seccion: 'Operaciones', icono: 'airport_shuttle' },
+
+  // Gestión Empleados
+  { ruta: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', seccion: 'Gestión Empleados', icono: 'groups' },
+  { ruta: ROUTES.EMPLEADOS_ADMINISTRADORES, label: 'Administradores', seccion: 'Gestión Empleados', icono: 'admin_panel_settings' },
+  { ruta: ROUTES.EMPLEADOS_ALMACEN, label: 'Almacenistas', seccion: 'Gestión Empleados', icono: 'warehouse' },
+  { ruta: ROUTES.CONDUCTORES, label: 'Conductores', seccion: 'Gestión Empleados', icono: 'badge' },
+  { ruta: ROUTES.EMPLEADOS_CONTADORES, label: 'Contadores', seccion: 'Gestión Empleados', icono: 'account_balance' },
+  { ruta: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Encomiendas (Personal)', seccion: 'Gestión Empleados', icono: 'person_pin' },
+  { ruta: ROUTES.EMPLEADOS_GESTION_HUMANA, label: 'Gestión Humana', seccion: 'Gestión Empleados', icono: 'diversity_3' },
+  { ruta: ROUTES.TAQUILLEROS, label: 'Taquilleros', seccion: 'Gestión Empleados', icono: 'assignment_ind' },
+  { ruta: ROUTES.EMPLEADOS_TESORERA, label: 'Tesorería (Personal)', seccion: 'Gestión Empleados', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.EMPLEADOS_PROPIETARIOS, label: 'Propietarios', seccion: 'Gestión Empleados', icono: 'key' },
+  { ruta: ROUTES.EMPLEADOS_CLIENTES, label: 'Clientes', seccion: 'Gestión Empleados', icono: 'shopping_bag' },
+
+  // Seguros y Legal
+  { ruta: ROUTES.ASEGURADORAS, label: 'Aseguradoras', seccion: 'Seguros y Legal', icono: 'health_and_safety' },
+  { ruta: ROUTES.POLIZAS, label: 'Pólizas', seccion: 'Seguros y Legal', icono: 'policy' },
+
+  // Encomiendas
+  { ruta: ROUTES.ENCOMIENDAS, label: 'Encomiendas', seccion: 'Encomiendas', icono: 'inventory_2' },
+  { ruta: ROUTES.DESPACHOS, label: 'Despachos', seccion: 'Encomiendas', icono: 'local_shipping' },
+  { ruta: ROUTES.TARIFAS_ENCOMIENDAS, label: 'Tarifas Encomiendas', seccion: 'Encomiendas', icono: 'price_change' },
+  { ruta: ROUTES.OFICINAS_ENCOMIENDAS, label: 'Oficinas Encomiendas', seccion: 'Encomiendas', icono: 'store' },
+
+  // Almacén
+  { ruta: ROUTES.ALMACEN, label: 'Resumen almacén', seccion: 'Almacén', icono: 'monitoring' },
+  { ruta: ROUTES.ALMACEN_VENTA, label: 'Punto de venta', seccion: 'Almacén', icono: 'point_of_sale' },
+  { ruta: ROUTES.CAJA, label: 'Caja (turnos X/Z)', seccion: 'Almacén', icono: 'point_of_sale' },
+  { ruta: ROUTES.ALMACEN_VENTAS, label: 'Ventas almacén', seccion: 'Almacén', icono: 'receipt_long' },
+  { ruta: ROUTES.ALMACEN_INVENTARIO, label: 'Inventario', seccion: 'Almacén', icono: 'warehouse' },
+  { ruta: ROUTES.ALMACEN_PRODUCTOS, label: 'Productos', seccion: 'Almacén', icono: 'oil_barrel' },
+  { ruta: ROUTES.ALMACEN_COMPRAS, label: 'Compras', seccion: 'Almacén', icono: 'add_shopping_cart' },
+  { ruta: ROUTES.ALMACEN_CONSUMO, label: 'Consumo flota', seccion: 'Almacén', icono: 'build' },
+  { ruta: ROUTES.ALMACEN_TRASLADOS, label: 'Traslados', seccion: 'Almacén', icono: 'swap_horiz' },
+  { ruta: ROUTES.ALMACEN_CARTERA, label: 'Crédito socios', seccion: 'Almacén', icono: 'credit_score' },
+  { ruta: ROUTES.ALMACEN_CONFIGURACION, label: 'Puntos de almacén', seccion: 'Almacén', icono: 'store' },
+
+  // Contabilidad
+  { ruta: ROUTES.CONT, label: 'Dashboard contable', seccion: 'Contabilidad', icono: 'monitoring' },
+  { ruta: ROUTES.CONT_COMPROBANTES, label: 'Comprobantes', seccion: 'Contabilidad', icono: 'receipt_long' },
+  { ruta: ROUTES.CONT_FACTURAS, label: 'Facturación electrónica', seccion: 'Contabilidad', icono: 'receipt' },
+  { ruta: ROUTES.CONT_INTEGRACIONES, label: 'Integraciones', seccion: 'Contabilidad', icono: 'sync' },
+  { ruta: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', seccion: 'Tesorería y Cartera', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', seccion: 'Tesorería y Cartera', icono: 'payments' },
+  { ruta: ROUTES.CONT_LIBROS, label: 'Libros contables', seccion: 'Libros e Impuestos', icono: 'menu_book' },
+  { ruta: ROUTES.CONT_ESTADOS, label: 'Estados financieros', seccion: 'Libros e Impuestos', icono: 'account_balance' },
+  { ruta: ROUTES.CONT_IMPUESTOS, label: 'Impuestos y UVT', seccion: 'Libros e Impuestos', icono: 'percent' },
+  { ruta: ROUTES.CONT_NOMINA, label: 'Nómina, PILA y DIAN', seccion: 'Nómina y Gestión', icono: 'badge' },
+  { ruta: ROUTES.CONT_ACTIVOS, label: 'Activos fijos y diferidos', seccion: 'Nómina y Gestión', icono: 'inventory_2' },
+  { ruta: ROUTES.CONT_PRESUPUESTOS, label: 'Presupuestos', seccion: 'Nómina y Gestión', icono: 'savings' },
+  { ruta: ROUTES.CONT_FLOTA, label: 'Mantenimiento y rodamiento', seccion: 'Nómina y Gestión', icono: 'build' },
+  { ruta: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', seccion: 'Catálogos y Cierre', icono: 'account_tree' },
+  { ruta: ROUTES.CONT_TERCEROS, label: 'Terceros', seccion: 'Catálogos y Cierre', icono: 'groups' },
+  { ruta: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', seccion: 'Catálogos y Cierre', icono: 'settings' },
+
+  // Extractos de buses
+  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Extractos de buses', icono: 'request_quote' },
+  { ruta: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', seccion: 'Extractos de buses', icono: 'receipt_long' },
+  { ruta: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', seccion: 'Extractos de buses', icono: 'airport_shuttle' },
+  { ruta: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', seccion: 'Extractos de buses', icono: 'swap_horiz' },
+  { ruta: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', seccion: 'Extractos de buses', icono: 'storefront' },
+  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Extractos de buses', icono: 'contact_page' },
+  { ruta: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', seccion: 'Extractos de buses', icono: 'directions_bus' },
+  { ruta: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', seccion: 'Extractos de buses', icono: 'tune' },
+
+  // Fidelización y Web
+  { ruta: ROUTES.CONFIGURACION_MILLAS, label: 'Programa de Millas', seccion: 'Fidelización y Web', icono: 'loyalty' },
+  { ruta: ROUTES.CONTENIDO_WEB, label: 'Contenido Web', seccion: 'Fidelización y Web', icono: 'web' },
+
+  // Sistema
+  { ruta: ROUTES.BASE_DATOS, label: 'Base de datos', seccion: 'Sistema', icono: 'database' },
+  { ruta: ROUTES.PERMISOS_ROLES, label: 'Permisos por Rol', seccion: 'Sistema', icono: 'admin_panel_settings' },
+];
+
+export const TODAS_LAS_RUTAS = CATALOGO_PAGINAS.map((p) => p.ruta);
+
+/**
+ * Permisos por defecto de cada rol cuando aún no ha sido personalizado en BD.
+ */
+export function obtenerRutasPorDefecto(rol?: string | null): string[] {
+  const r = String(rol || '').toUpperCase();
+
+  if (r === 'ADMINISTRADOR') {
+    return [...TODAS_LAS_RUTAS];
+  }
+  if (r === 'TAQUILLERO') {
+    return [
+      ROUTES.CAJA,
+      ROUTES.TAQUILLA,
+      ROUTES.VIAJES,
+      ROUTES.BUSES_SEMILLA,
+      ROUTES.GESTION_TIQUETES,
+    ];
+  }
+  if (r === 'ALMACENISTA') {
+    return TODAS_LAS_RUTAS.filter(
+      (ruta) => (ruta.startsWith(ROUTES.ALMACEN) && ruta !== ROUTES.ALMACEN_CONFIGURACION) || ruta === ROUTES.CAJA
+    );
+  }
+  if (r === 'CONTADOR') {
+    return TODAS_LAS_RUTAS.filter(
+      (ruta) => ruta.startsWith(ROUTES.CONT) || ruta === ROUTES.CAJA || ruta === ROUTES.TRAZABILIDAD_PAGOS
+    );
+  }
+  if (r === 'EMPLEADO_ENCOMIENDAS' || r === 'ENCOMIENDAS') {
+    return [
+      ROUTES.ENCOMIENDAS,
+      ROUTES.DESPACHOS,
+      ROUTES.TARIFAS_ENCOMIENDAS,
+      ROUTES.OFICINAS_ENCOMIENDAS,
+      ROUTES.EMPLEADOS_ENCOMIENDAS,
+    ];
+  }
+  if (r === 'TESORERA') {
+    return [
+      ROUTES.CAJA,
+      ROUTES.TRAZABILIDAD_PAGOS,
+      ROUTES.CONT_TESORERIA,
+      ROUTES.CONT_CAJA_MENOR_NIIF,
+      ROUTES.CONT_FACTURAS,
+      ROUTES.CONT_LIQUIDACIONES,
+      ROUTES.CONT_EXT_SOCIOS,
+    ];
+  }
+  if (r === 'GESTION_HUMANA') {
+    return [
+      ROUTES.GESTION_EMPLEADOS,
+      ROUTES.EMPLEADOS_ADMINISTRADORES,
+      ROUTES.EMPLEADOS_ALMACEN,
+      ROUTES.CONDUCTORES,
+      ROUTES.EMPLEADOS_CONTADORES,
+      ROUTES.EMPLEADOS_ENCOMIENDAS,
+      ROUTES.EMPLEADOS_GESTION_HUMANA,
+      ROUTES.TAQUILLEROS,
+      ROUTES.EMPLEADOS_TESORERA,
+      ROUTES.EMPLEADOS_PROPIETARIOS,
+      ROUTES.EMPLEADOS_CLIENTES,
+      ROUTES.CONT_NOMINA,
+    ];
+  }
+  return [];
+}

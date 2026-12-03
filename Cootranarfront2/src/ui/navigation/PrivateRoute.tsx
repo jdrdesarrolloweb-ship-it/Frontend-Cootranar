@@ -1,37 +1,50 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '../../shared/constants';
-import { isTokenExpired, clearAuthStorage } from '../../shared/utils/authUtils';
+import { getAuthUser, getAuthToken, isTokenExpired, clearAuthStorage } from '../../shared/utils/authUtils';
+import { usePermisos } from '../context/PermisosContext';
 
 interface PrivateRouteProps {
   allowedRoles?: string[];
 }
 
 export const PrivateRoute = ({ allowedRoles }: PrivateRouteProps) => {
-  const { isAuthenticated, user, token } = useAuth();
+  const location = useLocation();
+  const { personalizado, tieneAccesoRuta, obtenerRutasEfectivas } = usePermisos();
+  const user = getAuthUser();
+  const token = getAuthToken();
 
-  const isInvalidSession = !isAuthenticated || !token || !user || isTokenExpired(token);
+  const isInvalidSession = !user || !token || isTokenExpired(token);
 
   if (isInvalidSession) {
     clearAuthStorage();
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.nombrerol)) {
-    // Redirección por defecto según el rol del usuario
-    let defaultRoute: string = ROUTES.DASHBOARD;
-    if (user.nombrerol === 'TAQUILLERO') {
-      defaultRoute = ROUTES.TAQUILLA;
-    } else if (user.nombrerol === 'EMPLEADO_ENCOMIENDAS') {
-      defaultRoute = ROUTES.ENCOMIENDAS;
-    } else if (user.nombrerol === 'ALMACENISTA') {
-      defaultRoute = ROUTES.ALMACEN;
-    } else if (user.nombrerol === 'CONTADOR') {
-      defaultRoute = ROUTES.CONT;
-    } else if (user.nombrerol === 'TESORERA') {
-      defaultRoute = ROUTES.CONT_TESORERIA;
-    } else if (user.nombrerol === 'GESTION_HUMANA') {
-      defaultRoute = ROUTES.GESTION_EMPLEADOS;
+  const rol = String(user.nombrerol || '').toUpperCase();
+  const alias = rol === 'EMPLEADO_ENCOMIENDAS' ? 'ENCOMIENDAS' : rol;
+  const esPersonalizado = Boolean(personalizado[rol] || personalizado[alias]);
+
+  // Si el rol tiene permisos personalizados en BD, manda la matriz dinámica; si no, usa allowedRoles por defecto
+  const permitido = esPersonalizado
+    ? tieneAccesoRuta(location.pathname, rol)
+    : (!allowedRoles || allowedRoles.includes(user.nombrerol));
+
+  if (!permitido) {
+    const rutasDisponibles = obtenerRutasEfectivas(rol);
+    let defaultRoute: string = rutasDisponibles[0] || ROUTES.PERFIL;
+
+    if (!esPersonalizado) {
+      if (rol === 'TAQUILLERO') defaultRoute = ROUTES.TAQUILLA;
+      else if (rol === 'EMPLEADO_ENCOMIENDAS' || rol === 'ENCOMIENDAS') defaultRoute = ROUTES.ENCOMIENDAS;
+      else if (rol === 'ALMACENISTA') defaultRoute = ROUTES.ALMACEN;
+      else if (rol === 'CONTADOR') defaultRoute = ROUTES.CONT;
+      else if (rol === 'TESORERA') defaultRoute = ROUTES.CONT_TESORERIA;
+      else if (rol === 'GESTION_HUMANA') defaultRoute = ROUTES.GESTION_EMPLEADOS;
+      else if (rol === 'ADMINISTRADOR') defaultRoute = ROUTES.DASHBOARD;
+    }
+
+    if (defaultRoute === location.pathname) {
+      return <Navigate to={ROUTES.PERFIL} replace />;
     }
     return <Navigate to={defaultRoute} replace />;
   }
