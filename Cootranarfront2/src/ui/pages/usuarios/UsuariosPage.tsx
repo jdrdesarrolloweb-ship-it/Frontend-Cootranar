@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
 import { useUsuarios } from '../../hooks/useUsuarios';
 import { usuariosApi } from '../../../infrastructure/services/usuariosApi';
@@ -10,10 +11,14 @@ const BLUE_HOVER = '#092C6B';
 // Estilos de badge por Rol
 const ROL_CONFIG: Record<string, { bg: string; color: string; border: string; icon: string }> = {
   ADMINISTRADOR: { bg: '#f3e8ff', color: '#7e22ce', border: '#e9d5ff', icon: 'admin_panel_settings' },
+  ALMACENISTA: { bg: '#fef3c7', color: '#a16207', border: '#fde68a', icon: 'warehouse' },
+  CONDUCTOR: { bg: '#ccfbf1', color: '#0f766e', border: '#99f6e4', icon: 'badge' },
+  CONTADOR: { bg: '#dbeafe', color: '#1d4ed8', border: '#bfdbfe', icon: 'account_balance' },
+  ENCOMIENDAS: { bg: '#ffedd5', color: '#c2410c', border: '#fed7aa', icon: 'inventory_2' },
+  GESTION_HUMANA: { bg: '#fce7f3', color: '#be185d', border: '#fbcfe8', icon: 'diversity_3' },
   PROPIETARIO: { bg: '#fef3c7', color: '#b45309', border: '#fde68a', icon: 'key' },
   TAQUILLERO: { bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd', icon: 'confirmation_number' },
-  ENCOMIENDAS: { bg: '#ffedd5', color: '#c2410c', border: '#fed7aa', icon: 'inventory_2' },
-  CONDUCTOR: { bg: '#ccfbf1', color: '#0f766e', border: '#99f6e4', icon: 'badge' },
+  TESORERA: { bg: '#dcfce7', color: '#15803d', border: '#bbf7d0', icon: 'account_balance_wallet' },
   CLIENTE: { bg: '#f1f5f9', color: '#475569', border: '#e2e8f0', icon: 'shopping_bag' },
 };
 
@@ -194,11 +199,18 @@ const inputStyle: React.CSSProperties = {
 };
 
 export const UsuariosPage = () => {
+  const [searchParams] = useSearchParams();
+  const rolQuery = searchParams.get('rol')?.toUpperCase() || 'TODOS';
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
-  const [filterRol, setFilterRol] = useState('TODOS');
+  const [filterRol, setFilterRol] = useState(rolQuery);
   const [filterEstado, setFilterEstado] = useState('TODOS');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    setFilterRol(rolQuery);
+    setPage(1);
+  }, [rolQuery]);
 
   const {
     usuarios,

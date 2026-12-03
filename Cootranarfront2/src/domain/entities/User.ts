@@ -1,4 +1,12 @@
-export type UserRole = 'ADMINISTRADOR' | 'TAQUILLERO' | 'EMPLEADO_ENCOMIENDAS' | 'ALMACENISTA' | 'CONTADOR' | 'OPERADOR';
+export type UserRole =
+  | 'ADMINISTRADOR'
+  | 'TAQUILLERO'
+  | 'EMPLEADO_ENCOMIENDAS'
+  | 'ALMACENISTA'
+  | 'CONTADOR'
+  | 'TESORERA'
+  | 'GESTION_HUMANA'
+  | 'OPERADOR';
 
 export interface User {
   idusuario: number;

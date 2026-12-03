@@ -28,6 +28,10 @@ export const PrivateRoute = ({ allowedRoles }: PrivateRouteProps) => {
       defaultRoute = ROUTES.ALMACEN;
     } else if (user.nombrerol === 'CONTADOR') {
       defaultRoute = ROUTES.CONT;
+    } else if (user.nombrerol === 'TESORERA') {
+      defaultRoute = ROUTES.CONT_TESORERIA;
+    } else if (user.nombrerol === 'GESTION_HUMANA') {
+      defaultRoute = ROUTES.GESTION_EMPLEADOS;
     }
     return <Navigate to={defaultRoute} replace />;
   }

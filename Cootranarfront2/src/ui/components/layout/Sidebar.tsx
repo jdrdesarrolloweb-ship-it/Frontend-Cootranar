@@ -367,7 +367,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           return (item.path.startsWith(ROUTES.ALMACEN) && item.path !== ROUTES.ALMACEN_CONFIGURACION) || item.path === ROUTES.CAJA;
         }
         if (user?.nombrerol === 'CONTADOR') {
-          return item.path.startsWith(ROUTES.CONT);
+          return item.path.startsWith(ROUTES.CONT) || item.path === ROUTES.TRAZABILIDAD_PAGOS;
+        }
+        if (user?.nombrerol === 'TESORERA') {
+          return (
+            item.path === ROUTES.CAJA ||
+            item.path === ROUTES.TRAZABILIDAD_PAGOS ||
+            item.path === ROUTES.CONT_TESORERIA ||
+            item.path === ROUTES.CONT_CAJA_MENOR_NIIF ||
+            item.path === ROUTES.CONT_FACTURAS ||
+            item.path === ROUTES.CONT_LIQUIDACIONES ||
+            item.path === ROUTES.CONT_EXT_SOCIOS
+          );
+        }
+        if (user?.nombrerol === 'GESTION_HUMANA') {
+          return (
+            item.path === ROUTES.GESTION_EMPLEADOS ||
+            item.path === ROUTES.CONDUCTORES ||
+            item.path === ROUTES.TAQUILLEROS ||
+            item.path === ROUTES.EMPLEADOS_ALMACEN ||
+            item.path === ROUTES.EMPLEADOS_ENCOMIENDAS ||
+            item.path === ROUTES.USUARIOS ||
+            item.path === ROUTES.CONT_NOMINA
+          );
         }
         if (user?.nombrerol === 'EMPLEADO_ENCOMIENDAS') {
           return (

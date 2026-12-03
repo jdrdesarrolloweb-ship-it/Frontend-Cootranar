@@ -308,6 +308,10 @@ export const LoginPage = ({ modo = 'login' }: { modo?: 'login' | 'restablecer' }
           ? ROUTES.ALMACEN
           : user.nombrerol === 'CONTADOR'
           ? ROUTES.CONT
+          : user.nombrerol === 'TESORERA'
+          ? ROUTES.CONT_TESORERIA
+          : user.nombrerol === 'GESTION_HUMANA'
+          ? ROUTES.GESTION_EMPLEADOS
           : ROUTES.DASHBOARD;
       navigate(targetRoute, { replace: true });
     }
@@ -372,6 +376,10 @@ export const LoginPage = ({ modo = 'login' }: { modo?: 'login' | 'restablecer' }
           ? ROUTES.ALMACEN
           : loggedUser?.nombrerol === 'CONTADOR'
           ? ROUTES.CONT
+          : loggedUser?.nombrerol === 'TESORERA'
+          ? ROUTES.CONT_TESORERIA
+          : loggedUser?.nombrerol === 'GESTION_HUMANA'
+          ? ROUTES.GESTION_EMPLEADOS
           : ROUTES.DASHBOARD;
       navigate(targetRoute, { replace: true });
     } catch (err: unknown) {

@@ -76,7 +76,7 @@ export const AppRouter = () => {
           <Route path={ROUTES.NUEVA_PASSWORD} element={<LoginPage modo="restablecer" />} />
           
           {/* Ruta universal de Perfil para cualquier usuario autenticado */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'OPERADOR']} />}>
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'TESORERA', 'GESTION_HUMANA', 'OPERADOR']} />}>
             <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
           </Route>
 
@@ -93,8 +93,12 @@ export const AppRouter = () => {
             <Route path={ROUTES.ENCOMIENDAS} element={<EncomiendaPage />} />
             <Route path={ROUTES.DESPACHOS} element={<DespachosPage />} />
             <Route path={ROUTES.TARIFAS_ENCOMIENDAS} element={<TarifasEncomiendasPage />} />
-            <Route path={ROUTES.EMPLEADOS_ENCOMIENDAS} element={<EmpleadosEncomiendasPage />} />
             <Route path={ROUTES.OFICINAS_ENCOMIENDAS} element={<OficinasEncomiendasPage />} />
+          </Route>
+
+          {/* Empleados de Encomiendas: Administrador, Empleado de Encomiendas y Gestión Humana */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'EMPLEADO_ENCOMIENDAS', 'GESTION_HUMANA']} />}>
+            <Route path={ROUTES.EMPLEADOS_ENCOMIENDAS} element={<EmpleadosEncomiendasPage />} />
           </Route>
 
           {/* Almacén de repuestos y lubricantes (Administrador y Almacenista) */}
@@ -110,9 +114,31 @@ export const AppRouter = () => {
             <Route path={ROUTES.ALMACEN_CARTERA} element={<CarteraSociosPage />} />
           </Route>
 
-          {/* Caja: cajeros de taquilla y almacén, contador y administrador */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'ALMACENISTA', 'TAQUILLERO']} />}>
+          {/* Caja: cajeros de taquilla y almacén, contador, tesorera y administrador */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'TESORERA', 'ALMACENISTA', 'TAQUILLERO']} />}>
             <Route path={ROUTES.CAJA} element={<CajaPage />} />
+          </Route>
+
+          {/* Tesorería y Trazabilidad de Pagos (Administrador, Contador y Tesorera) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'TESORERA']} />}>
+            <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
+            <Route path={ROUTES.CONT_TESORERIA} element={<TesoreriaPage />} />
+            <Route path={ROUTES.CONT_CAJA_MENOR_NIIF} element={<TesoreriaNiifPage />} />
+            <Route path={ROUTES.CONT_FACTURAS} element={<FacturasElectronicasPage />} />
+            <Route path={ROUTES.CONT_LIQUIDACIONES} element={<LiquidacionPropietariosPage />} />
+            <Route path={ROUTES.CONT_EXT_SOCIOS} element={<ExtractosSociosPage />} />
+          </Route>
+
+          {/* Nómina y Gestión de Empleados por Rol (Administrador, Contador y Gestión Humana) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA']} />}>
+            <Route path={ROUTES.CONT_NOMINA} element={<NominaPage />} />
+          </Route>
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'GESTION_HUMANA']} />}>
+            <Route path={ROUTES.GESTION_EMPLEADOS} element={<GestionEmpleadosPage />} />
+            <Route path={ROUTES.CONDUCTORES} element={<ConductoresPage />} />
+            <Route path={ROUTES.TAQUILLEROS} element={<TaquillerosPage />} />
+            <Route path={ROUTES.EMPLEADOS_ALMACEN} element={<EmpleadosAlmacenPage />} />
+            <Route path={ROUTES.USUARIOS} element={<UsuariosPage />} />
           </Route>
 
           {/* Contabilidad (Administrador y Contador) */}
@@ -123,22 +149,16 @@ export const AppRouter = () => {
             <Route path={ROUTES.CONT_ESTADOS} element={<EstadosFinancierosPage />} />
             <Route path={ROUTES.CONT_CUENTAS} element={<PlanCuentasPage />} />
             <Route path={ROUTES.CONT_TERCEROS} element={<TercerosPage />} />
-            <Route path={ROUTES.CONT_TESORERIA} element={<TesoreriaPage />} />
             <Route path={ROUTES.CONT_IMPUESTOS} element={<ImpuestosPage />} />
             <Route path={ROUTES.CONT_ACTIVOS} element={<ActivosPage />} />
             <Route path={ROUTES.CONT_PRESUPUESTOS} element={<PresupuestosPage />} />
-            <Route path={ROUTES.CONT_NOMINA} element={<NominaPage />} />
-            <Route path={ROUTES.CONT_CAJA_MENOR_NIIF} element={<TesoreriaNiifPage />} />
             <Route path={ROUTES.CONT_FLOTA} element={<FlotaPage />} />
             <Route path={ROUTES.CONT_INTEGRACIONES} element={<IntegracionesPage />} />
             <Route path={ROUTES.CONT_CONFIGURACION} element={<ConfiguracionContablePage />} />
-            <Route path={ROUTES.CONT_FACTURAS} element={<FacturasElectronicasPage />} />
-            <Route path={ROUTES.CONT_LIQUIDACIONES} element={<LiquidacionPropietariosPage />} />
             <Route path={ROUTES.CONT_EXT_CARGOS} element={<CargosSocioPage />} />
             <Route path={ROUTES.CONT_EXT_EXPRESOS} element={<ExpresosPage />} />
             <Route path={ROUTES.CONT_EXT_TRASLADOS} element={<TrasladosRecaudoPage />} />
             <Route path={ROUTES.CONT_EXT_AGENCIAS} element={<ProducidoAgenciasPage />} />
-            <Route path={ROUTES.CONT_EXT_SOCIOS} element={<ExtractosSociosPage />} />
             <Route path={ROUTES.CONT_EXT_VEHICULOS} element={<VehiculosSociosPage />} />
             <Route path={ROUTES.CONT_EXT_CONCEPTOS} element={<ConceptosExtractoPage />} />
           </Route>
@@ -147,7 +167,6 @@ export const AppRouter = () => {
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR']} />}>
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
             <Route path={ROUTES.REPORTE_INGRESOS} element={<ReporteIngresosPage />} />
-            <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
             <Route path={ROUTES.TIQUETES} element={<TiquetesPage />} />
             <Route path={ROUTES.RUTAS} element={<RutasPage />} />
             <Route path="/rutas/:idruta/tarifas" element={<TarifasRutaPage />} />
@@ -155,19 +174,14 @@ export const AppRouter = () => {
             <Route path={ROUTES.AGENCIAS} element={<AgenciasPage />} />
             <Route path={ROUTES.ASEGURADORAS} element={<AseguradorasPage />} />
             <Route path={ROUTES.CIUDADES} element={<CiudadesPage />} />
-            <Route path={ROUTES.CONDUCTORES} element={<ConductoresPage />} />
             <Route path={ROUTES.OFICINAS} element={<OficinasPage />} />
             <Route path={ROUTES.POLIZAS} element={<PolizasPage />} />
             <Route path={ROUTES.VEHICULOS} element={<VehiculosPage />} />
             <Route path={ROUTES.TIPOS_SERVICIO} element={<TiposServicioPage />} />
             <Route path={ROUTES.TIPOS_BUS} element={<TiposBusPage />} />
-            <Route path={ROUTES.GESTION_EMPLEADOS} element={<GestionEmpleadosPage />} />
-            <Route path={ROUTES.TAQUILLEROS} element={<TaquillerosPage />} />
-            <Route path={ROUTES.USUARIOS} element={<UsuariosPage />} />
             <Route path={ROUTES.CONFIGURACION_MILLAS} element={<ConfiguracionMillasPage />} />
             <Route path={ROUTES.CONTENIDO_WEB} element={<GestionContenidoWebPage />} />
             <Route path={ROUTES.ALMACEN_CONFIGURACION} element={<ConfiguracionAlmacenPage />} />
-            <Route path={ROUTES.EMPLEADOS_ALMACEN} element={<EmpleadosAlmacenPage />} />
             <Route path={ROUTES.BASE_DATOS} element={<BaseDatosPage />} />
           </Route>
 
