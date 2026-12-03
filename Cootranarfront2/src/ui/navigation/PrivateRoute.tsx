@@ -27,7 +27,7 @@ export const PrivateRoute = ({ allowedRoles }: PrivateRouteProps) => {
   // Si el rol tiene permisos personalizados en BD, manda la matriz dinámica; si no, usa allowedRoles por defecto
   const permitido = esPersonalizado
     ? tieneAccesoRuta(location.pathname, rol)
-    : (!allowedRoles || allowedRoles.includes(user.nombrerol));
+    : (!allowedRoles || allowedRoles.includes(rol));
 
   if (!permitido) {
     const rutasDisponibles = obtenerRutasEfectivas(rol);

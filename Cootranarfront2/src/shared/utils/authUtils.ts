@@ -66,3 +66,21 @@ export const clearAuthStorage = (): void => {
     console.error('Error al limpiar localStorage de autenticación:', error);
   }
 };
+
+export const getAuthToken = (): string | null => {
+  try {
+    return localStorage.getItem('authToken');
+  } catch {
+    return null;
+  }
+};
+
+export const getAuthUser = (): { nombrerol?: string; [key: string]: any } | null => {
+  try {
+    const raw = localStorage.getItem('usuario');
+    if (!raw || raw === 'undefined' || raw === 'null') return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
