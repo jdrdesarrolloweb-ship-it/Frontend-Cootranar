@@ -57,22 +57,16 @@ const mensajeError = (err: unknown, porDefecto: string) => {
   return e?.response?.data?.message || porDefecto;
 };
 
-// ── Tarjeta contenedora ──────────────────────────────────────────────────────
+// ── Tarjeta contenedora (estilo sobrio moderno) ─────────────────────────────
 const Tarjeta = ({ titulo, descripcion, accion, children }: {
   titulo: string; descripcion?: string; accion?: React.ReactNode; children: React.ReactNode;
 }) => (
-  <div style={{
-    background: '#fff', borderRadius: '14px', border: `1px solid ${C.outlineVariant}`,
-    overflow: 'hidden', boxShadow: '0 2px 12px rgba(0,53,95,0.06)',
-  }}>
-    <div style={{
-      padding: '15px 18px', borderBottom: `1px solid ${C.outlineVariant}`, background: C.surfaceContainerLow,
-      display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap',
-    }}>
+  <div className="rounded-2xl bg-white dark:bg-[#141418] border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+    <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
       <div>
-        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: C.onSurface, fontFamily: FONT }}>{titulo}</h3>
+        <h3 className="m-0 text-[15px] font-bold text-slate-900 dark:text-slate-100 tracking-tight">{titulo}</h3>
         {descripcion && (
-          <p style={{ margin: '2px 0 0', fontSize: '12px', color: C.onSurfaceVariant, fontFamily: FONT }}>{descripcion}</p>
+          <p className="mt-0.5 mb-0 text-xs text-slate-500 dark:text-slate-400">{descripcion}</p>
         )}
       </div>
       {accion}
@@ -305,53 +299,55 @@ export const ConfiguracionMillasPage = () => {
 
   return (
     <Layout>
-      <div style={{ marginBottom: '16px', fontFamily: FONT }}>
-        <p style={{ fontSize: '13.5px', color: C.onSurfaceVariant, margin: 0, fontWeight: 500 }}>
-          Configura el programa de millas que ven los clientes en la plataforma: reglas de acumulación,
-          niveles del club, catálogo de recompensas y promociones temporales.
-        </p>
+      <div className="max-w-[1380px] mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight m-0">
+            Configuración de Fidelización
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
+            Administra las reglas de acumulación, niveles del club, catálogo de recompensas y promociones temporales.
+          </p>
+        </div>
+
+        {/* Pestañas segmentadas limpias */}
+        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex-wrap gap-1">
+          {PESTANIAS.map(p => {
+            const activa = p.id === pestania;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPestania(p.id)}
+                aria-pressed={activa}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                  activa
+                    ? 'bg-[#0D3B8E] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{p.icono}</span>
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {mensaje && (
-        <div style={{
-          padding: '12px 18px', borderRadius: '10px', marginBottom: '16px',
-          background: mensaje.tipo === 'ok' ? C.successBg : C.errorBg,
-          border: `1px solid ${mensaje.tipo === 'ok' ? '#86efac' : '#fca5a5'}`,
-          color: mensaje.tipo === 'ok' ? C.success : C.error,
-          fontWeight: 700, fontSize: '14px', fontFamily: FONT,
-          display: 'flex', alignItems: 'center', gap: '10px',
-        }}>
-          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+        <div
+          className={`px-4 py-3 rounded-xl text-xs font-semibold border flex items-center gap-2.5 ${
+            mensaje.tipo === 'ok'
+              ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+              : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px]">
             {mensaje.tipo === 'ok' ? 'check_circle' : 'error'}
           </span>
           {mensaje.texto}
         </div>
       )}
-
-      {/* Pestañas */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '18px', flexWrap: 'wrap' }}>
-        {PESTANIAS.map(p => {
-          const activa = p.id === pestania;
-          return (
-            <button
-              key={p.id}
-              onClick={() => setPestania(p.id)}
-              aria-pressed={activa}
-              style={{
-                padding: '10px 16px', borderRadius: '10px', cursor: 'pointer', fontFamily: FONT,
-                fontSize: '13.5px', fontWeight: activa ? 800 : 600,
-                background: activa ? C.primary : '#fff',
-                color: activa ? '#fff' : C.onSurfaceVariant,
-                border: activa ? 'none' : `1px solid ${C.outlineVariant}`,
-                display: 'inline-flex', alignItems: 'center', gap: '7px',
-              }}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>{p.icono}</span>
-              {p.label}
-            </button>
-          );
-        })}
-      </div>
 
       {cargando && (
         <div style={{ background: '#fff', borderRadius: '14px', border: `1px solid ${C.outlineVariant}`, padding: '64px', textAlign: 'center' }}>
@@ -771,6 +767,7 @@ export const ConfiguracionMillasPage = () => {
           error={errorModal}
         />
       )}
+      </div>
     </Layout>
   );
 };

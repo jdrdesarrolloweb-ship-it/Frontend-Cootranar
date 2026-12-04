@@ -11,18 +11,59 @@ import {
   botonPrimario, botonSecundario, botonPeligro,
 } from './estilosMillas';
 
-// ── Campo con etiqueta ───────────────────────────────────────────────────────
+// ── Campo con etiqueta flotante (#1) + ícono contextual (#4) ────────────────
+function resolverIconoCampo(label: string): string | null {
+  const l = label.toLowerCase();
+  if (l.includes('peso') || l.includes('cop') || l.includes('monto') || l.includes('valor')) return 'payments';
+  if (l.includes('milla') || l.includes('bono') || l.includes('punto') || l.includes('costo')) return 'loyalty';
+  if (l.includes('%') || l.includes('porcentaje') || l.includes('descuento') || l.includes('multiplicador')) return 'percent';
+  if (l.includes('fecha') || l.includes('día') || l.includes('dia') || l.includes('vigencia') || l.includes('vence') || l.includes('mes')) return 'calendar_today';
+  if (l.includes('color')) return 'palette';
+  if (l.includes('ícono') || l.includes('icono')) return 'stars';
+  if (l.includes('ruta') || l.includes('origen') || l.includes('destino')) return 'alt_route';
+  if (l.includes('viaje') || l.includes('meta') || l.includes('cupo') || l.includes('límite') || l.includes('limite')) return 'confirmation_number';
+  if (l.includes('nombre') || l.includes('título') || l.includes('titulo') || l.includes('código') || l.includes('codigo')) return 'badge';
+  if (l.includes('subtítulo') || l.includes('subtitulo') || l.includes('descripción') || l.includes('descripcion') || l.includes('beneficio')) return 'notes';
+  if (l.includes('tipo') || l.includes('categoría') || l.includes('categoria') || l.includes('orden')) return 'tune';
+  return null;
+}
+
 export const Campo = ({ label, ayuda, children, id }: {
   label: string; ayuda?: string; children: React.ReactNode; id?: string;
-}) => (
-  <div>
-    <label style={labelStyle} htmlFor={id}>{label}</label>
-    {children}
-    {ayuda && (
-      <p style={{ margin: '4px 0 0', fontSize: '11px', color: C.onSurfaceVariant, fontFamily: FONT }}>{ayuda}</p>
-    )}
-  </div>
-);
+}) => {
+  const esFecha = label.toLowerCase().includes('fecha');
+  const icono = resolverIconoCampo(label);
+
+  // DatePicker ya trae su propio marco e ícono de calendario
+  if (esFecha) {
+    return (
+      <div>
+        <label style={labelStyle} htmlFor={id}>{label}</label>
+        {children}
+        {ayuda && (
+          <p className="mt-1 mb-0 ml-1 text-[11px] text-slate-400 dark:text-slate-500 leading-snug">{ayuda}</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-2">
+      <div className="cms-float-box">
+        <label htmlFor={id} className="cms-float-label">{label}</label>
+        {icono && (
+          <span className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-[#0D3B8E] dark:text-blue-300 flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[17px]">{icono}</span>
+          </span>
+        )}
+        <div className="flex-1 min-w-0">{children}</div>
+      </div>
+      {ayuda && (
+        <p className="mt-1 mb-0 ml-1 text-[11px] text-slate-400 dark:text-slate-500 leading-snug">{ayuda}</p>
+      )}
+    </div>
+  );
+};
 
 // ── Interruptor accesible (Switch deslizable moderno) ────────────────────────
 export const Interruptor = ({ label, ayuda, valor, onChange, id }: {
