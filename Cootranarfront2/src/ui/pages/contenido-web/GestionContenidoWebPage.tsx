@@ -84,40 +84,21 @@ const Tarjeta = ({
   accion?: React.ReactNode;
   children: React.ReactNode;
 }) => (
-  <div
-    style={{
-      background: '#fff',
-      borderRadius: '14px',
-      border: `1px solid ${C.outlineVariant}`,
-      overflow: 'hidden',
-      boxShadow: '0 2px 12px rgba(0,53,95,0.06)',
-    }}
-  >
-    <div
-      style={{
-        padding: '15px 18px',
-        borderBottom: `1px solid ${C.outlineVariant}`,
-        background: C.surfaceContainerLow,
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: '12px',
-        flexWrap: 'wrap',
-      }}
-    >
+  <div className="rounded-2xl bg-white dark:bg-[#141418] border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+    <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
       <div>
-        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: C.onSurface, fontFamily: FONT }}>
+        <h3 className="m-0 text-[15px] font-bold text-slate-900 dark:text-slate-100 tracking-tight">
           {titulo}
         </h3>
         {descripcion && (
-          <p style={{ margin: '2px 0 0', fontSize: '12px', color: C.onSurfaceVariant, fontFamily: FONT }}>
+          <p className="mt-0.5 mb-0 text-xs text-slate-500 dark:text-slate-400">
             {descripcion}
           </p>
         )}
       </div>
       {accion}
     </div>
-    <div style={{ padding: '18px' }}>{children}</div>
+    <div className="p-5">{children}</div>
   </div>
 );
 
@@ -128,6 +109,7 @@ const mensajeError = (err: unknown, porDefecto: string) => {
 
 export const GestionContenidoWebPage = () => {
   const [pestania, setPestania] = useState<Pestania>('home');
+  const [slideAbiertoIdx, setSlideAbiertoIdx] = useState<number | null>(0);
   const [datos, setDatos] = useState<ContenidoWebCompleto | null>(null);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -224,6 +206,7 @@ export const GestionContenidoWebPage = () => {
       activo: true,
     };
     setDatos({ ...datos, home: { ...datos.home, slides: [...datos.home.slides, nuevo] } });
+    setSlideAbiertoIdx(datos.home.slides.length);
   };
 
   const eliminarSlide = (idx: number) => {
@@ -449,175 +432,115 @@ export const GestionContenidoWebPage = () => {
 
   return (
     <Layout>
-      {/* Barra superior descriptiva + acciones globales */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '14px',
-          flexWrap: 'wrap',
-          marginBottom: '12px',
-          fontFamily: FONT,
-        }}
-      >
-        <p style={{ fontSize: '13.5px', color: C.onSurfaceVariant, margin: 0, fontWeight: 500, maxWidth: '680px' }}>
-          Administra los textos, imágenes del carrusel, secciones de <strong>Quiénes Somos</strong>, directorios y enlaces
-          que se muestran en las páginas públicas de <strong>FrontendPlataformaEcommerce</strong>.
-        </p>
+      <div className="max-w-[1380px] mx-auto space-y-5">
+        {/* Cabecera limpia y acciones globales */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight m-0">
+              Editor de Sitio Público
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
+              Administra textos, carrusel, secciones de <strong>Quiénes Somos</strong>, directorios y enlaces de la plataforma E-commerce.
+            </p>
+          </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={restaurarPredeterminado}
-            disabled={guardando || cargando}
-            style={botonSecundario}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-              restart_alt
-            </span>
-            Restaurar predeterminados
-          </button>
-
-          <button
-            type="button"
-            onClick={guardarCambios}
-            disabled={guardando || cargando || !datos}
-            style={botonPrimario(guardando || cargando || !datos)}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-              save
-            </span>
-            {guardando ? 'Guardando...' : 'Guardar cambios'}
-          </button>
-        </div>
-      </div>
-
-      {mensaje && (
-        <div
-          style={{
-            padding: '12px 18px',
-            borderRadius: '10px',
-            marginBottom: '16px',
-            background: mensaje.tipo === 'ok' ? C.successBg : C.errorBg,
-            border: `1px solid ${mensaje.tipo === 'ok' ? '#86efac' : '#fca5a5'}`,
-            color: mensaje.tipo === 'ok' ? C.success : C.error,
-            fontWeight: 700,
-            fontSize: '14px',
-            fontFamily: FONT,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-            {mensaje.tipo === 'ok' ? 'check_circle' : 'error'}
-          </span>
-          {mensaje.texto}
-        </div>
-      )}
-
-      {/* Pestañas de navegación por sección */}
-      <div
-        role="tablist"
-        aria-label="Secciones del contenido web"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
-          gap: '10px',
-          marginBottom: '18px',
-        }}
-      >
-        {PESTANIAS.map((t) => {
-          const activa = pestania === t.id;
-          return (
+          <div className="flex items-center gap-2 flex-wrap">
             <button
-              key={t.id}
               type="button"
-              role="tab"
-              aria-selected={activa}
-              onClick={() => setPestania(t.id)}
-              style={{
-                padding: '12px 14px',
-                borderRadius: '12px',
-                textAlign: 'left',
-                cursor: 'pointer',
-                border: activa ? `2px solid ${C.primary}` : `1px solid ${C.outlineVariant}`,
-                background: activa ? C.secondaryFixed : '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '11px',
-                fontFamily: FONT,
-              }}
+              onClick={restaurarPredeterminado}
+              disabled={guardando || cargando}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold disabled:opacity-50 cursor-pointer transition-colors"
             >
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '9px',
-                  flexShrink: 0,
-                  background: activa ? C.primary : C.surfaceContainerLow,
-                  color: activa ? '#fff' : C.primary,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
-                  {t.icono}
-                </span>
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: C.onSurface }}>{t.label}</div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    color: C.onSurfaceVariant,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {t.descripcion}
-                </div>
-              </div>
+              <span className="material-symbols-outlined text-[17px]">restart_alt</span>
+              Restaurar
             </button>
-          );
-        })}
-      </div>
+
+            <button
+              type="button"
+              onClick={guardarCambios}
+              disabled={guardando || cargando || !datos}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D3B8E] hover:bg-[#092C6B] text-white text-xs font-bold disabled:opacity-50 cursor-pointer transition-colors shadow-xs"
+            >
+              <span className="material-symbols-outlined text-[17px]">save</span>
+              {guardando ? 'Guardando...' : 'Guardar cambios'}
+            </button>
+          </div>
+        </div>
+
+        {mensaje && (
+          <div
+            className={`px-4 py-3 rounded-xl text-xs font-semibold border flex items-center gap-2.5 ${
+              mensaje.tipo === 'ok'
+                ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">
+              {mensaje.tipo === 'ok' ? 'check_circle' : 'error'}
+            </span>
+            {mensaje.texto}
+          </div>
+        )}
+
+        {/* Layout CMS en 2 columnas: navegación lateral de secciones + editor */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Navegación vertical limpia (sin textos cortados) */}
+          <aside className="lg:col-span-3 lg:sticky lg:top-4 space-y-3">
+            <nav
+              role="tablist"
+              aria-label="Secciones del contenido web"
+              className="p-2 rounded-2xl bg-white dark:bg-[#141418] border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex lg:flex-col gap-1 overflow-x-auto no-scrollbar"
+            >
+              {PESTANIAS.map((t) => {
+                const activa = pestania === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activa}
+                    onClick={() => setPestania(t.id)}
+                    className={`px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 text-[13px] transition-colors cursor-pointer shrink-0 lg:w-full ${
+                      activa
+                        ? 'bg-blue-50 dark:bg-blue-900/30 text-[#0D3B8E] dark:text-blue-300 font-bold'
+                        : 'text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[19px] shrink-0 ${
+                        activa ? 'text-[#0D3B8E] dark:text-blue-400' : 'text-slate-400'
+                      }`}
+                    >
+                      {t.icono}
+                    </span>
+                    <span className="whitespace-nowrap lg:whitespace-normal">{t.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Descripción completa de la sección activa */}
+            <div className="hidden lg:block px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+              <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                {pestaniaActual.label}
+              </div>
+              <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1 mb-0 leading-relaxed">
+                {pestaniaActual.descripcion}
+              </p>
+            </div>
+          </aside>
+
+          {/* Área de edición principal */}
+          <div className="lg:col-span-9 space-y-5 min-w-0">
 
       {cargando && (
-        <div
-          style={{
-            padding: '64px 24px',
-            textAlign: 'center',
-            background: '#fff',
-            borderRadius: '14px',
-            border: `1px solid ${C.outlineVariant}`,
-            color: C.onSurfaceVariant,
-            fontFamily: FONT,
-          }}
-        >
+        <div className="py-16 px-6 text-center rounded-2xl bg-white dark:bg-[#141418] border border-slate-200/80 dark:border-slate-800 text-xs text-slate-500">
           Cargando contenido de las páginas públicas...
         </div>
       )}
 
       {!cargando && errorCarga && (
-        <div
-          style={{
-            padding: '32px 24px',
-            background: C.errorBg,
-            border: '1px solid #fca5a5',
-            borderRadius: '14px',
-            color: C.error,
-            fontFamily: FONT,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="p-5 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs flex justify-between items-center gap-3 flex-wrap">
           <div>
             <strong>Error al cargar:</strong> {errorCarga}
           </div>
@@ -681,54 +604,48 @@ export const GestionContenidoWebPage = () => {
                   </button>
                 }
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {datos.home.slides.map((slide, idx) => (
+                <div className="space-y-3">
+                  {datos.home.slides.map((slide, idx) => {
+                    const abierta = slideAbiertoIdx === idx;
+                    return (
                     <div
                       key={slide.id || idx}
-                      style={{
-                        border: `1.5px solid ${C.outlineVariant}`,
-                        borderRadius: '12px',
-                        padding: '16px',
-                        background: slide.activo ? '#fff' : C.surfaceContainerLow,
-                      }}
+                      className={`rounded-xl border transition-colors ${
+                        slide.activo
+                          ? 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800'
+                          : 'bg-slate-50/70 dark:bg-slate-900/30 border-slate-200/70 dark:border-slate-800/60 opacity-85'
+                      }`}
                     >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '10px',
-                          flexWrap: 'wrap',
-                          marginBottom: '14px',
-                          paddingBottom: '10px',
-                          borderBottom: `1px solid ${C.outlineVariant}`,
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                          <span
-                            style={{
-                              padding: '4px 10px',
-                              borderRadius: '999px',
-                              background: C.primary,
-                              color: '#fff',
-                              fontSize: '11px',
-                              fontWeight: 800,
-                              fontFamily: FONT,
-                            }}
+                      <div className="px-4 py-3 flex items-center justify-between gap-2.5 flex-wrap">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => setSlideAbiertoIdx(abierta ? null : idx)}
+                            className="flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
                           >
-                            Slide #{idx + 1}
-                          </span>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>
+                            <span className="material-symbols-outlined text-[18px] text-slate-400">
+                              {abierta ? 'expand_less' : 'expand_more'}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-[#0D3B8E] dark:text-blue-300 text-[11px] font-bold shrink-0">
+                              Slide #{idx + 1}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                              {slide.linea1Es || 'Sin título'} {slide.linea2Es || ''}
+                            </span>
+                          </button>
+
+                          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 cursor-pointer shrink-0 ml-1">
                             <input
                               type="checkbox"
                               checked={slide.activo}
                               onChange={(e) => actualizarSlide(idx, { activo: e.target.checked })}
+                              className="accent-[#0D3B8E]"
                             />
-                            Visible en el Home
+                            Visible
                           </label>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => moverSlide(idx, -1)}
@@ -765,6 +682,8 @@ export const GestionContenidoWebPage = () => {
                         </div>
                       </div>
 
+                      {abierta && (
+                      <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                       {/* Selector de imagen */}
                       <div
                         style={{
@@ -918,8 +837,11 @@ export const GestionContenidoWebPage = () => {
                           />
                         </Campo>
                       </div>
+                      </div>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </Tarjeta>
             </>
@@ -1977,6 +1899,9 @@ export const GestionContenidoWebPage = () => {
           )}
         </div>
       )}
+          </div>
+        </div>
+      </div>
     </Layout>
   );
 };
