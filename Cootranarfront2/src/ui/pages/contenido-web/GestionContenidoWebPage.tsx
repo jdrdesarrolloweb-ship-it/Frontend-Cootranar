@@ -7,17 +7,90 @@ import contenidoWebApi, {
   type FlotaItemWeb,
   type OficinaEncomiendaWeb,
 } from '../../../infrastructure/services/contenidoWebApi';
-import { Campo, Interruptor } from '../../components/millas/ModalesConfiguracionMillas';
+import { Interruptor } from '../../components/millas/ModalesConfiguracionMillas';
 import {
   C,
   FONT,
   inputStyle,
-  labelStyle,
   botonPrimario,
   botonSecundario,
   botonPeligro,
   botonIcono,
 } from '../../components/millas/estilosMillas';
+
+/**
+ * Campo estilo #1 (Floating Label sobre el borde superior) + #4 (Prefijo de ícono / idioma en vivo).
+ */
+const Campo = ({
+  label,
+  ayuda,
+  children,
+  id,
+  iconoPreview,
+}: {
+  label: string;
+  ayuda?: string;
+  children: React.ReactNode;
+  id?: string;
+  iconoPreview?: string;
+}) => {
+  const lbl = label.toLowerCase();
+  const esEspanol = /\(es\)|español/.test(lbl);
+  const esIngles = /\(en\)|inglés|ingles/.test(lbl);
+  const esUrl = lbl.includes('url');
+  const esTelefono = lbl.includes('celular') || lbl.includes('teléfono') || lbl.includes('telefono');
+  const esUbicacion = lbl.includes('ciudad') || lbl.includes('dirección') || lbl.includes('direccion') || lbl.includes('sede');
+  const esImagen = lbl.includes('imagen') || lbl.includes('foto');
+
+  let prefijo: React.ReactNode = null;
+  if (iconoPreview !== undefined) {
+    prefijo = (
+      <span
+        title={`Vista previa: ${iconoPreview || 'sin ícono'}`}
+        className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-[#0D3B8E] dark:text-blue-300 flex items-center justify-center shrink-0"
+      >
+        <span className="material-symbols-outlined text-[18px]">{iconoPreview.trim() || 'help_outline'}</span>
+      </span>
+    );
+  } else if (esEspanol) {
+    prefijo = (
+      <span className="px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/40 text-[#0D3B8E] dark:text-blue-300 text-[10px] font-extrabold tracking-wide shrink-0 mt-0.5">
+        ES
+      </span>
+    );
+  } else if (esIngles) {
+    prefijo = (
+      <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-extrabold tracking-wide shrink-0 mt-0.5">
+        EN
+      </span>
+    );
+  } else if (esUrl) {
+    prefijo = <span className="material-symbols-outlined text-[17px] text-slate-400 shrink-0">link</span>;
+  } else if (esTelefono) {
+    prefijo = <span className="material-symbols-outlined text-[17px] text-slate-400 shrink-0">call</span>;
+  } else if (esUbicacion) {
+    prefijo = <span className="material-symbols-outlined text-[17px] text-slate-400 shrink-0">location_on</span>;
+  } else if (esImagen) {
+    prefijo = <span className="material-symbols-outlined text-[17px] text-[#0D3B8E] dark:text-blue-400 shrink-0">image</span>;
+  }
+
+  return (
+    <div className="pt-2">
+      <div className="cms-float-box">
+        <label htmlFor={id} className="cms-float-label">
+          {label}
+        </label>
+        {prefijo}
+        <div className="flex-1 min-w-0">{children}</div>
+      </div>
+      {ayuda && (
+        <p className="mt-1 mb-0 ml-1 text-[11px] text-slate-400 dark:text-slate-500 leading-snug">
+          {ayuda}
+        </p>
+      )}
+    </div>
+  );
+};
 
 type Pestania =
   | 'home'
@@ -1080,30 +1153,27 @@ export const GestionContenidoWebPage = () => {
                         border: `1px solid ${C.outlineVariant}`,
                       }}
                     >
-                      <div>
-                        <label style={labelStyle}>Ícono Material</label>
+                      <Campo label="Ícono Material" iconoPreview={item.icon}>
                         <input
                           style={inputStyle}
                           value={item.icon}
                           onChange={(e) => actualizarCompromiso(idx, { icon: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Texto (Español)</label>
+                      </Campo>
+                      <Campo label="Texto (Español)">
                         <input
                           style={inputStyle}
                           value={item.textoEs}
                           onChange={(e) => actualizarCompromiso(idx, { textoEs: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Texto (Inglés)</label>
+                      </Campo>
+                      <Campo label="Texto (Inglés)">
                         <input
                           style={inputStyle}
                           value={item.textoEn}
                           onChange={(e) => actualizarCompromiso(idx, { textoEn: e.target.value })}
                         />
-                      </div>
+                      </Campo>
                       <button
                         type="button"
                         onClick={() => eliminarCompromiso(idx)}
@@ -1192,30 +1262,27 @@ export const GestionContenidoWebPage = () => {
                         border: `1px solid ${C.outlineVariant}`,
                       }}
                     >
-                      <div>
-                        <label style={labelStyle}>Ícono Material</label>
+                      <Campo label="Ícono Material" iconoPreview={obj.icon}>
                         <input
                           style={inputStyle}
                           value={obj.icon}
                           onChange={(e) => actualizarObjetivo(idx, { icon: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Objetivo (Español)</label>
+                      </Campo>
+                      <Campo label="Objetivo (Español)">
                         <input
                           style={inputStyle}
                           value={obj.textoEs}
                           onChange={(e) => actualizarObjetivo(idx, { textoEs: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Objetivo (Inglés)</label>
+                      </Campo>
+                      <Campo label="Objetivo (Inglés)">
                         <input
                           style={inputStyle}
                           value={obj.textoEn}
                           onChange={(e) => actualizarObjetivo(idx, { textoEn: e.target.value })}
                         />
-                      </div>
+                      </Campo>
                       <button
                         type="button"
                         onClick={() => eliminarObjetivo(idx)}
@@ -1399,7 +1466,7 @@ export const GestionContenidoWebPage = () => {
                             onChange={(e) => actualizarFlota(idx, { subtituloEn: e.target.value })}
                           />
                         </Campo>
-                        <Campo label="Ícono Material">
+                        <Campo label="Ícono Material" iconoPreview={veh.icon}>
                           <input
                             style={inputStyle}
                             value={veh.icon}
@@ -1523,16 +1590,14 @@ export const GestionContenidoWebPage = () => {
                         border: `1px solid ${C.outlineVariant}`,
                       }}
                     >
-                      <div>
-                        <label style={labelStyle}>Ciudad</label>
+                      <Campo label="Ciudad">
                         <input
                           style={inputStyle}
                           value={ofi.ciudad}
                           onChange={(e) => actualizarOficinaEncomienda(idx, { ciudad: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Sede</label>
+                      </Campo>
+                      <Campo label="Sede">
                         <input
                           style={inputStyle}
                           value={ofi.sedeEs}
@@ -1540,23 +1605,21 @@ export const GestionContenidoWebPage = () => {
                             actualizarOficinaEncomienda(idx, { sedeEs: e.target.value, sedeEn: e.target.value })
                           }
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Dirección</label>
+                      </Campo>
+                      <Campo label="Dirección">
                         <input
                           style={inputStyle}
                           value={ofi.direccion}
                           onChange={(e) => actualizarOficinaEncomienda(idx, { direccion: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Celular</label>
+                      </Campo>
+                      <Campo label="Celular">
                         <input
                           style={inputStyle}
                           value={ofi.celular}
                           onChange={(e) => actualizarOficinaEncomienda(idx, { celular: e.target.value })}
                         />
-                      </div>
+                      </Campo>
                       <button
                         type="button"
                         onClick={() => eliminarOficinaEncomienda(idx)}
