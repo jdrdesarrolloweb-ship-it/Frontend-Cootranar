@@ -3,6 +3,30 @@ import { useNavigate } from 'react-router-dom';
 import { usePermisos } from '../../context/PermisosContext';
 import { ROUTES } from '../../../shared/constants';
 
+const ETIQUETAS_ROL: Record<string, string> = {
+  ADMINISTRADOR: 'Administrador',
+  ALMACENISTA: 'Almacenista',
+  CLIENTE: 'Cliente',
+  CONDUCTOR: 'Conductor',
+  CONTADOR: 'Contador',
+  ENCOMIENDAS: 'Encomiendas',
+  EMPLEADO_ENCOMIENDAS: 'Encomiendas',
+  GESTION_HUMANA: 'Gestión Humana',
+  PROPIETARIO: 'Propietario',
+  TAQUILLERO: 'Taquillero',
+  TESORERA: 'Tesorería',
+};
+
+function formatearRol(rol: string) {
+  return (
+    ETIQUETAS_ROL[rol.toUpperCase()] ||
+    rol
+      .toLowerCase()
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
 export const BurbujaVistaPreviaRol: React.FC = () => {
   const navigate = useNavigate();
   const { rolVistaPrevia, setRolVistaPrevia, roles, obtenerRutasEfectivas } = usePermisos();
@@ -45,43 +69,26 @@ export const BurbujaVistaPreviaRol: React.FC = () => {
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="fixed bottom-5 right-5 z-50 flex flex-col items-end"
-    >
-      {/* Menú emergente sobre la burbuja */}
+    <div ref={containerRef} className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+      {/* Popover minimalista */}
       {abierto && (
         <div
           role="menu"
-          style={{ width: '280px' }}
-          className="mb-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-[fadeIn_0.15s_ease-out]"
+          style={{ width: '244px' }}
+          className="mb-2 rounded-xl bg-white dark:bg-[#141418] border border-slate-200 dark:border-slate-800 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] dark:shadow-[0_16px_40px_-8px_rgba(0,0,0,0.65)] overflow-hidden"
         >
-          {/* Cabecera del menú */}
-          <div className="px-4 py-3 bg-[#0D3B8E] text-white">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-base text-blue-200">visibility</span>
-                Vista previa de rol
-              </span>
-              <button
-                type="button"
-                onClick={() => setAbierto(false)}
-                className="p-0.5 rounded hover:bg-white/15 text-blue-100 cursor-pointer"
-                aria-label="Cerrar menú"
-              >
-                <span className="material-symbols-outlined text-base">close</span>
-              </button>
-            </div>
-            <p className="text-[11px] text-blue-100/90 mt-0.5">
-              Viendo como <strong className="text-white">{rolVistaPrevia}</strong> · Tu rol real es ADMINISTRADOR
-            </p>
+          {/* Cabecera sobria */}
+          <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Cambiar vista de rol
+            </span>
+            <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+              Admin
+            </span>
           </div>
 
-          {/* Lista rápida de roles */}
-          <div className="p-2 max-h-56 overflow-y-auto space-y-0.5">
-            <div className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              Cambiar vista a otro rol
-            </div>
+          {/* Lista compacta de roles */}
+          <div className="p-1.5 max-h-60 overflow-y-auto no-scrollbar">
             {rolesDisponibles.map((r) => {
               const activo = r.nombre === rolVistaPrevia;
               return (
@@ -89,16 +96,16 @@ export const BurbujaVistaPreviaRol: React.FC = () => {
                   key={r.idrol}
                   type="button"
                   onClick={() => handleCambiarRol(r.nombre)}
-                  className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  className={`w-full px-2.5 py-1.5 rounded-lg text-left text-[12.5px] flex items-center justify-between transition-colors cursor-pointer ${
                     activo
-                      ? 'bg-blue-50 dark:bg-blue-900/30 text-[#0D3B8E] dark:text-blue-300'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-slate-100 dark:bg-slate-800 text-[#0D3B8E] dark:text-blue-400 font-semibold'
+                      : 'text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60'
                   }`}
                 >
-                  <span className="truncate">{r.nombre}</span>
+                  <span className="truncate">{formatearRol(r.nombre)}</span>
                   {activo && (
-                    <span className="material-symbols-outlined text-base text-[#0D3B8E] dark:text-blue-400">
-                      check_circle
+                    <span className="material-symbols-outlined text-[16px] text-[#0D3B8E] dark:text-blue-400">
+                      check
                     </span>
                   )}
                 </button>
@@ -106,50 +113,46 @@ export const BurbujaVistaPreviaRol: React.FC = () => {
             })}
           </div>
 
-          {/* Acciones inferiores */}
-          <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 space-y-1.5">
+          {/* Pie compacto en una sola fila */}
+          <div className="px-2 py-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 bg-slate-50/60 dark:bg-slate-900/40">
             <button
               type="button"
               onClick={() => {
                 setAbierto(false);
                 navigate(ROUTES.PERMISOS_ROLES);
               }}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-md text-[11.5px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base">admin_panel_settings</span>
-              Configurar permisos
+              Permisos
             </button>
             <button
               type="button"
               onClick={handleSalir}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0D3B8E] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer transition-colors shadow-xs"
+              className="px-2.5 py-1 rounded-md text-[11.5px] font-semibold text-[#0D3B8E] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors cursor-pointer flex items-center gap-1"
             >
-              <span className="material-symbols-outlined text-base">logout</span>
-              Volver a Administrador
+              <span>Salir a Admin</span>
+              <span className="material-symbols-outlined text-[14px]">logout</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Burbuja flotante principal */}
+      {/* Burbuja sobria estilo nativo */}
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
         aria-haspopup="menu"
-        title="Vista previa de rol activa — clic para abrir opciones"
-        className="group flex items-center gap-2.5 pl-3.5 pr-4 py-2.5 rounded-full bg-[#0D3B8E] hover:bg-[#092C6B] text-white shadow-xl shadow-blue-950/30 border border-white/15 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+        title="Vista previa de rol activa"
+        className="flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full bg-white dark:bg-[#141418] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.16)] dark:shadow-[0_8px_24px_-4px_rgba(0,0,0,0.6)] transition-all cursor-pointer"
       >
-        <span className="relative flex h-2.5 w-2.5 shrink-0">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-300" />
+        <span className="w-6 h-6 rounded-full bg-[#0D3B8E] text-white flex items-center justify-center shrink-0">
+          <span className="material-symbols-outlined text-[15px]">visibility</span>
         </span>
-        <span className="material-symbols-outlined text-lg text-blue-100">visibility</span>
-        <div className="text-left leading-tight">
-          <div className="text-[9px] uppercase tracking-wider text-blue-200 font-semibold">Vista previa</div>
-          <div className="text-xs font-extrabold tracking-wide">{rolVistaPrevia}</div>
-        </div>
-        <span className="material-symbols-outlined text-base text-blue-200 ml-0.5 transition-transform">
+        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+          {formatearRol(rolVistaPrevia)}
+        </span>
+        <span className="material-symbols-outlined text-[16px] text-slate-400">
           {abierto ? 'expand_more' : 'expand_less'}
         </span>
       </button>
