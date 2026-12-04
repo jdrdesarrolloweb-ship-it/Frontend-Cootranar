@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Layout } from '../../components/layout/Layout';
 import contenidoWebApi, {
   type ContenidoWebCompleto,
@@ -18,8 +18,12 @@ import {
   botonIcono,
 } from '../../components/millas/estilosMillas';
 
+type IdiomaEditor = 'es' | 'en';
+const IdiomaEditorContext = createContext<IdiomaEditor>('es');
+
 /**
- * Campo estilo #1 (Floating Label sobre el borde superior) + #4 (Prefijo de ícono / idioma en vivo).
+ * Campo estilo #1 (Floating Label sobre el borde superior) + #4 (Prefijo de ícono / idioma en vivo)
+ * + #5 (Filtrado automático por pestaña ES | EN sin duplicar campos).
  */
 const Campo = ({
   label,
@@ -34,9 +38,14 @@ const Campo = ({
   id?: string;
   iconoPreview?: string;
 }) => {
+  const idiomaEditor = useContext(IdiomaEditorContext);
   const lbl = label.toLowerCase();
   const esEspanol = /\(es\)|español/.test(lbl);
   const esIngles = /\(en\)|inglés|ingles/.test(lbl);
+
+  // Estilo #5: mostrar solo el idioma activo en campos bilingües
+  if (idiomaEditor === 'es' && esIngles) return null;
+  if (idiomaEditor === 'en' && esEspanol) return null;
   const esUrl = lbl.includes('url');
   const esTelefono = lbl.includes('celular') || lbl.includes('teléfono') || lbl.includes('telefono');
   const esUbicacion = lbl.includes('ciudad') || lbl.includes('dirección') || lbl.includes('direccion') || lbl.includes('sede');
@@ -182,6 +191,7 @@ const mensajeError = (err: unknown, porDefecto: string) => {
 
 export const GestionContenidoWebPage = () => {
   const [pestania, setPestania] = useState<Pestania>('home');
+  const [idiomaEditor, setIdiomaEditor] = useState<IdiomaEditor>('es');
   const [slideAbiertoIdx, setSlideAbiertoIdx] = useState<number | null>(0);
   const [datos, setDatos] = useState<ContenidoWebCompleto | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -517,7 +527,37 @@ export const GestionContenidoWebPage = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Selector de idioma #5: ES | EN */}
+            <div
+              role="group"
+              aria-label="Idioma de edición"
+              className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700"
+            >
+              <button
+                type="button"
+                onClick={() => setIdiomaEditor('es')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  idiomaEditor === 'es'
+                    ? 'bg-[#0D3B8E] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                ES · Español
+              </button>
+              <button
+                type="button"
+                onClick={() => setIdiomaEditor('en')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  idiomaEditor === 'en'
+                    ? 'bg-[#0D3B8E] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                EN · English
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={restaurarPredeterminado}
@@ -604,6 +644,7 @@ export const GestionContenidoWebPage = () => {
           </aside>
 
           {/* Área de edición principal */}
+          <IdiomaEditorContext.Provider value={idiomaEditor}>
           <div className="lg:col-span-9 space-y-5 min-w-0 cms-form-surface">
 
       {cargando && (
@@ -1145,7 +1186,7 @@ export const GestionContenidoWebPage = () => {
                       key={idx}
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: '140px 1fr 1fr auto',
+                        gridTemplateColumns: '200px 1fr auto',
                         gap: '10px',
                         alignItems: 'center',
                         padding: '10px 12px',
@@ -1254,7 +1295,7 @@ export const GestionContenidoWebPage = () => {
                       key={idx}
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: '140px 1fr 1fr auto',
+                        gridTemplateColumns: '200px 1fr auto',
                         gap: '10px',
                         alignItems: 'center',
                         padding: '10px 12px',
@@ -1963,6 +2004,7 @@ export const GestionContenidoWebPage = () => {
         </div>
       )}
           </div>
+          </IdiomaEditorContext.Provider>
         </div>
       </div>
     </Layout>
