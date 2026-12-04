@@ -24,25 +24,43 @@ export const Campo = ({ label, ayuda, children, id }: {
   </div>
 );
 
-// ── Interruptor accesible ────────────────────────────────────────────────────
+// ── Interruptor accesible (Switch deslizable moderno) ────────────────────────
 export const Interruptor = ({ label, ayuda, valor, onChange, id }: {
   label: string; ayuda?: string; valor: boolean; onChange: (v: boolean) => void; id: string;
 }) => (
-  <div style={{
-    display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '11px 13px',
-    border: `1px solid ${C.outlineVariant}`, borderRadius: '10px', background: '#fff',
-  }}>
-    <input
+  <div
+    onClick={() => onChange(!valor)}
+    className="flex items-start justify-between gap-3 px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800/70 transition-colors cursor-pointer select-none"
+  >
+    <div className="min-w-0">
+      <span className="block text-[13px] font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+        {label}
+      </span>
+      {ayuda && (
+        <span className="block text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+          {ayuda}
+        </span>
+      )}
+    </div>
+    <button
       id={id}
-      type="checkbox"
-      checked={valor}
-      onChange={e => onChange(e.target.checked)}
-      style={{ width: '17px', height: '17px', marginTop: '1px', cursor: 'pointer', flexShrink: 0 }}
-    />
-    <label htmlFor={id} style={{ cursor: 'pointer', fontFamily: FONT }}>
-      <span style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: C.onSurface }}>{label}</span>
-      {ayuda && <span style={{ display: 'block', fontSize: '11.5px', color: C.onSurfaceVariant, marginTop: '2px' }}>{ayuda}</span>}
-    </label>
+      type="button"
+      role="switch"
+      aria-checked={valor}
+      onClick={(e) => {
+        e.stopPropagation();
+        onChange(!valor);
+      }}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer mt-0.5 ${
+        valor ? 'bg-[#0D3B8E]' : 'bg-slate-300 dark:bg-slate-600'
+      }`}
+    >
+      <span
+        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+          valor ? 'translate-x-[22px]' : 'translate-x-[3px]'
+        }`}
+      />
+    </button>
   </div>
 );
 

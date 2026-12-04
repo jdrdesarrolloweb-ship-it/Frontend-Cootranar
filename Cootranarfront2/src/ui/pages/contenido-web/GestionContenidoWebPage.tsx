@@ -531,7 +531,7 @@ export const GestionContenidoWebPage = () => {
           </aside>
 
           {/* Área de edición principal */}
-          <div className="lg:col-span-9 space-y-5 min-w-0">
+          <div className="lg:col-span-9 space-y-5 min-w-0 cms-form-surface">
 
       {cargando && (
         <div className="py-16 px-6 text-center rounded-2xl bg-white dark:bg-[#141418] border border-slate-200/80 dark:border-slate-800 text-xs text-slate-500">
