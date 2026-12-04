@@ -1,13 +1,11 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { BurbujaVistaPreviaRol } from './BurbujaVistaPreviaRol';
 import { useSidebar } from '../../context/SidebarContext';
-import { usePermisos } from '../../context/PermisosContext';
 import { useAuth } from '../../hooks/useAuth';
 import { perfilApi } from '../../../infrastructure/services/perfilApi';
-import { ROUTES } from '../../../shared/constants';
 import { SonarGrid } from '@/components/ui/sonar-grid';
 
 interface LayoutProps {
@@ -17,9 +15,7 @@ interface LayoutProps {
 }
 
 export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps) => {
-  const navigate = useNavigate();
   const { collapsed, isMobile, theme } = useSidebar();
-  const { rolVistaPrevia, setRolVistaPrevia, roles, obtenerRutasEfectivas } = usePermisos();
   const { user, setUser } = useAuth();
   const ml = isMobile ? 0 : (collapsed ? 98 : 284);
   const isDark = theme === 'dark';
@@ -76,61 +72,8 @@ export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps)
           transition: 'margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
-        {rolVistaPrevia && (
-          <div className="bg-[#0D3B8E] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shadow-sm z-40 shrink-0 border-b border-blue-950/30">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-base text-blue-200">visibility</span>
-              <span>
-                Vista previa activa como <strong className="uppercase tracking-wide underline decoration-blue-300">{rolVistaPrevia}</strong>
-                <span className="hidden sm:inline font-normal text-blue-100/90"> (tu rol real sigue siendo ADMINISTRADOR)</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <select
-                value={rolVistaPrevia}
-                onChange={(e) => {
-                  const nuevoRol = e.target.value;
-                  setRolVistaPrevia(nuevoRol);
-                  const rutas = obtenerRutasEfectivas(nuevoRol);
-                  navigate(rutas[0] || ROUTES.DASHBOARD);
-                }}
-                aria-label="Cambiar rol de vista previa"
-                className="h-7 px-2 rounded-md bg-white/15 hover:bg-white/20 text-white text-xs font-semibold border border-white/25 outline-none cursor-pointer"
-              >
-                {roles
-                  .filter((r) => r.nombre !== 'ADMINISTRADOR')
-                  .map((r) => (
-                    <option key={r.idrol} value={r.nombre} className="text-slate-900 bg-white">
-                      Ver como: {r.nombre}
-                    </option>
-                  ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={() => navigate(ROUTES.PERMISOS_ROLES)}
-                className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/20 cursor-pointer"
-              >
-                Permisos
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setRolVistaPrevia(null);
-                  navigate(ROUTES.PERMISOS_ROLES);
-                }}
-                className="flex items-center gap-1 px-3 py-1 rounded-md bg-white hover:bg-blue-50 text-[#0D3B8E] text-xs font-bold cursor-pointer shadow-xs"
-              >
-                <span className="material-symbols-outlined text-sm">logout</span>
-                Volver a Administrador
-              </button>
-            </div>
-          </div>
-        )}
-
         {!hideHeader && <Header />}
+        <BurbujaVistaPreviaRol />
         
         {/* Main scrollable viewport */}
         <div
