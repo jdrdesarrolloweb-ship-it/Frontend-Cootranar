@@ -9,12 +9,16 @@ const ETIQUETAS_ROL: Record<string, string> = {
   CLIENTE: 'Cliente',
   CONDUCTOR: 'Conductor',
   CONTADOR: 'Contador',
+  AUXILIAR_CONTABLE: 'Auxiliar Contable',
   ENCOMIENDAS: 'Encomiendas',
   EMPLEADO_ENCOMIENDAS: 'Encomiendas',
   GESTION_HUMANA: 'Gestión Humana',
+  REVISOR_FISCAL: 'Revisor Fiscal',
+  AUXILIAR_ADMINISTRATIVA: 'Auxiliar Administrativa',
   PROPIETARIO: 'Propietario',
   TAQUILLERO: 'Taquillero',
-  TESORERA: 'Tesorería',
+  TESORERA: 'Tesorera',
+  TESORERIA: 'Tesorería',
 };
 
 function formatearRol(rol: string) {

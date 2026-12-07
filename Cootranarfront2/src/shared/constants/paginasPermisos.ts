@@ -36,10 +36,14 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.EMPLEADOS_ALMACEN, label: 'Almacenistas', seccion: 'Gestión Empleados', icono: 'warehouse' },
   { ruta: ROUTES.CONDUCTORES, label: 'Conductores', seccion: 'Gestión Empleados', icono: 'badge' },
   { ruta: ROUTES.EMPLEADOS_CONTADORES, label: 'Contadores', seccion: 'Gestión Empleados', icono: 'account_balance' },
+  { ruta: ROUTES.EMPLEADOS_AUXILIAR_CONTABLE, label: 'Auxiliar Contable', seccion: 'Gestión Empleados', icono: 'calculate' },
   { ruta: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Encomiendas (Personal)', seccion: 'Gestión Empleados', icono: 'person_pin' },
   { ruta: ROUTES.EMPLEADOS_GESTION_HUMANA, label: 'Gestión Humana', seccion: 'Gestión Empleados', icono: 'diversity_3' },
+  { ruta: ROUTES.EMPLEADOS_REVISOR_FISCAL, label: 'Revisor Fiscal', seccion: 'Gestión Empleados', icono: 'fact_check' },
+  { ruta: ROUTES.EMPLEADOS_AUXILIAR_ADMINISTRATIVA, label: 'Auxiliar Administrativa', seccion: 'Gestión Empleados', icono: 'support_agent' },
   { ruta: ROUTES.TAQUILLEROS, label: 'Taquilleros', seccion: 'Gestión Empleados', icono: 'assignment_ind' },
-  { ruta: ROUTES.EMPLEADOS_TESORERA, label: 'Tesorería (Personal)', seccion: 'Gestión Empleados', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.EMPLEADOS_TESORERA, label: 'Tesorera', seccion: 'Gestión Empleados', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.EMPLEADOS_TESORERIA, label: 'Tesorería', seccion: 'Gestión Empleados', icono: 'savings' },
   { ruta: ROUTES.EMPLEADOS_PROPIETARIOS, label: 'Propietarios', seccion: 'Gestión Empleados', icono: 'key' },
   { ruta: ROUTES.EMPLEADOS_CLIENTES, label: 'Clientes', seccion: 'Gestión Empleados', icono: 'shopping_bag' },
 
@@ -150,7 +154,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.EMPLEADOS_ENCOMIENDAS,
     ];
   }
-  if (r === 'TESORERA') {
+  if (r === 'TESORERA' || r === 'TESORERIA') {
     return [
       ROUTES.DASHBOARD,
       ROUTES.CAJA,
@@ -162,6 +166,45 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_EXT_SOCIOS,
     ];
   }
+  if (r === 'AUXILIAR_CONTABLE') {
+    return [
+      ROUTES.DASHBOARD,
+      ROUTES.CAJA,
+      ROUTES.TRAZABILIDAD_PAGOS,
+      ROUTES.CONT,
+      ROUTES.CONT_COMPROBANTES,
+      ROUTES.CONT_FACTURAS,
+      ROUTES.CONT_LIBROS,
+      ROUTES.CONT_TERCEROS,
+    ];
+  }
+  if (r === 'REVISOR_FISCAL') {
+    return [
+      ROUTES.DASHBOARD,
+      ROUTES.REPORTE_INGRESOS,
+      ROUTES.TRAZABILIDAD_PAGOS,
+      ROUTES.CONT,
+      ROUTES.CONT_COMPROBANTES,
+      ROUTES.CONT_FACTURAS,
+      ROUTES.CONT_LIBROS,
+      ROUTES.CONT_ESTADOS,
+      ROUTES.CONT_IMPUESTOS,
+      ROUTES.CONT_CUENTAS,
+      ROUTES.CONT_TERCEROS,
+    ];
+  }
+  if (r === 'AUXILIAR_ADMINISTRATIVA') {
+    return [
+      ROUTES.DASHBOARD,
+      ROUTES.CIUDADES,
+      ROUTES.AGENCIAS,
+      ROUTES.OFICINAS,
+      ROUTES.GESTION_EMPLEADOS,
+      ROUTES.ASEGURADORAS,
+      ROUTES.POLIZAS,
+      ROUTES.CONTENIDO_WEB,
+    ];
+  }
   if (r === 'GESTION_HUMANA') {
     return [
       ROUTES.DASHBOARD,
@@ -170,10 +213,14 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.EMPLEADOS_ALMACEN,
       ROUTES.CONDUCTORES,
       ROUTES.EMPLEADOS_CONTADORES,
+      ROUTES.EMPLEADOS_AUXILIAR_CONTABLE,
       ROUTES.EMPLEADOS_ENCOMIENDAS,
       ROUTES.EMPLEADOS_GESTION_HUMANA,
+      ROUTES.EMPLEADOS_REVISOR_FISCAL,
+      ROUTES.EMPLEADOS_AUXILIAR_ADMINISTRATIVA,
       ROUTES.TAQUILLEROS,
       ROUTES.EMPLEADOS_TESORERA,
+      ROUTES.EMPLEADOS_TESORERIA,
       ROUTES.EMPLEADOS_PROPIETARIOS,
       ROUTES.EMPLEADOS_CLIENTES,
       ROUTES.CONT_NOMINA,

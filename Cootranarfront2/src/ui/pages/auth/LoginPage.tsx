@@ -306,9 +306,9 @@ export const LoginPage = ({ modo = 'login' }: { modo?: 'login' | 'restablecer' }
           ? ROUTES.ENCOMIENDAS
           : user.nombrerol === 'ALMACENISTA'
           ? ROUTES.ALMACEN
-          : user.nombrerol === 'CONTADOR'
+          : user.nombrerol === 'CONTADOR' || user.nombrerol === 'AUXILIAR_CONTABLE' || user.nombrerol === 'REVISOR_FISCAL'
           ? ROUTES.CONT
-          : user.nombrerol === 'TESORERA'
+          : user.nombrerol === 'TESORERA' || user.nombrerol === 'TESORERIA'
           ? ROUTES.CONT_TESORERIA
           : user.nombrerol === 'GESTION_HUMANA'
           ? ROUTES.GESTION_EMPLEADOS
@@ -374,9 +374,9 @@ export const LoginPage = ({ modo = 'login' }: { modo?: 'login' | 'restablecer' }
           ? ROUTES.ENCOMIENDAS
           : loggedUser?.nombrerol === 'ALMACENISTA'
           ? ROUTES.ALMACEN
-          : loggedUser?.nombrerol === 'CONTADOR'
+          : loggedUser?.nombrerol === 'CONTADOR' || loggedUser?.nombrerol === 'AUXILIAR_CONTABLE' || loggedUser?.nombrerol === 'REVISOR_FISCAL'
           ? ROUTES.CONT
-          : loggedUser?.nombrerol === 'TESORERA'
+          : loggedUser?.nombrerol === 'TESORERA' || loggedUser?.nombrerol === 'TESORERIA'
           ? ROUTES.CONT_TESORERIA
           : loggedUser?.nombrerol === 'GESTION_HUMANA'
           ? ROUTES.GESTION_EMPLEADOS

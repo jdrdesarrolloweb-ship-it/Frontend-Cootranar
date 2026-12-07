@@ -14,11 +14,15 @@ const ROL_CONFIG: Record<string, { bg: string; color: string; border: string; ic
   ALMACENISTA: { bg: '#fef3c7', color: '#a16207', border: '#fde68a', icon: 'warehouse' },
   CONDUCTOR: { bg: '#ccfbf1', color: '#0f766e', border: '#99f6e4', icon: 'badge' },
   CONTADOR: { bg: '#dbeafe', color: '#1d4ed8', border: '#bfdbfe', icon: 'account_balance' },
+  AUXILIAR_CONTABLE: { bg: '#e0e7ff', color: '#4338ca', border: '#c7d2fe', icon: 'calculate' },
   ENCOMIENDAS: { bg: '#ffedd5', color: '#c2410c', border: '#fed7aa', icon: 'inventory_2' },
   GESTION_HUMANA: { bg: '#fce7f3', color: '#be185d', border: '#fbcfe8', icon: 'diversity_3' },
+  REVISOR_FISCAL: { bg: '#f1f5f9', color: '#0f172a', border: '#cbd5e1', icon: 'fact_check' },
+  AUXILIAR_ADMINISTRATIVA: { bg: '#ede9fe', color: '#6d28d9', border: '#ddd6fe', icon: 'support_agent' },
   PROPIETARIO: { bg: '#fef3c7', color: '#b45309', border: '#fde68a', icon: 'key' },
   TAQUILLERO: { bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd', icon: 'confirmation_number' },
   TESORERA: { bg: '#dcfce7', color: '#15803d', border: '#bbf7d0', icon: 'account_balance_wallet' },
+  TESORERIA: { bg: '#d1fae5', color: '#047857', border: '#a7f3d0', icon: 'savings' },
   CLIENTE: { bg: '#f1f5f9', color: '#475569', border: '#e2e8f0', icon: 'shopping_bag' },
 };
 

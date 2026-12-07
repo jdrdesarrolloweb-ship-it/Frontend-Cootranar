@@ -82,7 +82,11 @@ const getPageHeaderInfo = (pathname: string) => {
   const titulosPorRol: Record<string, { title: string; label: string }> = {
     [ROUTES.EMPLEADOS_ADMINISTRADORES]: { title: 'Gestión de Administradores', label: 'Administradores' },
     [ROUTES.EMPLEADOS_CONTADORES]: { title: 'Gestión de Contadores', label: 'Contadores' },
-    [ROUTES.EMPLEADOS_TESORERA]: { title: 'Gestión de Tesorería', label: 'Tesorería' },
+    [ROUTES.EMPLEADOS_AUXILIAR_CONTABLE]: { title: 'Gestión de Auxiliares Contables', label: 'Auxiliar Contable' },
+    [ROUTES.EMPLEADOS_TESORERA]: { title: 'Gestión de Tesoreras', label: 'Tesorera' },
+    [ROUTES.EMPLEADOS_TESORERIA]: { title: 'Gestión de Tesorería', label: 'Tesorería' },
+    [ROUTES.EMPLEADOS_REVISOR_FISCAL]: { title: 'Gestión de Revisor Fiscal', label: 'Revisor Fiscal' },
+    [ROUTES.EMPLEADOS_AUXILIAR_ADMINISTRATIVA]: { title: 'Gestión de Auxiliar Administrativa', label: 'Auxiliar Administrativa' },
     [ROUTES.EMPLEADOS_GESTION_HUMANA]: { title: 'Gestión Humana', label: 'Gestión Humana' },
     [ROUTES.EMPLEADOS_PROPIETARIOS]: { title: 'Gestión de Propietarios', label: 'Propietarios' },
     [ROUTES.EMPLEADOS_CLIENTES]: { title: 'Gestión de Clientes', label: 'Clientes' },

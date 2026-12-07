@@ -77,7 +77,7 @@ export const AppRouter = () => {
           <Route path={ROUTES.NUEVA_PASSWORD} element={<LoginPage modo="restablecer" />} />
           
           {/* Ruta universal de Perfil y Dashboard adaptable por rol */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'TESORERA', 'GESTION_HUMANA', 'OPERADOR']} />}>
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL', 'AUXILIAR_ADMINISTRATIVA', 'GESTION_HUMANA', 'OPERADOR']} />}>
             <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
           </Route>
@@ -116,13 +116,13 @@ export const AppRouter = () => {
             <Route path={ROUTES.ALMACEN_CARTERA} element={<CarteraSociosPage />} />
           </Route>
 
-          {/* Caja: cajeros de taquilla y almacén, contador, tesorera y administrador */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'TESORERA', 'ALMACENISTA', 'TAQUILLERO']} />}>
+          {/* Caja: cajeros de taquilla y almacén, contabilidad, tesorería y administrador */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'ALMACENISTA', 'TAQUILLERO']} />}>
             <Route path={ROUTES.CAJA} element={<CajaPage />} />
           </Route>
 
-          {/* Tesorería y Trazabilidad de Pagos (Administrador, Contador y Tesorera) */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'TESORERA']} />}>
+          {/* Tesorería y Trazabilidad de Pagos */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
             <Route path={ROUTES.CONT_TESORERIA} element={<TesoreriaPage />} />
             <Route path={ROUTES.CONT_CAJA_MENOR_NIIF} element={<TesoreriaNiifPage />} />
@@ -166,14 +166,62 @@ export const AppRouter = () => {
               }
             />
             <Route
+              path={ROUTES.EMPLEADOS_AUXILIAR_CONTABLE}
+              element={
+                <UsuariosPage
+                  rolFijo="AUXILIAR_CONTABLE"
+                  tituloModulo="Gestión de Auxiliares Contables"
+                  subtituloModulo="Equipo de apoyo contable en comprobantes, causaciones, terceros y facturación."
+                  botonCrearLabel="Nuevo Auxiliar Contable"
+                  iconoModulo="calculate"
+                />
+              }
+            />
+            <Route
               path={ROUTES.EMPLEADOS_TESORERA}
               element={
                 <UsuariosPage
                   rolFijo="TESORERA"
-                  tituloModulo="Gestión de Tesorería (Tesoreras)"
+                  tituloModulo="Gestión de Tesoreras"
                   subtituloModulo="Personal encargado de tesorería, caja, bancos, trazabilidad Wompi y pagos."
                   botonCrearLabel="Nueva Tesorera"
                   iconoModulo="account_balance_wallet"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_TESORERIA}
+              element={
+                <UsuariosPage
+                  rolFijo="TESORERIA"
+                  tituloModulo="Gestión de Tesorería"
+                  subtituloModulo="Área de tesorería, flujo de caja, bancos, pagos Wompi y liquidaciones."
+                  botonCrearLabel="Nuevo Tesorería"
+                  iconoModulo="savings"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_REVISOR_FISCAL}
+              element={
+                <UsuariosPage
+                  rolFijo="REVISOR_FISCAL"
+                  tituloModulo="Gestión de Revisor Fiscal"
+                  subtituloModulo="Revisoría fiscal, auditoría de libros contables, estados financieros e impuestos."
+                  botonCrearLabel="Nuevo Revisor Fiscal"
+                  iconoModulo="fact_check"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.EMPLEADOS_AUXILIAR_ADMINISTRATIVA}
+              element={
+                <UsuariosPage
+                  rolFijo="AUXILIAR_ADMINISTRATIVA"
+                  tituloModulo="Gestión de Auxiliar Administrativa"
+                  subtituloModulo="Apoyo administrativo, oficinas, agencias, seguros y soporte documental."
+                  botonCrearLabel="Nueva Auxiliar Administrativa"
+                  iconoModulo="support_agent"
                 />
               }
             />
@@ -215,8 +263,8 @@ export const AppRouter = () => {
             />
           </Route>
 
-          {/* Contabilidad (Administrador y Contador) */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR']} />}>
+          {/* Contabilidad (Administrador, Contador, Auxiliar Contable y Revisor Fiscal) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.CONT} element={<ContabilidadDashboardPage />} />
             <Route path={ROUTES.CONT_COMPROBANTES} element={<ComprobantesPage />} />
             <Route path={ROUTES.CONT_LIBROS} element={<LibrosPage />} />
