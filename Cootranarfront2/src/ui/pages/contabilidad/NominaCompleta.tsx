@@ -42,6 +42,15 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
   const [editar, setEditar] = useState<any | null>(null);
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['cont'] }); onCambio(); };
   const cuotas = useMutation({ mutationFn: () => cont.post(`/nominas/${nomina.idnomina}/novedades/cuotas`), onSuccess: (r: any) => { ok(r.agregadas.length ? `${r.agregadas.length} cuota(s) agregadas por ${money(r.total)}` : 'No hay cuotas pendientes para esta nómina'); refrescar(); }, onError: err });
+  const ausencias = useMutation({
+    mutationFn: () => cont.post(`/nominas/${nomina.idnomina}/novedades/ausentismo`),
+    onSuccess: (r: any) => {
+      const extra = [...(r.avisos ?? []), ...(r.omitidos ?? []).map((o: any) => `${o.empleado ?? `#${o.idausencia}`}: ${o.motivo}`)];
+      ok(`${r.agregadas.length ? `${r.agregadas.length} ausencia(s) de Gestión Humana agregadas por ${money(r.total)}` : 'No hay ausencias aprobadas para el período'}${extra.length ? ` · revisar: ${extra.join('; ')}` : ''}`);
+      refrescar();
+    },
+    onError: err,
+  });
   const horas = useMutation({ mutationFn: () => cont.post(`/nominas/${nomina.idnomina}/novedades/marcaciones`, {}), onSuccess: (r: any) => { ok(`${r.agregadas.length} novedad(es) de horas por ${money(r.total)}${r.omitidos.length ? ` · revisar: ${r.omitidos.map((o: any) => `${o.empleado} (${o.motivo})`).join('; ')}` : ''}`); refrescar(); }, onError: err });
 
   const imprimirDesprendibles = async (idtercero?: number) => {
@@ -123,6 +132,8 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
         <b style={{ fontSize: 13, marginRight: 'auto' }}>Novedades e informes</b>
         {borrador && <>
           <Btn small variant="secondary" icon="request_quote" disabled={cuotas.isPending} onClick={() => cuotas.mutate()}>Traer cuotas de préstamos</Btn>
+          <Btn small variant="secondary" icon="event_busy" disabled={ausencias.isPending} title="Vacaciones, licencias e incapacidades aprobadas en Gestión Humana (reemplaza las traídas antes)"
+            onClick={() => ausencias.mutate()}>{ausencias.isPending ? 'Trayendo…' : 'Traer ausencias de Gestión Humana'}</Btn>
           <Btn small variant="secondary" icon="fingerprint" disabled={horas.isPending} onClick={() => horas.mutate()}>Horas desde marcaciones</Btn>
         </>}
         <Btn small variant="secondary" icon="receipt_long" onClick={() => imprimirDesprendibles()}>Desprendibles</Btn>
@@ -213,6 +224,11 @@ export function EmpleadosNominaPanel() {
   const [hist, setHist] = useState<number | null>(null);
   const abrir = async (idtercero: number) => { try { setForm(await cont.get(`/nominas/personal/${idtercero}`)); } catch (e) { m.err(e); } };
   const guardar = useMutation({ mutationFn: () => cont.put(`/nominas/personal/${form.idtercero}`, form), onSuccess: () => { m.ok('Datos guardados'); setForm(null); qc.invalidateQueries({ queryKey: ['cont', 'nomina'] }); }, onError: (e) => m.err(e) });
+  const sincronizar = useMutation({
+    mutationFn: () => cont.post<any>('/nominas/personal/sincronizar-gestion-humana'),
+    onSuccess: (r) => { m.ok(`${r.sincronizados} empleado(s) sincronizados desde Gestión Humana: ${r.creados} nuevo(s), ${r.actualizados} actualizado(s), ${r.retirados} con retiro.`); qc.invalidateQueries({ queryKey: ['cont'] }); },
+    onError: (e) => m.err(e),
+  });
   const certificado = async (e: any) => {
     const anio = window.prompt('Año gravable del certificado:', String(Number(hoyCO().slice(0, 4)) - (Number(hoyCO().slice(5, 7)) < 4 ? 1 : 0)));
     if (!anio) return;
@@ -233,7 +249,11 @@ export function EmpleadosNominaPanel() {
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Card>
-        <CardHeader icon="groups" title="Empleados" />
+        <CardHeader icon="groups" title="Empleados">
+          <Btn small variant="secondary" icon="sync" disabled={sincronizar.isPending}
+            title="Crea o actualiza los terceros y datos laborales con el último contrato de cada empleado en Gestión Humana"
+            onClick={() => sincronizar.mutate()}>{sincronizar.isPending ? 'Sincronizando…' : 'Sincronizar desde Gestión Humana'}</Btn>
+        </CardHeader>
         <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>Los datos laborales básicos (contrato, salario, ingreso, cuenta) se registran en <b>Nómina electrónica › Datos del empleado</b>. Aquí se completan las entidades de seguridad social, la clase de riesgo ARL, el código de marcación (biométrico/tarjeta/QR) y los datos para la retención en la fuente.</p>
         <Tabla cargando={q.isLoading} filas={q.data ?? []} clave={(e: any) => e.idtercero} vacio="Sin empleados con datos laborales" columnas={[
           { label: 'Empleado', render: (e: any) => `${e.documento} · ${e.nombre}` },

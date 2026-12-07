@@ -8,6 +8,21 @@ export interface PaginaPermiso {
 }
 
 export const CATALOGO_PAGINAS: PaginaPermiso[] = [
+  // Gestión Humana
+  { ruta: ROUTES.GH, label: 'Tablero Gestión Humana', seccion: 'Gestión Humana', icono: 'diversity_3' },
+  { ruta: ROUTES.GH_EMPLEADOS, label: 'Hojas de vida', seccion: 'Gestión Humana', icono: 'badge' },
+  { ruta: ROUTES.GH_CONTRATOS, label: 'Contratos', seccion: 'Gestión Humana', icono: 'contract' },
+  { ruta: ROUTES.GH_AUSENTISMO, label: 'Ausentismo', seccion: 'Gestión Humana', icono: 'event_busy' },
+  { ruta: ROUTES.GH_TURNOS, label: 'Turnos', seccion: 'Gestión Humana', icono: 'calendar_view_week' },
+  { ruta: ROUTES.GH_PESV, label: 'PESV conductores', seccion: 'Gestión Humana', icono: 'health_and_safety' },
+  { ruta: ROUTES.GH_SST, label: 'SG-SST', seccion: 'Gestión Humana', icono: 'medical_services' },
+  { ruta: ROUTES.GH_SELECCION, label: 'Selección', seccion: 'Gestión Humana', icono: 'person_search' },
+  { ruta: ROUTES.GH_TRAMITES, label: 'Ingreso y retiro', seccion: 'Gestión Humana', icono: 'fact_check' },
+  { ruta: ROUTES.GH_DISCIPLINARIO, label: 'Disciplinario', seccion: 'Gestión Humana', icono: 'gavel' },
+  { ruta: ROUTES.GH_DESEMPENO, label: 'Desempeño y formación', seccion: 'Gestión Humana', icono: 'grading' },
+  { ruta: ROUTES.GH_INDICADORES, label: 'Indicadores y certificados', seccion: 'Gestión Humana', icono: 'analytics' },
+  { ruta: ROUTES.GH_ESTRUCTURA, label: 'Estructura organizacional', seccion: 'Gestión Humana', icono: 'account_tree' },
+
   // Análisis
   { ruta: ROUTES.DASHBOARD, label: 'Dashboard', seccion: 'Análisis', icono: 'dashboard' },
   { ruta: ROUTES.REPORTE_INGRESOS, label: 'Ingresos por Bus', seccion: 'Análisis', icono: 'bar_chart' },
@@ -109,6 +124,13 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
 
 export const TODAS_LAS_RUTAS = CATALOGO_PAGINAS.map((p) => p.ruta);
 
+/** Páginas del módulo de Gestión Humana (ms-gestion-humana). */
+const RUTAS_GESTION_HUMANA = [
+  ROUTES.GH, ROUTES.GH_EMPLEADOS, ROUTES.GH_CONTRATOS, ROUTES.GH_AUSENTISMO,
+  ROUTES.GH_TURNOS, ROUTES.GH_PESV, ROUTES.GH_SST, ROUTES.GH_SELECCION,
+  ROUTES.GH_TRAMITES, ROUTES.GH_DESEMPENO, ROUTES.GH_INDICADORES, ROUTES.GH_ESTRUCTURA,
+];
+
 /**
  * Permisos por defecto de cada rol cuando aún no ha sido personalizado en BD.
  */
@@ -142,6 +164,8 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ...TODAS_LAS_RUTAS.filter(
         (ruta) => ruta.startsWith(ROUTES.CONT) || ruta === ROUTES.CAJA || ruta === ROUTES.TRAZABILIDAD_PAGOS
       ),
+      // Consulta de personal, contratos y ausencias para la nómina (solo lectura)
+      ...RUTAS_GESTION_HUMANA,
     ];
   }
   if (r === 'EMPLEADO_ENCOMIENDAS' || r === 'ENCOMIENDAS') {
@@ -208,6 +232,8 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
   if (r === 'GESTION_HUMANA') {
     return [
       ROUTES.DASHBOARD,
+      ...RUTAS_GESTION_HUMANA,
+      ROUTES.GH_DISCIPLINARIO,
       ROUTES.GESTION_EMPLEADOS,
       ROUTES.EMPLEADOS_ADMINISTRADORES,
       ROUTES.EMPLEADOS_ALMACEN,
@@ -225,6 +251,10 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.EMPLEADOS_CLIENTES,
       ROUTES.CONT_NOMINA,
     ];
+  }
+  if (r === 'OPERADOR') {
+    // Despacho: verificación PESV de los conductores antes de cada salida
+    return [ROUTES.DASHBOARD, ROUTES.GH_PESV];
   }
   return [];
 }

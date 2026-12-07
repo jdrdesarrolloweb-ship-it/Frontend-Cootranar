@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
+import { MiGestionHumana } from '../gestion-humana/MiGestionHumana';
 import { useAuth } from '../../hooks/useAuth';
 import { useSidebar } from '../../context/SidebarContext';
 import { perfilApi } from '../../../infrastructure/services/perfilApi';
@@ -11,7 +13,18 @@ export const PerfilPage: React.FC = () => {
   const isDark = theme === 'dark';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [activeTab, setActiveTab] = useState<'perfil' | 'seguridad' | 'permisos' | 'notificaciones'>('perfil');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'perfil' | 'seguridad' | 'permisos' | 'notificaciones' | 'vacaciones'>(() => {
+    const t = searchParams.get('tab');
+    if (t === 'seguridad' || t === 'permisos' || t === 'notificaciones') return t;
+    if (t === 'vacaciones' || t === 'desempeno' || t === 'evaluaciones' || t === 'procesos') return 'vacaciones';
+    return 'perfil';
+  });
+  // Las notificaciones de Gestión Humana (ausencias, desempeño, procesos) abren la pestaña de autoservicio.
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'vacaciones' || t === 'desempeno' || t === 'evaluaciones' || t === 'procesos') setActiveTab('vacaciones');
+  }, [searchParams]);
   const [perfilDetallado, setPerfilDetallado] = useState<PerfilUsuario | null>(null);
   const [saving, setSaving] = useState(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
@@ -434,6 +447,28 @@ export const PerfilPage: React.FC = () => {
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>notifications</span>
                 Notificaciones
+              </button>
+
+              <button
+                onClick={() => setActiveTab('vacaciones')}
+                style={{
+                  textAlign: 'left',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  backgroundColor: activeTab === 'vacaciones' ? colors.navActiveBg : 'transparent',
+                  color: activeTab === 'vacaciones' ? colors.navActiveText : colors.navInactiveText,
+                  fontWeight: activeTab === 'vacaciones' ? 700 : 500,
+                  fontSize: '13.5px',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>beach_access</span>
+                Vacaciones y permisos
               </button>
             </nav>
           </div>
@@ -1203,6 +1238,8 @@ export const PerfilPage: React.FC = () => {
             )}
 
             {/* 4. TAB: NOTIFICACIONES */}
+            {activeTab === 'vacaciones' && <MiGestionHumana />}
+
             {activeTab === 'notificaciones' && (
               <div>
                 <h3
