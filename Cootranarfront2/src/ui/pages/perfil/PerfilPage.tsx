@@ -28,6 +28,19 @@ export const PerfilPage: React.FC = () => {
   const [bio, setBio] = useState('Colaborador oficial del equipo de transporte y logística de COOTRANAR R.L.');
   const [fotoUrl, setFotoUrl] = useState<string | null>(user?.fotoperfil || null);
   const [modalVisualizarFoto, setModalVisualizarFoto] = useState(false);
+  const [zoomFoto, setZoomFoto] = useState(false);
+
+  useEffect(() => {
+    if (!modalVisualizarFoto) {
+      setZoomFoto(false);
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalVisualizarFoto(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalVisualizarFoto]);
 
   // Estados del Formulario de Cambio de Contraseña
   const [currentPassword, setCurrentPassword] = useState('');
@@ -305,37 +318,47 @@ export const PerfilPage: React.FC = () => {
 
   return (
     <Layout>
-      <div style={{ maxWidth: '1060px', margin: '20px auto 60px', padding: '0 20px' }}>
+      <div style={{ maxWidth: '1360px', width: '100%', margin: '8px auto 48px', padding: '0 8px' }}>
         
-        {/* Contenedor Principal de Dos Columnas (Settings UI) */}
-        <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '48px', alignItems: 'start' }}>
+        {/* Contenedor Principal de Dos Columnas (Settings UI, ancho completo) */}
+        <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '28px', alignItems: 'start' }}>
           
-          {/* ── COLUMNA IZQUIERDA: Menú Vertical ── */}
-          <div>
+          {/* ── COLUMNA IZQUIERDA: Menú Vertical en tarjeta limpia ── */}
+          <div
+            style={{
+              backgroundColor: colors.bgCard,
+              border: `1px solid ${colors.border}`,
+              borderRadius: '18px',
+              padding: '20px 16px',
+              boxShadow: isDark ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.04)',
+              position: 'sticky',
+              top: '16px',
+            }}
+          >
             <h2
               style={{
-                fontSize: '24px',
+                fontSize: '18px',
                 fontWeight: 800,
                 color: colors.title,
-                margin: '0 0 24px 0',
-                letterSpacing: '-0.5px',
+                margin: '0 0 16px 8px',
+                letterSpacing: '-0.3px',
               }}
             >
               Ajustes
             </h2>
 
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <button
                 onClick={() => setActiveTab('perfil')}
                 style={{
                   textAlign: 'left',
-                  padding: '10px 16px',
-                  borderRadius: '24px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
                   border: 'none',
                   backgroundColor: activeTab === 'perfil' ? colors.navActiveBg : 'transparent',
                   color: activeTab === 'perfil' ? colors.navActiveText : colors.navInactiveText,
                   fontWeight: activeTab === 'perfil' ? 700 : 500,
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   display: 'flex',
@@ -343,6 +366,7 @@ export const PerfilPage: React.FC = () => {
                   gap: '10px',
                 }}
               >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person</span>
                 Perfil público
               </button>
 
@@ -350,13 +374,13 @@ export const PerfilPage: React.FC = () => {
                 onClick={() => setActiveTab('seguridad')}
                 style={{
                   textAlign: 'left',
-                  padding: '10px 16px',
-                  borderRadius: '24px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
                   border: 'none',
                   backgroundColor: activeTab === 'seguridad' ? colors.navActiveBg : 'transparent',
                   color: activeTab === 'seguridad' ? colors.navActiveText : colors.navInactiveText,
                   fontWeight: activeTab === 'seguridad' ? 700 : 500,
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   display: 'flex',
@@ -364,6 +388,7 @@ export const PerfilPage: React.FC = () => {
                   gap: '10px',
                 }}
               >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>lock</span>
                 Seguridad & Cuenta
               </button>
 
@@ -371,13 +396,13 @@ export const PerfilPage: React.FC = () => {
                 onClick={() => setActiveTab('permisos')}
                 style={{
                   textAlign: 'left',
-                  padding: '10px 16px',
-                  borderRadius: '24px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
                   border: 'none',
                   backgroundColor: activeTab === 'permisos' ? colors.navActiveBg : 'transparent',
                   color: activeTab === 'permisos' ? colors.navActiveText : colors.navInactiveText,
                   fontWeight: activeTab === 'permisos' ? 700 : 500,
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   display: 'flex',
@@ -385,6 +410,7 @@ export const PerfilPage: React.FC = () => {
                   gap: '10px',
                 }}
               >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>verified_user</span>
                 Permisos del Rol
               </button>
 
@@ -392,13 +418,13 @@ export const PerfilPage: React.FC = () => {
                 onClick={() => setActiveTab('notificaciones')}
                 style={{
                   textAlign: 'left',
-                  padding: '10px 16px',
-                  borderRadius: '24px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
                   border: 'none',
                   backgroundColor: activeTab === 'notificaciones' ? colors.navActiveBg : 'transparent',
                   color: activeTab === 'notificaciones' ? colors.navActiveText : colors.navInactiveText,
                   fontWeight: activeTab === 'notificaciones' ? 700 : 500,
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   display: 'flex',
@@ -406,13 +432,23 @@ export const PerfilPage: React.FC = () => {
                   gap: '10px',
                 }}
               >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>notifications</span>
                 Notificaciones
               </button>
             </nav>
           </div>
 
-          {/* ── COLUMNA DERECHA: Contenido Principal ── */}
-          <div>
+          {/* ── COLUMNA DERECHA: Contenido Principal en tarjeta amplia ── */}
+          <div
+            style={{
+              backgroundColor: colors.bgCard,
+              border: `1px solid ${colors.border}`,
+              borderRadius: '18px',
+              padding: '28px 32px',
+              boxShadow: isDark ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.04)',
+              minWidth: 0,
+            }}
+          >
             
             {/* Mensajes de Alerta */}
             {mensajeExito && (
@@ -472,77 +508,129 @@ export const PerfilPage: React.FC = () => {
                   Perfil público
                 </h3>
 
-                {/* Sección de Foto de Perfil */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '28px', marginBottom: '32px' }}>
-                  <div
-                    onClick={() => {
-                      if (fotoUrl) setModalVisualizarFoto(true);
-                    }}
-                    title={fotoUrl ? 'Haz clic para ampliar la foto' : undefined}
-                    style={{
-                      width: '96px',
-                      height: '96px',
-                      borderRadius: '50%',
-                      backgroundColor: isDark ? '#1e3a8a' : '#3b82f6',
-                      color: '#ffffff',
-                      fontSize: '38px',
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'hidden',
-                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-                      border: `3px solid ${colors.bgCard}`,
-                      flexShrink: 0,
-                      cursor: fotoUrl ? 'pointer' : 'default',
-                      position: 'relative',
-                      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (fotoUrl) {
-                        e.currentTarget.style.transform = 'scale(1.05)';
-                        e.currentTarget.style.boxShadow = '0 12px 28px rgba(0, 0, 0, 0.22)';
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (fotoUrl) {
+                {/* Sección de Foto de Perfil + Identidad + Visor en grande */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '20px',
+                    padding: '20px 22px',
+                    borderRadius: '16px',
+                    backgroundColor: colors.bgInner,
+                    border: `1px solid ${colors.border}`,
+                    marginBottom: '28px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+                    <div
+                      onClick={() => setModalVisualizarFoto(true)}
+                      title={fotoUrl ? 'Haz clic para ver la foto en grande' : 'Vista previa de avatar'}
+                      style={{
+                        width: '108px',
+                        height: '108px',
+                        borderRadius: '50%',
+                        backgroundColor: isDark ? '#1e3a8a' : '#2563eb',
+                        color: '#ffffff',
+                        fontSize: '42px',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        boxShadow: '0 10px 26px rgba(13, 59, 142, 0.18)',
+                        border: `3px solid ${colors.bgCard}`,
+                        flexShrink: 0,
+                        cursor: 'pointer',
+                        position: 'relative',
+                        transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'scale(1.04)';
+                        e.currentTarget.style.boxShadow = '0 14px 30px rgba(13, 59, 142, 0.26)';
+                      }}
+                      onMouseLeave={(e) => {
                         e.currentTarget.style.transform = 'scale(1)';
-                        e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.12)';
-                      }
-                    }}
-                  >
-                    {fotoUrl ? (
-                      <>
-                        <img
-                          src={fotoUrl}
-                          alt="Perfil"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                        <div
+                        e.currentTarget.style.boxShadow = '0 10px 26px rgba(13, 59, 142, 0.18)';
+                      }}
+                    >
+                      {fotoUrl ? (
+                        <>
+                          <img
+                            src={fotoUrl}
+                            alt="Perfil"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                          <div
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              backgroundColor: 'rgba(15, 23, 42, 0.38)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              opacity: 0,
+                              transition: 'opacity 0.2s ease',
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                            onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
+                          >
+                            <span className="material-symbols-outlined" style={{ fontSize: '28px', color: 'white' }}>
+                              zoom_in
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        nombre.charAt(0).toUpperCase() || 'U'
+                      )}
+                    </div>
+
+                    <div>
+                      <div style={{ fontSize: '17px', fontWeight: 800, color: colors.title }}>
+                        {`${nombre} ${apellido}`.trim() || 'Usuario Cootranar'}
+                      </div>
+                      <div style={{ fontSize: '12.5px', color: colors.textMuted, marginTop: '2px' }}>
+                        {correo}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                        <span
                           style={{
-                            position: 'absolute',
-                            inset: 0,
-                            backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            opacity: 0,
-                            transition: 'opacity 0.2s ease',
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            letterSpacing: '0.04em',
+                            padding: '3px 10px',
+                            borderRadius: '999px',
+                            backgroundColor: isDark ? 'rgba(59, 130, 246, 0.2)' : '#dbeafe',
+                            color: isDark ? '#93c5fd' : '#0D3B8E',
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-                          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
                         >
-                          <span className="material-symbols-outlined" style={{ fontSize: '26px', color: 'white' }}>
-                            zoom_in
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      nombre.charAt(0).toUpperCase() || 'U'
-                    )}
+                          {cargo}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setModalVisualizarFoto(true)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            color: isDark ? '#93c5fd' : '#0D3B8E',
+                            background: 'transparent',
+                            border: 'none',
+                            cursor: 'pointer',
+                            padding: '2px 4px',
+                          }}
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>zoom_in</span>
+                          Ver foto en grande
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <input
                       type="file"
                       ref={fileInputRef}
@@ -555,7 +643,7 @@ export const PerfilPage: React.FC = () => {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       style={{
-                        padding: '9px 18px',
+                        padding: '9px 16px',
                         borderRadius: '10px',
                         border: 'none',
                         backgroundColor: colors.btnPrimaryBg,
@@ -563,32 +651,38 @@ export const PerfilPage: React.FC = () => {
                         fontSize: '13px',
                         fontWeight: 700,
                         cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
                         transition: 'opacity 0.15s',
                         boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
                       }}
                       onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.9')}
                       onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
                     >
+                      <span className="material-symbols-outlined" style={{ fontSize: '17px' }}>photo_camera</span>
                       Cambiar foto
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={handleEliminarFoto}
-                      style={{
-                        padding: '8px 18px',
-                        borderRadius: '10px',
-                        border: `1px solid ${colors.btnSecondaryBorder}`,
-                        backgroundColor: colors.btnSecondaryBg,
-                        color: colors.btnSecondaryText,
-                        fontSize: '13px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'background 0.15s',
-                      }}
-                    >
-                      Eliminar foto
-                    </button>
+                    {fotoUrl && (
+                      <button
+                        type="button"
+                        onClick={handleEliminarFoto}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: '10px',
+                          border: `1px solid ${colors.btnSecondaryBorder}`,
+                          backgroundColor: colors.btnSecondaryBg,
+                          color: colors.btnSecondaryText,
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'background 0.15s',
+                        }}
+                      >
+                        Eliminar foto
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1168,13 +1262,13 @@ export const PerfilPage: React.FC = () => {
       </div>
 
       {/* Modal / Lightbox para ver foto de perfil en pantalla completa */}
-      {modalVisualizarFoto && fotoUrl && (
+      {modalVisualizarFoto && (
         <div
           onClick={() => setModalVisualizarFoto(false)}
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.85)',
+            backgroundColor: 'rgba(9, 13, 24, 0.88)',
             backdropFilter: 'blur(10px)',
             zIndex: 9999,
             display: 'flex',
@@ -1194,40 +1288,86 @@ export const PerfilPage: React.FC = () => {
               right: '24px',
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
+              gap: '10px',
             }}
           >
-            <a
-              href={fotoUrl}
-              download="foto-perfil-cootranar.jpg"
-              title="Descargar foto original"
-              style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                color: 'white',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textDecoration: 'none',
-                transition: 'background 0.15s, transform 0.15s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.3)';
-                e.currentTarget.style.transform = 'scale(1.05)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)';
-                e.currentTarget.style.transform = 'scale(1)';
-              }}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>download</span>
-            </a>
+            {fotoUrl && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setZoomFoto((z) => !z)}
+                  title={zoomFoto ? 'Ajustar a pantalla' : 'Acercar foto (1.4x)'}
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: zoomFoto ? 'rgba(59, 130, 246, 0.75)' : 'rgba(255, 255, 255, 0.15)',
+                    color: 'white',
+                    border: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'background 0.15s, transform 0.15s',
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
+                    {zoomFoto ? 'zoom_out' : 'zoom_in'}
+                  </span>
+                </button>
+
+                <a
+                  href={fotoUrl}
+                  download="foto-perfil-cootranar.jpg"
+                  title="Descargar foto original"
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textDecoration: 'none',
+                    transition: 'background 0.15s, transform 0.15s',
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>download</span>
+                </a>
+              </>
+            )}
 
             <button
+              type="button"
+              onClick={() => {
+                setModalVisualizarFoto(false);
+                fileInputRef.current?.click();
+              }}
+              title="Cambiar foto de perfil"
+              style={{
+                height: '44px',
+                padding: '0 16px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                color: 'white',
+                border: '1px solid rgba(255,255,255,0.2)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>photo_camera</span>
+              {fotoUrl ? 'Cambiar foto' : 'Subir foto'}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setModalVisualizarFoto(false)}
-              title="Cerrar vista"
+              title="Cerrar vista (Esc)"
               style={{
                 width: '44px',
                 height: '44px',
@@ -1241,14 +1381,6 @@ export const PerfilPage: React.FC = () => {
                 cursor: 'pointer',
                 transition: 'background 0.15s, transform 0.15s',
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.85)';
-                e.currentTarget.style.transform = 'scale(1.05)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)';
-                e.currentTarget.style.transform = 'scale(1)';
-              }}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>close</span>
             </button>
@@ -1258,27 +1390,55 @@ export const PerfilPage: React.FC = () => {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              maxWidth: '90vw',
-              maxHeight: '82vh',
+              maxWidth: '92vw',
+              maxHeight: '84vh',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               position: 'relative',
-              animation: 'scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <img
-              src={fotoUrl}
-              alt="Foto de perfil ampliada"
-              style={{
-                maxWidth: '100%',
-                maxHeight: '74vh',
-                borderRadius: '24px',
-                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.8)',
-                border: '2px solid rgba(255, 255, 255, 0.12)',
-                objectFit: 'contain',
-              }}
-            />
+            {fotoUrl ? (
+              <div style={{ overflow: 'auto', maxWidth: '90vw', maxHeight: '74vh', borderRadius: '24px' }}>
+                <img
+                  src={fotoUrl}
+                  alt="Foto de perfil ampliada"
+                  onClick={() => setZoomFoto((z) => !z)}
+                  style={{
+                    maxWidth: zoomFoto ? 'none' : '100%',
+                    maxHeight: zoomFoto ? 'none' : '74vh',
+                    width: zoomFoto ? 'min(820px, 88vw)' : 'auto',
+                    borderRadius: '24px',
+                    boxShadow: '0 24px 60px rgba(0, 0, 0, 0.75)',
+                    border: '2px solid rgba(255, 255, 255, 0.14)',
+                    objectFit: 'contain',
+                    cursor: zoomFoto ? 'zoom-out' : 'zoom-in',
+                    transition: 'all 0.2s ease',
+                    display: 'block',
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                style={{
+                  width: '240px',
+                  height: '240px',
+                  borderRadius: '50%',
+                  backgroundColor: '#2563eb',
+                  color: '#ffffff',
+                  fontSize: '96px',
+                  fontWeight: 800,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6)',
+                  border: '4px solid rgba(255, 255, 255, 0.2)',
+                }}
+              >
+                {nombre.charAt(0).toUpperCase() || 'U'}
+              </div>
+            )}
+
             <div
               style={{
                 marginTop: '16px',
