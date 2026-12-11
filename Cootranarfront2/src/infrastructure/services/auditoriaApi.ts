@@ -82,7 +82,16 @@ export interface FiltrosCambios extends Params {
   usuario?: string; servicio?: string; idregistro?: string; campo?: string; solicitud?: string; ip?: string; q?: string; pagina?: number; limite?: number;
 }
 
+/** Una acción de un usuario en lenguaje natural: "Juan Pérez creó el viaje V-0012". */
+export interface Actividad {
+  idcambio: number; fecha: string; idusuario: number; usuario: string; correo: string | null; rol: string | null;
+  modulo: string; operacion: Operacion; accion: string; registro: string; detalle: string; campos: string[];
+}
+export type PeriodoActividad = 'hoy' | '7' | '30';
+
 export const auditoriaApi = {
+  actividad: (p: { q?: string; periodo: PeriodoActividad; pagina?: number }) =>
+    get<{ items: Actividad[]; pagina: number; paginas: number; total: number; desde: string; hasta: string }>('/actividad', p),
   catalogos: () => get<CatalogosAuditoria>('/catalogos'),
   resumen: (p: { desde?: string; hasta?: string }) => get<Resumen>('/resumen', p),
   cambios: (f: FiltrosCambios) => get<PaginaAuditoria<CambioFila>>('/cambios', f),
@@ -91,7 +100,7 @@ export const auditoriaApi = {
   historial: (p: { esquema: string; tabla: string; idregistro: string }) => get<Historial>('/historial', p),
   eventos: (p: Params) => get<PaginaAuditoria<EventoFila>>('/eventos', p),
   usuarios: (q: string) => get<UsuarioBusqueda[]>('/usuarios', { q }),
-  actividad: (id: number, p: { desde?: string; hasta?: string }) => get<ActividadUsuario>(`/usuarios/${id}/actividad`, p),
+  actividadUsuario: (id: number, p: { desde?: string; hasta?: string }) => get<ActividadUsuario>(`/usuarios/${id}/actividad`, p),
   misAccesos: () => get<MiAcceso[]>('/mis-accesos'),
   configuracion: () => get<ConfiguracionAuditoria>('/configuracion'),
   guardarTabla: (d: { esquema: string; tabla: string; activo: boolean; motivo?: string }) => put<unknown>('/configuracion/tablas', d),

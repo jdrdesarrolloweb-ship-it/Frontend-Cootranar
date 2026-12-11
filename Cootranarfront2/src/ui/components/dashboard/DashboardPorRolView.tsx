@@ -98,13 +98,10 @@ const CONFIG_POR_ROL: Record<string, ConfigRolDashboard> = {
   },
   AUDITOR: {
     titulo: 'Dashboard de Auditoría',
-    subtitulo: 'Trazabilidad de los cambios de datos, accesos al sistema y alertas de seguridad.',
+    subtitulo: 'Quién creó, modificó o eliminó información en el sistema.',
     badge: 'AUDITOR',
     accesos: [
-      { titulo: 'Resumen y alertas', descripcion: 'Cambios por día, tablas y usuarios más activos, accesos fallidos.', icono: 'monitoring', ruta: ROUTES.AUDITORIA, color: 'bg-blue-50 text-[#0D3B8E] dark:bg-blue-900/30 dark:text-blue-400' },
-      { titulo: 'Cambios de datos', descripcion: 'Quién creó, modificó o eliminó cada registro, con valores antes y después.', icono: 'manage_history', ruta: `${ROUTES.AUDITORIA}?tab=cambios`, color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
-      { titulo: 'Accesos', descripcion: 'Inicios de sesión, intentos fallidos y cambios de contraseña.', icono: 'login', ruta: `${ROUTES.AUDITORIA}?tab=accesos`, color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' },
-      { titulo: 'Actividad por usuario', descripcion: 'Todo lo que hizo un usuario en un período.', icono: 'person_search', ruta: `${ROUTES.AUDITORIA}?tab=actividad`, color: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
+      { titulo: 'Auditoría', descripcion: 'Lo que hace cada usuario: viajes, vehículos, documentos, contabilidad y más.', icono: 'policy', ruta: ROUTES.AUDITORIA, color: 'bg-blue-50 text-[#0D3B8E] dark:bg-blue-900/30 dark:text-blue-400' },
     ],
   },
   AUXILIAR_ADMINISTRATIVA: {
