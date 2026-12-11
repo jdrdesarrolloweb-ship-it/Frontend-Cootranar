@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
 import { MiGestionHumana } from '../gestion-humana/MiGestionHumana';
+import { MisAccesos } from './MisAccesos';
 import { useAuth } from '../../hooks/useAuth';
 import { useSidebar } from '../../context/SidebarContext';
 import { perfilApi } from '../../../infrastructure/services/perfilApi';
@@ -1149,6 +1150,7 @@ export const PerfilPage: React.FC = () => {
                     </div>
                   </form>
                 </div>
+                <MisAccesos colors={colors} />
               </div>
             )}
 

@@ -10,7 +10,8 @@ export type UserRole =
   | 'REVISOR_FISCAL'
   | 'AUXILIAR_ADMINISTRATIVA'
   | 'GESTION_HUMANA'
-  | 'OPERADOR';
+  | 'OPERADOR'
+  | 'AUDITOR';
 
 export interface User {
   idusuario: number;

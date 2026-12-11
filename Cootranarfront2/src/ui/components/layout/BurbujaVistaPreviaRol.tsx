@@ -14,6 +14,7 @@ const ETIQUETAS_ROL: Record<string, string> = {
   EMPLEADO_ENCOMIENDAS: 'Encomiendas',
   GESTION_HUMANA: 'Gestión Humana',
   REVISOR_FISCAL: 'Revisor Fiscal',
+  AUDITOR: 'Auditor',
   AUXILIAR_ADMINISTRATIVA: 'Auxiliar Administrativa',
   PROPIETARIO: 'Propietario',
   TAQUILLERO: 'Taquillero',

@@ -18,6 +18,7 @@ const ROL_CONFIG: Record<string, { bg: string; color: string; border: string; ic
   ENCOMIENDAS: { bg: '#ffedd5', color: '#c2410c', border: '#fed7aa', icon: 'inventory_2' },
   GESTION_HUMANA: { bg: '#fce7f3', color: '#be185d', border: '#fbcfe8', icon: 'diversity_3' },
   REVISOR_FISCAL: { bg: '#f1f5f9', color: '#0f172a', border: '#cbd5e1', icon: 'fact_check' },
+  AUDITOR: { bg: '#e0f2fe', color: '#075985', border: '#bae6fd', icon: 'policy' },
   AUXILIAR_ADMINISTRATIVA: { bg: '#ede9fe', color: '#6d28d9', border: '#ddd6fe', icon: 'support_agent' },
   PROPIETARIO: { bg: '#fef3c7', color: '#b45309', border: '#fde68a', icon: 'key' },
   TAQUILLERO: { bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd', icon: 'confirmation_number' },

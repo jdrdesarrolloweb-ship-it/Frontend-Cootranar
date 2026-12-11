@@ -78,6 +78,7 @@ import { ConfiguracionAlmacenPage } from '../pages/almacen/ConfiguracionAlmacenP
 import { PrivateRoute } from './PrivateRoute';
 import { BaseDatosPage } from '../pages/base-datos/BaseDatosPage';
 import { PermisosRolesPage } from '../pages/sistema/PermisosRolesPage';
+import { AuditoriaPage } from '../pages/auditoria/AuditoriaPage';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { ROUTES } from '../../shared/constants';
 
@@ -337,6 +338,11 @@ export const AppRouter = () => {
             <Route path={ROUTES.ALMACEN_CONFIGURACION} element={<ConfiguracionAlmacenPage />} />
             <Route path={ROUTES.BASE_DATOS} element={<BaseDatosPage />} />
             <Route path={ROUTES.PERMISOS_ROLES} element={<PermisosRolesPage />} />
+          </Route>
+
+          {/* Auditoría: consulta para administrador, auditor y revisor fiscal (la configuración la valida el servidor) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'AUDITOR', 'REVISOR_FISCAL']} />}>
+            <Route path={ROUTES.AUDITORIA} element={<AuditoriaPage />} />
           </Route>
 
           <Route path="/" element={<Navigate to={ROUTES.LOGIN} replace />} />

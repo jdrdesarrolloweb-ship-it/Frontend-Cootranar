@@ -233,6 +233,7 @@ const sections: NavSection[] = [
     icon: 'database',
     items: [
       { path: ROUTES.PERMISOS_ROLES, label: 'Permisos por Rol', icon: 'admin_panel_settings', descripcion: 'Configurar qué páginas y módulos puede ver cada rol del sistema.' },
+      { path: ROUTES.AUDITORIA, label: 'Auditoría', icon: 'policy', descripcion: 'Quién creó, modificó o eliminó cada dato, accesos al sistema y alertas.' },
       { path: ROUTES.BASE_DATOS, label: 'Base de datos', icon: 'database', descripcion: 'Consultar, editar y eliminar registros de las tablas (con cascada) y limpiar la base de datos.' },
     ],
   },

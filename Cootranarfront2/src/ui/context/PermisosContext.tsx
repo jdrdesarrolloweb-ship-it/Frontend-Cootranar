@@ -110,7 +110,8 @@ export const PermisosProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const tieneAccesoRuta = useCallback(
-    (ruta: string, rolOverride?: string | null): boolean => {
+    (rutaCompleta: string, rolOverride?: string | null): boolean => {
+      const ruta = rutaCompleta.split(/[?#]/)[0]; // los accesos directos pueden traer ?tab=…
       if (ruta === ROUTES.PERFIL) return true;
       const nombreRol = String(rolOverride || rolActivoVista || '').toUpperCase();
       if (!nombreRol) return false;

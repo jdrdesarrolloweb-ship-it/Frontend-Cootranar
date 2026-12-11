@@ -40,6 +40,7 @@ export const PrivateRoute = ({ allowedRoles }: PrivateRouteProps) => {
       else if (rol === 'CONTADOR' || rol === 'AUXILIAR_CONTABLE' || rol === 'REVISOR_FISCAL') defaultRoute = ROUTES.CONT;
       else if (rol === 'TESORERA' || rol === 'TESORERIA') defaultRoute = ROUTES.CONT_TESORERIA;
       else if (rol === 'GESTION_HUMANA') defaultRoute = ROUTES.GH;
+      else if (rol === 'AUDITOR') defaultRoute = ROUTES.AUDITORIA;
       else if (rol === 'AUXILIAR_ADMINISTRATIVA') defaultRoute = ROUTES.DASHBOARD;
       else if (rol === 'ADMINISTRADOR') defaultRoute = ROUTES.DASHBOARD;
     }

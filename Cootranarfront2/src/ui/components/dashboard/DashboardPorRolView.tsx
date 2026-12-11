@@ -93,6 +93,18 @@ const CONFIG_POR_ROL: Record<string, ConfigRolDashboard> = {
       { titulo: 'Facturación electrónica', descripcion: 'Verificación de CUFE, notas y envíos DIAN.', icono: 'receipt', ruta: ROUTES.CONT_FACTURAS, color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' },
       { titulo: 'Trazabilidad Pagos', descripcion: 'Auditoría de transacciones Wompi, tarifas e IVA.', icono: 'timeline', ruta: ROUTES.TRAZABILIDAD_PAGOS, color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
       { titulo: 'Ingresos por Bus', descripcion: 'Control de recaudo e ingresos operativos por vehículo.', icono: 'bar_chart', ruta: ROUTES.REPORTE_INGRESOS, color: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400' },
+      { titulo: 'Auditoría del sistema', descripcion: 'Quién creó, modificó o eliminó cada registro y los accesos.', icono: 'policy', ruta: ROUTES.AUDITORIA, color: 'bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400' },
+    ],
+  },
+  AUDITOR: {
+    titulo: 'Dashboard de Auditoría',
+    subtitulo: 'Trazabilidad de los cambios de datos, accesos al sistema y alertas de seguridad.',
+    badge: 'AUDITOR',
+    accesos: [
+      { titulo: 'Resumen y alertas', descripcion: 'Cambios por día, tablas y usuarios más activos, accesos fallidos.', icono: 'monitoring', ruta: ROUTES.AUDITORIA, color: 'bg-blue-50 text-[#0D3B8E] dark:bg-blue-900/30 dark:text-blue-400' },
+      { titulo: 'Cambios de datos', descripcion: 'Quién creó, modificó o eliminó cada registro, con valores antes y después.', icono: 'manage_history', ruta: `${ROUTES.AUDITORIA}?tab=cambios`, color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
+      { titulo: 'Accesos', descripcion: 'Inicios de sesión, intentos fallidos y cambios de contraseña.', icono: 'login', ruta: `${ROUTES.AUDITORIA}?tab=accesos`, color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' },
+      { titulo: 'Actividad por usuario', descripcion: 'Todo lo que hizo un usuario en un período.', icono: 'person_search', ruta: `${ROUTES.AUDITORIA}?tab=actividad`, color: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
     ],
   },
   AUXILIAR_ADMINISTRATIVA: {

@@ -120,6 +120,7 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   // Sistema
   { ruta: ROUTES.BASE_DATOS, label: 'Base de datos', seccion: 'Sistema', icono: 'database' },
   { ruta: ROUTES.PERMISOS_ROLES, label: 'Permisos por Rol', seccion: 'Sistema', icono: 'admin_panel_settings' },
+  { ruta: ROUTES.AUDITORIA, label: 'Auditoría', seccion: 'Sistema', icono: 'policy' },
 ];
 
 export const TODAS_LAS_RUTAS = CATALOGO_PAGINAS.map((p) => p.ruta);
@@ -215,7 +216,12 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_IMPUESTOS,
       ROUTES.CONT_CUENTAS,
       ROUTES.CONT_TERCEROS,
+      ROUTES.AUDITORIA,
     ];
+  }
+  if (r === 'AUDITOR') {
+    // Consulta de la auditoría del sistema (cambios de datos y accesos)
+    return [ROUTES.DASHBOARD, ROUTES.AUDITORIA];
   }
   if (r === 'AUXILIAR_ADMINISTRATIVA') {
     return [
