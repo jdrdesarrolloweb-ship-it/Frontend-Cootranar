@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { usePreferencias } from '../../context/PreferenciasContext';
-import logoLetras from '../../../assets/logoLetras.png';
-import condorAlaSuperior from '../../../assets/condorAlaSuperior.png';
-import condorCuerpo from '../../../assets/condorCuerpo.png';
-import condorAlaInferior from '../../../assets/condorAlaInferior.png';
+import logoLetras from '../../../assets/logoLetrasBlanco.png';
+import condorAlaSuperior from '../../../assets/condorAlaSuperiorBlanco.png';
+import condorCuerpo from '../../../assets/condorCuerpoBlanco.png';
+import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
 
 gsap.registerPlugin(MotionPathPlugin);
 

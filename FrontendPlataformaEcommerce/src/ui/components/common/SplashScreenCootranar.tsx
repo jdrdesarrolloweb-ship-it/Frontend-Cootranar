@@ -3,10 +3,10 @@ import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { usePreferencias } from '../../context/PreferenciasContext';
 import { useContenidoWeb } from '../../context/ContenidoWebContext';
-import logoLetras from '../../../assets/logoLetras.png';
-import condorAlaSuperior from '../../../assets/condorAlaSuperior.png';
-import condorCuerpo from '../../../assets/condorCuerpo.png';
-import condorAlaInferior from '../../../assets/condorAlaInferior.png';
+import logoLetras from '../../../assets/logoLetrasBlanco.png';
+import condorAlaSuperior from '../../../assets/condorAlaSuperiorBlanco.png';
+import condorCuerpo from '../../../assets/condorCuerpoBlanco.png';
+import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
 
 gsap.registerPlugin(MotionPathPlugin);
 
@@ -559,9 +559,9 @@ export function SplashScreenCootranar() {
 
           {/* Cóndor articulado en 3 piezas */}
           <div ref={condorWrapRef} className={`absolute inset-0 w-full h-full pointer-events-none opacity-0 ${condorDetras ? 'z-10' : 'z-30'}`}>
-            <img ref={alaInfRef} src={condorAlaInferior} alt="" className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(220,38,38,0.35)]" />
-            <img ref={cuerpoRef} src={condorCuerpo} alt="" className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(220,38,38,0.4)]" />
-            <img ref={alaSupRef} src={condorAlaSuperior} alt="" className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_12px_24px_rgba(220,38,38,0.45)]" />
+            <img ref={alaInfRef} src={condorAlaInferior} alt="" className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(255,255,255,0.3)]" />
+            <img ref={cuerpoRef} src={condorCuerpo} alt="" className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(255,255,255,0.35)]" />
+            <img ref={alaSupRef} src={condorAlaSuperior} alt="" className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_12px_24px_rgba(255,255,255,0.4)]" />
           </div>
         </div>
 
