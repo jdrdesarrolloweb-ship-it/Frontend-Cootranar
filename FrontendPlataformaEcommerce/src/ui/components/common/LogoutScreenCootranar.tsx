@@ -6,6 +6,14 @@ import logoLetras from '../../../assets/logoLetrasBlanco.png';
 import condorAlaSuperior from '../../../assets/condorAlaSuperiorBlanco.png';
 import condorCuerpo from '../../../assets/condorCuerpoBlanco.png';
 import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
+import {
+  desbloquearAudio,
+  despedidaCalida,
+  estaSilenciado,
+  selloProtegido,
+  setSilenciado,
+  whooshVuelo,
+} from '../../../shared/utils/sonidosAnimacion';
 
 gsap.registerPlugin(MotionPathPlugin);
 
@@ -43,6 +51,7 @@ export function LogoutScreenCootranar() {
   const [visible, setVisible] = useState(false);
   const [nombre, setNombre] = useState('');
   const [ciclo, setCiclo] = useState(0);
+  const [silenciado, setSilenciadoState] = useState(() => estaSilenciado());
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const cieloRef = useRef<HTMLDivElement>(null);
@@ -143,6 +152,9 @@ export function LogoutScreenCootranar() {
         clearTimeout(timer);
       };
     }
+
+    setSilenciadoState(estaSilenciado());
+    desbloquearAudio();
 
     const W = stage.offsetWidth || 680;
     const H = stage.offsetHeight || 280;
@@ -304,6 +316,7 @@ export function LogoutScreenCootranar() {
         { scaleX: 1, duration: 0.38, ease: 'power2.out' },
         0.24
       )
+      .call(() => { selloProtegido(); }, [], 0.46)
       .fromTo(
         sello,
         { scale: 2.3, opacity: 0, rotation: -18 },
@@ -336,6 +349,7 @@ export function LogoutScreenCootranar() {
       { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.4)' },
       1.12
     )
+      .call(() => { whooshVuelo(1.3, { pitchInicio: 220, pitchFin: 520, volumen: 0.13 }); }, [], 0.85)
       .to(wrap, { opacity: 1, duration: 0.28, ease: 'power1.out' }, 0.85)
       // Tramo 1 (0.85 → 2.25 s): Vuelo lento y majestuoso desde la izquierda hasta el centro frente al sol
       .to(
@@ -361,6 +375,7 @@ export function LogoutScreenCootranar() {
       .call(
         () => {
           flapTl?.timeScale(0.72);
+          despedidaCalida();
         },
         [],
         2.15
@@ -406,6 +421,16 @@ export function LogoutScreenCootranar() {
     window.addEventListener('keydown', alTecla);
     return () => window.removeEventListener('keydown', alTecla);
   }, [visible]);
+
+  const toggleSonido = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nuevo = !silenciado;
+    setSilenciado(nuevo);
+    setSilenciadoState(nuevo);
+    if (!nuevo) {
+      desbloquearAudio();
+    }
+  };
 
   if (!visible) return null;
 
@@ -892,6 +917,29 @@ export function LogoutScreenCootranar() {
           </p>
         </div>
       </div>
+
+      {/* Control de sonido flotante */}
+      <button
+        type="button"
+        onClick={toggleSonido}
+        aria-label={silenciado ? (es ? 'Activar sonido' : 'Enable sound') : (es ? 'Silenciar sonido' : 'Mute sound')}
+        title={silenciado ? (es ? 'Activar sonido' : 'Enable sound') : (es ? 'Silenciar sonido' : 'Mute sound')}
+        className="absolute top-6 right-6 z-[60] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white bg-black/25 hover:bg-black/40 border border-white/20 backdrop-blur-md transition-all cursor-pointer"
+      >
+        {silenciado ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        )}
+      </button>
 
       {/* Botón para saltar */}
       <button

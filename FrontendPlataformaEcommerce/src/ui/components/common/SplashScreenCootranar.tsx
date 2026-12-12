@@ -7,6 +7,14 @@ import logoLetras from '../../../assets/logoLetrasBlanco.png';
 import condorAlaSuperior from '../../../assets/condorAlaSuperiorBlanco.png';
 import condorCuerpo from '../../../assets/condorCuerpoBlanco.png';
 import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
+import {
+  aterrizajeAcorde,
+  desbloquearAudio,
+  destelloLogo,
+  estaSilenciado,
+  setSilenciado,
+  whooshVuelo,
+} from '../../../shared/utils/sonidosAnimacion';
 
 gsap.registerPlugin(MotionPathPlugin);
 
@@ -69,6 +77,8 @@ export function SplashScreenCootranar() {
   const [modo] = useState<Modo>(decidirModo);
   const [visible, setVisible] = useState(modo !== 'ninguno');
   const [condorDetras, setCondorDetras] = useState(false);
+  const [silenciado, setSilenciadoState] = useState(() => estaSilenciado());
+  const [audioBloqueado, setAudioBloqueado] = useState(false);
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const fondoRef = useRef<HTMLDivElement>(null);
@@ -89,6 +99,7 @@ export function SplashScreenCootranar() {
   const barraRef = useRef<HTMLDivElement>(null);
   const extrasRef = useRef<HTMLDivElement>(null);
   const botonRef = useRef<HTMLButtonElement>(null);
+  const botonSonidoRef = useRef<HTMLButtonElement>(null);
   const saliendoRef = useRef(false);
   const salirRef = useRef<(rapido?: boolean) => void>(() => {});
 
@@ -112,6 +123,12 @@ export function SplashScreenCootranar() {
     let cancelado = false;
     const tweens: (gsap.core.Timeline | gsap.core.Tween)[] = [];
     let flapTl: gsap.core.Timeline | null = null;
+
+    if (modo !== 'reducido') {
+      desbloquearAudio().then((ok) => {
+        if (!cancelado) setAudioBloqueado(!ok && !estaSilenciado());
+      });
+    }
 
     /* ── Salida: el logo vuela al navbar y la página se revela en círculo ── */
     const salir = (rapido = false) => {
@@ -142,7 +159,7 @@ export function SplashScreenCootranar() {
         setVisible(false);
       };
 
-      gsap.to([extrasRef.current, subtituloRef.current, particulasRef.current, botonRef.current], { opacity: 0, duration: dur * 0.5 });
+      gsap.to([extrasRef.current, subtituloRef.current, particulasRef.current, botonRef.current, botonSonidoRef.current], { opacity: 0, duration: dur * 0.5 });
 
       if (modo === 'reducido' || !visibleNav) {
         gsap.to(overlay, { opacity: 0, duration: rapido ? 0.25 : 0.4, ease: 'power2.inOut', onComplete: fin });
@@ -248,7 +265,8 @@ export function SplashScreenCootranar() {
         setCondorDetras(true);
         const t = gsap.timeline();
         t.fromTo(stage, { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(1.6)' })
-          .to(barraRef.current, { scaleX: 0.9, duration: 0.9, ease: 'power1.inOut' }, 0);
+          .to(barraRef.current, { scaleX: 0.9, duration: 0.9, ease: 'power1.inOut' }, 0)
+          .call(() => { destelloLogo(); }, [], 0.25);
         destello(t, 0.3);
         mostrarSubtitulo(t, 0.25);
         tweens.push(t);
@@ -351,6 +369,7 @@ export function SplashScreenCootranar() {
 
       // FASE 1 (0 → 1.15 s): despegue rápido y vuelo curvo de izquierda a derecha escribiendo el logo
       tl.to(wrap, { opacity: 1, duration: 0.15 }, 0)
+        .call(() => { whooshVuelo(1.05, { pitchInicio: 260, pitchFin: 680, volumen: 0.14 }); }, [], 0.02)
         .call(() => { gsap.to(flapTl, { timeScale: 0.95, duration: 0.6 }); }, [], 0.25)
         .to(wrap, {
           motionPath: {
@@ -372,7 +391,10 @@ export function SplashScreenCootranar() {
         }, [], 1.15);
 
       // FASE 2 (1.15 → 2.15 s): viraje ladeado con alas en planeo, regreso por lo alto y segundo viraje
-      tl.call(() => { planear(0.2); }, [], 1.15)
+      tl.call(() => {
+        planear(0.2);
+        whooshVuelo(0.85, { pitchInicio: 580, pitchFin: 340, volumen: 0.11 });
+      }, [], 1.15)
         .to(ladeo, { v: 12, duration: 0.25, ease: 'sine.out' }, 1.15)
         .to(wrap, { scaleX: -0.84, scaleY: 0.84, duration: 0.3, ease: 'sine.inOut' }, 1.17)
         .to(ladeo, { v: 0, duration: 0.25, ease: 'sine.in' }, 1.42)
@@ -422,7 +444,11 @@ export function SplashScreenCootranar() {
         .to(cuerpo, { rotation: 0, duration: 0.25, ease: 'sine.inOut' }, 2.76);
 
       // Onda de luz al encajar y destello metálico completo de la "C" hasta la última "r"
-      tl.fromTo(ondaRef.current, { scale: 0, opacity: 0.7 }, { scale: 3, opacity: 0, duration: 0.6, ease: 'power2.out' }, 2.48)
+      tl.call(() => {
+        aterrizajeAcorde();
+        destelloLogo();
+      }, [], 2.46)
+        .fromTo(ondaRef.current, { scale: 0, opacity: 0.7 }, { scale: 3, opacity: 0, duration: 0.6, ease: 'power2.out' }, 2.48)
         .fromTo(stage, { scale: 1 }, { scale: 1.03, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out' }, 2.48);
       destello(tl, 2.48);
 
@@ -451,6 +477,28 @@ export function SplashScreenCootranar() {
     window.addEventListener('keydown', alTecla);
     return () => window.removeEventListener('keydown', alTecla);
   }, [visible]);
+
+  const toggleSonido = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (audioBloqueado && !silenciado) {
+      desbloquearAudio().then((ok) => {
+        setAudioBloqueado(!ok);
+        if (ok) destelloLogo();
+      });
+      return;
+    }
+    const nuevo = !silenciado;
+    setSilenciado(nuevo);
+    setSilenciadoState(nuevo);
+    if (!nuevo) {
+      desbloquearAudio().then((ok) => {
+        setAudioBloqueado(!ok);
+        if (ok) destelloLogo();
+      });
+    } else {
+      setAudioBloqueado(false);
+    }
+  };
 
   if (!visible || contenido.home.splashActivo === false) return null;
 
@@ -577,6 +625,43 @@ export function SplashScreenCootranar() {
           </div>
         </div>
       </div>
+
+      {/* Control de sonido flotante */}
+      {modo !== 'reducido' && (
+        <button
+          ref={botonSonidoRef}
+          type="button"
+          onClick={toggleSonido}
+          aria-label={
+            silenciado || audioBloqueado
+              ? (es ? 'Activar sonido' : 'Enable sound')
+              : (es ? 'Silenciar sonido' : 'Mute sound')
+          }
+          title={
+            silenciado || audioBloqueado
+              ? (es ? 'Activar sonido' : 'Enable sound')
+              : (es ? 'Silenciar sonido' : 'Mute sound')
+          }
+          className="absolute top-6 right-6 z-[60] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur-md transition-all cursor-pointer"
+        >
+          {silenciado || audioBloqueado ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+          )}
+          {audioBloqueado && !silenciado && (
+            <span>{es ? 'Activar sonido' : 'Enable sound'}</span>
+          )}
+        </button>
+      )}
 
       {/* Saltar: botón, clic en cualquier parte o Escape */}
       <button
