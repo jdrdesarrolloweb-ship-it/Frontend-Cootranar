@@ -11,10 +11,10 @@ const STORAGE_KEY = 'cootranar_sonido_animacion';
 
 let ctx: AudioContext | null = null;
 let noiseBuffer: AudioBuffer | null = null;
+let listenersRegistrados = false;
 
-function getAudioContext(): AudioContext | null {
+function crearContexto(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  if (estaSilenciado()) return null;
   if (!ctx) {
     const AudioCtx =
       window.AudioContext ||
@@ -26,19 +26,51 @@ function getAudioContext(): AudioContext | null {
       return null;
     }
   }
-  if (ctx.state === 'suspended') {
-    ctx.resume().catch(() => {});
-  }
   return ctx;
 }
 
+function getAudioContext(): AudioContext | null {
+  if (estaSilenciado()) return null;
+  const c = crearContexto();
+  if (!c) return null;
+  if (c.state === 'suspended') {
+    c.resume().catch(() => {});
+  }
+  return c;
+}
+
+/** Registra listeners pasivos para desbloquear el AudioContext al primer gesto del usuario. */
+export function registrarDesbloqueoGlobal(): void {
+  if (typeof window === 'undefined' || listenersRegistrados) return;
+  listenersRegistrados = true;
+
+  const intentar = () => {
+    if (estaSilenciado()) return;
+    const c = crearContexto();
+    if (c && c.state === 'suspended') {
+      c.resume().catch(() => {});
+    }
+    if (c && c.state === 'running') {
+      window.removeEventListener('pointerdown', intentar, true);
+      window.removeEventListener('keydown', intentar, true);
+      window.removeEventListener('touchstart', intentar, true);
+    }
+  };
+
+  window.addEventListener('pointerdown', intentar, true);
+  window.addEventListener('keydown', intentar, true);
+  window.addEventListener('touchstart', intentar, true);
+}
+
+/** Buffer de ruido rosa normalizado (pico ~0.85) para viento y aleteo naturales y audibles. */
 function getNoiseBuffer(c: AudioContext): AudioBuffer {
   if (noiseBuffer && noiseBuffer.sampleRate === c.sampleRate) return noiseBuffer;
-  const length = c.sampleRate * 2;
+  const length = c.sampleRate * 3;
   const buffer = c.createBuffer(1, length, c.sampleRate);
   const data = buffer.getChannelData(0);
-  // Ruido rosa aproximado (más cálido y natural que el ruido blanco para viento/alas)
+
   let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  let maxAbs = 0.001;
   for (let i = 0; i < length; i++) {
     const white = Math.random() * 2 - 1;
     b0 = 0.99886 * b0 + white * 0.0555179;
@@ -47,9 +79,19 @@ function getNoiseBuffer(c: AudioContext): AudioBuffer {
     b3 = 0.86650 * b3 + white * 0.3104856;
     b4 = 0.55000 * b4 + white * 0.5329522;
     b5 = -0.7616 * b5 - white * 0.0168980;
-    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+    const sample = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
     b6 = white * 0.115926;
+    data[i] = sample;
+    const abs = Math.abs(sample);
+    if (abs > maxAbs) maxAbs = abs;
   }
+
+  // Normalizar a 0.85 para que los filtros bandpass no dejen el sonido inaudible
+  const scale = 0.85 / maxAbs;
+  for (let i = 0; i < length; i++) {
+    data[i] *= scale;
+  }
+
   noiseBuffer = buffer;
   return buffer;
 }
@@ -76,7 +118,8 @@ export function setSilenciado(silenciar: boolean): void {
 /** Intenta despertar el AudioContext (devuelve true si quedó activo). */
 export async function desbloquearAudio(): Promise<boolean> {
   if (estaSilenciado()) return false;
-  const c = getAudioContext();
+  registrarDesbloqueoGlobal();
+  const c = crearContexto();
   if (!c) return false;
   if (c.state === 'suspended') {
     try {
@@ -92,37 +135,106 @@ export function audioEstaActivo(): boolean {
   return !estaSilenciado() && !!ctx && ctx.state === 'running';
 }
 
-/** Whoosh suave de viento / aleteo del cóndor. */
+/**
+ * Sonido de viento / planeo continuo mientras el cóndor vuela.
+ * Combina ruido rosa normalizado con barrido bandpass + un suave silbido aéreo armónico.
+ */
 export function whooshVuelo(
-  duracion = 1.0,
-  { pitchInicio = 240, pitchFin = 640, volumen = 0.14 } = {}
+  duracion = 1.1,
+  { pitchInicio = 280, pitchFin = 780, volumen = 0.28 } = {}
 ): void {
   const c = getAudioContext();
   if (!c || c.state !== 'running') return;
   const now = c.currentTime;
 
+  // Capa 1: viento pasando por las alas (ruido rosa filtrado)
   const src = c.createBufferSource();
   src.buffer = getNoiseBuffer(c);
   src.loop = true;
 
   const filter = c.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.Q.setValueAtTime(1.8, now);
+  filter.Q.setValueAtTime(1.15, now);
   filter.frequency.setValueAtTime(pitchInicio, now);
-  filter.frequency.exponentialRampToValueAtTime(pitchFin, now + duracion * 0.55);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(120, pitchInicio * 0.8), now + duracion);
+  filter.frequency.exponentialRampToValueAtTime(pitchFin, now + duracion * 0.5);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(160, pitchInicio * 0.75), now + duracion);
 
   const gain = c.createGain();
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(volumen, now + duracion * 0.35);
+  gain.gain.linearRampToValueAtTime(volumen, now + Math.min(0.18, duracion * 0.28));
+  gain.gain.setValueAtTime(volumen * 0.88, now + duracion * 0.65);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duracion);
 
   src.connect(filter);
   filter.connect(gain);
   gain.connect(c.destination);
-
   src.start(now);
-  src.stop(now + duracion + 0.05);
+  src.stop(now + duracion + 0.06);
+
+  // Capa 2: brisa tonal muy sutil que acompaña la altura del vuelo
+  const air = c.createOscillator();
+  air.type = 'sine';
+  air.frequency.setValueAtTime(Math.max(180, pitchInicio * 0.65), now);
+  air.frequency.exponentialRampToValueAtTime(Math.max(220, pitchFin * 0.55), now + duracion * 0.55);
+  air.frequency.exponentialRampToValueAtTime(Math.max(150, pitchInicio * 0.55), now + duracion);
+
+  const airGain = c.createGain();
+  airGain.gain.setValueAtTime(0.0001, now);
+  airGain.gain.linearRampToValueAtTime(volumen * 0.09, now + duracion * 0.3);
+  airGain.gain.exponentialRampToValueAtTime(0.0001, now + duracion);
+
+  air.connect(airGain);
+  airGain.connect(c.destination);
+  air.start(now);
+  air.stop(now + duracion + 0.06);
+}
+
+/**
+ * Aleteo individual del cóndor: golpe suave de desplazamiento de aire + ráfaga de plumas.
+ */
+export function aleteoCondor({ volumen = 0.26, pitch = 1 } = {}): void {
+  const c = getAudioContext();
+  if (!c || c.state !== 'running') return;
+  const now = c.currentTime;
+
+  // Empuje grave del ala contra el aire
+  const thump = c.createOscillator();
+  thump.type = 'sine';
+  thump.frequency.setValueAtTime(105 * pitch, now);
+  thump.frequency.exponentialRampToValueAtTime(42 * pitch, now + 0.16);
+
+  const thumpGain = c.createGain();
+  thumpGain.gain.setValueAtTime(0.0001, now);
+  thumpGain.gain.linearRampToValueAtTime(volumen * 0.48, now + 0.025);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+
+  thump.connect(thumpGain);
+  thumpGain.connect(c.destination);
+  thump.start(now);
+  thump.stop(now + 0.22);
+
+  // Ráfaga de aire en las plumas
+  const src = c.createBufferSource();
+  src.buffer = getNoiseBuffer(c);
+  src.loop = true;
+
+  const filter = c.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.setValueAtTime(1.1, now);
+  filter.frequency.setValueAtTime(260 * pitch, now);
+  filter.frequency.exponentialRampToValueAtTime(620 * pitch, now + 0.09);
+  filter.frequency.exponentialRampToValueAtTime(190 * pitch, now + 0.24);
+
+  const nGain = c.createGain();
+  nGain.gain.setValueAtTime(0.0001, now);
+  nGain.gain.linearRampToValueAtTime(volumen, now + 0.04);
+  nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+
+  src.connect(filter);
+  filter.connect(nGain);
+  nGain.connect(c.destination);
+  src.start(now, Math.random() * 1.5);
+  src.stop(now + 0.28);
 }
 
 /** Destello cristalino (arpegio suave) al revelar y brillar las letras "Cootranar". */
@@ -140,7 +252,7 @@ export function destelloLogo(): void {
 
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(0.045 - i * 0.005, t0 + 0.025);
+    gain.gain.linearRampToValueAtTime(0.055 - i * 0.006, t0 + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.65);
 
     osc.connect(gain);
@@ -156,14 +268,13 @@ export function aterrizajeAcorde(): void {
   if (!c || c.state !== 'running') return;
   const now = c.currentTime;
 
-  // Sub-impulso suave del aterrizaje
   const sub = c.createOscillator();
   sub.type = 'sine';
   sub.frequency.setValueAtTime(110, now);
   sub.frequency.exponentialRampToValueAtTime(55, now + 0.28);
   const subGain = c.createGain();
   subGain.gain.setValueAtTime(0.0001, now);
-  subGain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+  subGain.gain.linearRampToValueAtTime(0.13, now + 0.02);
   subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
   sub.connect(subGain);
   subGain.connect(c.destination);
@@ -179,7 +290,7 @@ export function aterrizajeAcorde(): void {
 
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.035, now + 0.06);
+    gain.gain.linearRampToValueAtTime(0.04, now + 0.06);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
 
     osc.connect(gain);
@@ -195,21 +306,19 @@ export function selloProtegido(): void {
   if (!c || c.state !== 'running') return;
   const now = c.currentTime;
 
-  // Golpe suave del sello
   const thud = c.createOscillator();
   thud.type = 'sine';
   thud.frequency.setValueAtTime(150, now);
   thud.frequency.exponentialRampToValueAtTime(48, now + 0.14);
   const thudGain = c.createGain();
   thudGain.gain.setValueAtTime(0.0001, now);
-  thudGain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+  thudGain.gain.linearRampToValueAtTime(0.16, now + 0.01);
   thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
   thud.connect(thudGain);
   thudGain.connect(c.destination);
   thud.start(now);
   thud.stop(now + 0.2);
 
-  // Dos notas cristalinas de confirmación
   [523.25, 783.99].forEach((freq, i) => {
     const t0 = now + 0.04 + i * 0.07;
     const osc = c.createOscillator();
@@ -217,7 +326,7 @@ export function selloProtegido(): void {
     osc.frequency.setValueAtTime(freq, t0);
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(0.045, t0 + 0.02);
+    gain.gain.linearRampToValueAtTime(0.055, t0 + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
     osc.connect(gain);
     gain.connect(c.destination);
@@ -241,7 +350,7 @@ export function despedidaCalida(): void {
 
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(0.04, t0 + 0.04);
+    gain.gain.linearRampToValueAtTime(0.048, t0 + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
 
     osc.connect(gain);
@@ -249,4 +358,8 @@ export function despedidaCalida(): void {
     osc.start(t0);
     osc.stop(t0 + 0.95);
   });
+}
+
+if (typeof window !== 'undefined') {
+  registrarDesbloqueoGlobal();
 }

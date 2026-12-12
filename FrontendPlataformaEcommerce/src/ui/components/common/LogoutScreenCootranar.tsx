@@ -7,6 +7,7 @@ import condorAlaSuperior from '../../../assets/condorAlaSuperiorBlanco.png';
 import condorCuerpo from '../../../assets/condorCuerpoBlanco.png';
 import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
 import {
+  aleteoCondor,
   desbloquearAudio,
   despedidaCalida,
   estaSilenciado,
@@ -82,6 +83,8 @@ export function LogoutScreenCootranar() {
   useEffect(() => {
     const alCerrarSesion = (e: Event) => {
       const detalle = (e as CustomEvent<{ nombre?: string }>).detail;
+      // Desbloquear audio inmediatamente dentro del evento del clic de cerrar sesión
+      desbloquearAudio();
       saliendoRef.current = false;
       setNombre(detalle?.nombre || '');
       setCiclo((c) => c + 1);
@@ -349,7 +352,10 @@ export function LogoutScreenCootranar() {
       { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.4)' },
       1.12
     )
-      .call(() => { whooshVuelo(1.3, { pitchInicio: 220, pitchFin: 520, volumen: 0.13 }); }, [], 0.85)
+      .call(() => { whooshVuelo(1.45, { pitchInicio: 250, pitchFin: 620, volumen: 0.28 }); }, [], 0.85)
+      .call(() => { aleteoCondor({ volumen: 0.26, pitch: 0.94 }); }, [], 0.92)
+      .call(() => { aleteoCondor({ volumen: 0.24, pitch: 0.9 }); }, [], 1.42)
+      .call(() => { aleteoCondor({ volumen: 0.22, pitch: 0.88 }); }, [], 1.92)
       .to(wrap, { opacity: 1, duration: 0.28, ease: 'power1.out' }, 0.85)
       // Tramo 1 (0.85 → 2.25 s): Vuelo lento y majestuoso desde la izquierda hasta el centro frente al sol
       .to(
@@ -375,11 +381,13 @@ export function LogoutScreenCootranar() {
       .call(
         () => {
           flapTl?.timeScale(0.72);
+          whooshVuelo(1.05, { pitchInicio: 540, pitchFin: 280, volumen: 0.24 });
           despedidaCalida();
         },
         [],
         2.15
       )
+      .call(() => { aleteoCondor({ volumen: 0.2, pitch: 0.84 }); }, [], 2.48)
       .to(
         wrap,
         {

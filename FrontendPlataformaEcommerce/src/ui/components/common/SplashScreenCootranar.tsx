@@ -8,6 +8,7 @@ import condorAlaSuperior from '../../../assets/condorAlaSuperiorBlanco.png';
 import condorCuerpo from '../../../assets/condorCuerpoBlanco.png';
 import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
 import {
+  aleteoCondor,
   aterrizajeAcorde,
   desbloquearAudio,
   destelloLogo,
@@ -369,7 +370,11 @@ export function SplashScreenCootranar() {
 
       // FASE 1 (0 → 1.15 s): despegue rápido y vuelo curvo de izquierda a derecha escribiendo el logo
       tl.to(wrap, { opacity: 1, duration: 0.15 }, 0)
-        .call(() => { whooshVuelo(1.05, { pitchInicio: 260, pitchFin: 680, volumen: 0.14 }); }, [], 0.02)
+        .call(() => { whooshVuelo(1.15, { pitchInicio: 280, pitchFin: 780, volumen: 0.3 }); }, [], 0.02)
+        .call(() => { aleteoCondor({ volumen: 0.28, pitch: 1.08 }); }, [], 0.08)
+        .call(() => { aleteoCondor({ volumen: 0.26, pitch: 1.0 }); }, [], 0.36)
+        .call(() => { aleteoCondor({ volumen: 0.24, pitch: 0.96 }); }, [], 0.68)
+        .call(() => { aleteoCondor({ volumen: 0.22, pitch: 1.02 }); }, [], 0.98)
         .call(() => { gsap.to(flapTl, { timeScale: 0.95, duration: 0.6 }); }, [], 0.25)
         .to(wrap, {
           motionPath: {
@@ -393,8 +398,10 @@ export function SplashScreenCootranar() {
       // FASE 2 (1.15 → 2.15 s): viraje ladeado con alas en planeo, regreso por lo alto y segundo viraje
       tl.call(() => {
         planear(0.2);
-        whooshVuelo(0.85, { pitchInicio: 580, pitchFin: 340, volumen: 0.11 });
+        whooshVuelo(1.0, { pitchInicio: 680, pitchFin: 340, volumen: 0.26 });
       }, [], 1.15)
+        .call(() => { aleteoCondor({ volumen: 0.24, pitch: 0.92 }); }, [], 1.48)
+        .call(() => { aleteoCondor({ volumen: 0.22, pitch: 0.96 }); }, [], 1.8)
         .to(ladeo, { v: 12, duration: 0.25, ease: 'sine.out' }, 1.15)
         .to(wrap, { scaleX: -0.84, scaleY: 0.84, duration: 0.3, ease: 'sine.inOut' }, 1.17)
         .to(ladeo, { v: 0, duration: 0.25, ease: 'sine.in' }, 1.42)
@@ -421,7 +428,9 @@ export function SplashScreenCootranar() {
         .call(() => setCondorDetras(true), [], 2.1);
 
       // FASE 3 (2.15 → 2.6 s): planeo final, aterrizaje con inercia y último aleteo para frenar
-      tl.to(wrap, {
+      tl.call(() => { whooshVuelo(0.42, { pitchInicio: 420, pitchFin: 240, volumen: 0.22 }); }, [], 2.15)
+        .call(() => { aleteoCondor({ volumen: 0.26, pitch: 0.85 }); }, [], 2.42)
+        .to(wrap, {
         motionPath: { path: [{ x: -0.16 * W, y: -0.12 * H }, { x: -0.05 * W, y: -0.035 * H }, { x: 0, y: 0.018 * H }], curviness: 1 },
         scaleX: 1,
         scaleY: 1,
@@ -483,7 +492,10 @@ export function SplashScreenCootranar() {
     if (audioBloqueado && !silenciado) {
       desbloquearAudio().then((ok) => {
         setAudioBloqueado(!ok);
-        if (ok) destelloLogo();
+        if (ok) {
+          aleteoCondor({ volumen: 0.26 });
+          whooshVuelo(0.8, { pitchInicio: 340, pitchFin: 620, volumen: 0.24 });
+        }
       });
       return;
     }
@@ -493,7 +505,10 @@ export function SplashScreenCootranar() {
     if (!nuevo) {
       desbloquearAudio().then((ok) => {
         setAudioBloqueado(!ok);
-        if (ok) destelloLogo();
+        if (ok) {
+          aleteoCondor({ volumen: 0.26 });
+          whooshVuelo(0.8, { pitchInicio: 340, pitchFin: 620, volumen: 0.24 });
+        }
       });
     } else {
       setAudioBloqueado(false);
@@ -642,7 +657,11 @@ export function SplashScreenCootranar() {
               ? (es ? 'Activar sonido' : 'Enable sound')
               : (es ? 'Silenciar sonido' : 'Mute sound')
           }
-          className="absolute top-6 right-6 z-[60] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur-md transition-all cursor-pointer"
+          className={`absolute top-6 right-6 z-[60] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md transition-all cursor-pointer ${
+            audioBloqueado && !silenciado
+              ? 'text-amber-100 bg-amber-500/25 hover:bg-amber-500/35 border border-amber-300/50 animate-pulse'
+              : 'text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15'
+          }`}
         >
           {silenciado || audioBloqueado ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
