@@ -38,10 +38,10 @@ const KEYFRAMES = `
 }
 
 @keyframes cootranarWheelSpin {
-  0%   { transform: translate(-50%, -50%) rotate(0deg); }
-  82%  { transform: translate(-50%, -50%) rotate(-1088deg); }
-  92%  { transform: translate(-50%, -50%) rotate(-1077deg); }
-  100% { transform: translate(-50%, -50%) rotate(-1080deg); }
+  0%   { transform: rotate(0deg); }
+  82%  { transform: rotate(-1088deg); }
+  92%  { transform: rotate(-1077deg); }
+  100% { transform: rotate(-1080deg); }
 }
 
 @keyframes cootranarBrakeLight {
@@ -153,12 +153,13 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
               animation: 'cootranarBusIdle 3.2s ease-in-out 2.2s infinite',
             }}
           >
-            {/* Capa 3: Suspensión neumática + cabeceo de frenado (nose-dive + rebote) */}
+            {/* Capa 3: Suspensión neumática + cabeceo de frenado (aspect-ratio exacto 1272/460 para iOS/Safari) */}
             <div
               className="cootranar-bus-susp"
               style={{
                 position: 'relative',
                 width: '100%',
+                aspectRatio: '1272 / 460',
                 transformOrigin: '48% 82%',
                 willChange: 'transform',
                 animation: 'cootranarBusSuspension 2.15s ease-out forwards',
@@ -189,15 +190,16 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 alt="Bus Cootranar Aerocondor 5775"
                 style={{
                   width: '100%',
-                  height: 'auto',
+                  height: '100%',
                   display: 'block',
+                  objectFit: 'contain',
                   filter: isDark
                     ? 'drop-shadow(0 18px 28px rgba(0,0,0,0.65))'
                     : 'drop-shadow(0 14px 20px rgba(15,23,42,0.12))',
                 }}
               />
 
-              {/* Rin delantero girando en sincronía exacta (centrado en el cubo azul, sin tocar la carrocería) */}
+              {/* Rin delantero girando (coordenadas top-left exactas sin translate, 100% compatible con iOS Safari) */}
               <img
                 src={wheelFront}
                 alt=""
@@ -205,17 +207,19 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 className="cootranar-wheel-spin"
                 style={{
                   position: 'absolute',
-                  left: '24.211%',
-                  top: '83.804%',
+                  left: '21.539%',
+                  top: '76.413%',
                   width: '5.346%',
                   height: '14.783%',
+                  display: 'block',
+                  transformOrigin: '50% 50%',
                   pointerEvents: 'none',
                   willChange: 'transform',
                   animation: 'cootranarWheelSpin 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
                 }}
               />
 
-              {/* Rin trasero girando en sincronía exacta (centrado en el cubo azul, sin tocar la carrocería) */}
+              {/* Rin trasero girando (coordenadas top-left exactas sin translate, 100% compatible con iOS Safari) */}
               <img
                 src={wheelRear}
                 alt=""
@@ -223,10 +227,12 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 className="cootranar-wheel-spin"
                 style={{
                   position: 'absolute',
-                  left: '74.765%',
-                  top: '82.923%',
+                  left: '72.171%',
+                  top: '75.748%',
                   width: '5.189%',
                   height: '14.348%',
+                  display: 'block',
+                  transformOrigin: '50% 50%',
                   pointerEvents: 'none',
                   willChange: 'transform',
                   animation: 'cootranarWheelSpin 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
