@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../layout/Layout';
-import { GaleriaCootranarBanner } from './GaleriaCootranarBanner';
+import { BusCootranarAnimado } from './BusCootranarAnimado';
 import { ROUTES } from '../../../shared/constants';
 import { CATALOGO_PAGINAS } from '../../../shared/constants/paginasPermisos';
 import { usePermisos } from '../../context/PermisosContext';
+import { useSidebar } from '../../context/SidebarContext';
 import { trazabilidadPagosApi } from '../../../infrastructure/services/trazabilidadPagosApi';
 import type { KpisTrazabilidadDTO } from '../../../application/dto/TrazabilidadPagosDTO';
+import busCootranarSide from '../../../assets/bus-cootranar-side.png';
+
+const BLUE = '#0D3B8E';
+const VIOLET = '#6d28d9';
 
 interface AccesoRapido {
   titulo: string;
@@ -197,7 +202,13 @@ interface Props {
 export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => {
   const navigate = useNavigate();
   const { tieneAccesoRuta, obtenerRutasEfectivas } = usePermisos();
+  const { theme, isMobile } = useSidebar();
+  const isDark = theme === 'dark';
+
   const [kpisWompi, setKpisWompi] = useState<KpisTrazabilidadDTO | null>(null);
+  const [zoomBus, setZoomBus] = useState<number>(1);
+  const [replayBus, setReplayBus] = useState<number>(0);
+  const [moduloDestacadoIdx, setModuloDestacadoIdx] = useState<number>(0);
 
   const rolKey = rol === 'EMPLEADO_ENCOMIENDAS' ? 'ENCOMIENDAS' : rol;
   const config = CONFIG_POR_ROL[rolKey];
@@ -224,94 +235,747 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
           };
         });
 
+  const moduloPrincipal = accesosVisibles[moduloDestacadoIdx] || accesosVisibles[0] || null;
+
+  // Misma paleta studio del Dashboard Administrativo (claro y oscuro)
+  const ui = isDark
+    ? {
+        surface: '#111115',
+        stageBg: 'radial-gradient(circle at 42% 45%, #1d2030 0%, #121218 60%, #0d0d11 100%)',
+        border: 'rgba(255, 255, 255, 0.08)',
+        borderSoft: 'rgba(255, 255, 255, 0.05)',
+        text: '#f8fafc',
+        textMuted: '#94a3b8',
+        pillBg: '#1b1b22',
+        pillActiveBg: '#f8fafc',
+        pillActiveText: '#09090b',
+        glass: 'rgba(18, 18, 24, 0.86)',
+        slotBg: 'rgba(255, 255, 255, 0.05)',
+        slotActiveBg: 'rgba(124, 58, 237, 0.22)',
+        shadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+      }
+    : {
+        surface: '#ffffff',
+        stageBg: 'radial-gradient(circle at 42% 38%, #ffffff 0%, #f5f7fb 58%, #eef2f7 100%)',
+        border: 'rgba(15, 23, 42, 0.07)',
+        borderSoft: 'rgba(15, 23, 42, 0.05)',
+        text: '#0f172a',
+        textMuted: '#64748b',
+        pillBg: '#f1f5f9',
+        pillActiveBg: '#0f172a',
+        pillActiveText: '#ffffff',
+        glass: 'rgba(255, 255, 255, 0.92)',
+        slotBg: 'rgba(241, 245, 249, 0.85)',
+        slotActiveBg: '#f5f3ff',
+        shadow: '0 10px 30px -6px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.03)',
+      };
+
   return (
     <Layout>
-      <div className="space-y-6">
-        <GaleriaCootranarBanner />
-
-        {/* Saludo personalizado por rol */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        {/* ── 1. Cabecera moderna estilo pill navigation ── */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '14px',
+          }}
+        >
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <h2
+                style={{
+                  fontSize: isMobile ? '21px' : '25px',
+                  fontWeight: 800,
+                  color: ui.text,
+                  margin: 0,
+                  letterSpacing: '-0.025em',
+                }}
+              >
                 {config?.titulo || `Panel de ${rol}`}
               </h2>
-              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-[#0D3B8E] dark:bg-blue-900/40 dark:text-blue-300">
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 800,
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  background: isDark ? 'rgba(132, 204, 22, 0.16)' : '#ecfccb',
+                  color: isDark ? '#bef264' : '#3f6212',
+                  letterSpacing: '0.05em',
+                }}
+              >
                 {config?.badge || rol}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p style={{ fontSize: '12.5px', color: ui.textMuted, margin: '4px 0 0' }}>
               {nombreUsuario ? `Hola, ${nombreUsuario}. ` : ''}
               {config?.subtitulo || 'Accesos directos a los módulos habilitados para tu rol.'}
             </p>
           </div>
+
+          {/* CTA principal derecha */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {!isMobile && nombreUsuario && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '6px 12px 6px 8px',
+                  borderRadius: '999px',
+                  background: ui.surface,
+                  border: `1px solid ${ui.border}`,
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: ui.text,
+                }}
+              >
+                <span
+                  style={{
+                    width: '24px',
+                    height: '24px',
+                    borderRadius: '50%',
+                    background: BLUE,
+                    color: 'white',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                  }}
+                >
+                  {nombreUsuario.charAt(0).toUpperCase()}
+                </span>
+                <span>{nombreUsuario}</span>
+              </div>
+            )}
+
+            {moduloPrincipal && (
+              <button
+                type="button"
+                onClick={() => navigate(moduloPrincipal.ruta)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  background: ui.pillActiveBg,
+                  color: ui.pillActiveText,
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '9px 18px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: ui.shadow,
+                  fontFamily: 'inherit',
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                  {moduloPrincipal.icono}
+                </span>
+                Ir a {moduloPrincipal.titulo}
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* KPIs en vivo de Wompi para Tesorería / Contabilidad */}
-        {config?.cargarKpisWompi && kpisWompi && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Recaudo Wompi</span>
-              <p className="text-lg font-extrabold text-[#0D3B8E] dark:text-blue-400 mt-1">
-                {formatearCOP(kpisWompi.totalRecaudado)}
-              </p>
-              <p className="text-[11px] text-slate-400">{kpisWompi.aprobados} pagos aprobados</p>
+        {/* ── 2. Escenario Hero del Bus Cootranar 5775 + KPIs Inline + Panel Flotante Derecho ── */}
+        <div
+          style={{
+            position: 'relative',
+            borderRadius: '26px',
+            background: ui.stageBg,
+            border: `1px solid ${ui.border}`,
+            boxShadow: ui.shadow,
+            padding: isMobile ? '18px' : '24px 26px',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Fila superior de KPIs inline */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '16px',
+              marginBottom: '18px',
+            }}
+          >
+            {config?.cargarKpisWompi && kpisWompi ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '18px' : '32px', flexWrap: 'wrap' }}>
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Recaudo Wompi
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '19px' : '23px', fontWeight: 800, color: ui.text }}>
+                      {formatearCOP(kpisWompi.totalRecaudado)}
+                    </span>
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#a3e635', color: '#1a2e05' }}>
+                      {kpisWompi.aprobados} aprob.
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Neto Cootranar
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '19px' : '23px', fontWeight: 800, color: ui.text }}>
+                      {formatearCOP(kpisWompi.totalNetoRecaudado ?? 0)}
+                    </span>
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#a3e635', color: '#1a2e05' }}>
+                      {kpisWompi.tasaAprobacion}%
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Tarifa / Imp. Wompi
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '19px' : '23px', fontWeight: 800, color: ui.text }}>
+                      -{formatearCOP(kpisWompi.totalTarifasWompi ?? 0)}
+                    </span>
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#7c3aed', color: '#ffffff' }}>
+                      IVA 19%
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Pagos Pendientes
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '19px' : '23px', fontWeight: 800, color: ui.text }}>
+                      {kpisWompi.pendientes}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '10.5px',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        background: isDark ? 'rgba(59, 130, 246, 0.2)' : '#e0e7ff',
+                        color: isDark ? '#93c5fd' : BLUE,
+                      }}
+                    >
+                      Sync 3 min
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '18px' : '34px', flexWrap: 'wrap' }}>
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Módulos Habilitados
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '20px' : '24px', fontWeight: 800, color: ui.text }}>
+                      {accesosVisibles.length}
+                    </span>
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#a3e635', color: '#1a2e05' }}>
+                      Activos
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Área Operativa
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '18px' : '21px', fontWeight: 800, color: ui.text }}>
+                      {config?.badge || rol}
+                    </span>
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#7c3aed', color: '#ffffff' }}>
+                      Cootranar
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <span style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: ui.textMuted, marginBottom: '3px' }}>
+                    Estado del Sistema
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: isMobile ? '18px' : '21px', fontWeight: 800, color: ui.text }}>
+                      En línea
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '10.5px',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        background: isDark ? 'rgba(34, 197, 94, 0.2)' : '#dcfce7',
+                        color: isDark ? '#86efac' : '#166534',
+                      }}
+                    >
+                      Operativo
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Cuerpo del escenario: Bus animado + Panel flotante de accesos rápidos */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1.55fr) minmax(290px, 0.85fr)',
+              gap: '20px',
+              alignItems: 'center',
+            }}
+          >
+            {/* Zona izquierda: Bus Cootranar 5775 animado + grilla de accesos rápidos */}
+            <div style={{ position: 'relative', padding: isMobile ? '4px 0' : '8px 8px 6px 38px' }}>
+              {!isMobile && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    bottom: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    zIndex: 5,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setReplayBus((n) => n + 1)}
+                    title="Repetir llegada del bus"
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '50%',
+                      border: `1px solid ${ui.border}`,
+                      background: ui.surface,
+                      color: ui.text,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: ui.shadow,
+                    }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>replay</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoomBus((z) => Math.min(1.12, +(z + 0.06).toFixed(2)))}
+                    title="Acercar bus"
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '50%',
+                      border: `1px solid ${ui.border}`,
+                      background: ui.surface,
+                      color: ui.text,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: ui.shadow,
+                    }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>add</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoomBus((z) => Math.max(0.88, +(z - 0.06).toFixed(2)))}
+                    title="Alejar bus"
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '50%',
+                      border: `1px solid ${ui.border}`,
+                      background: ui.surface,
+                      color: ui.text,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: ui.shadow,
+                    }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>remove</span>
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                <span
+                  style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    background: '#22c55e',
+                    boxShadow: '0 0 8px rgba(34,197,94,0.6)',
+                  }}
+                />
+                <span style={{ fontSize: '12px', fontWeight: 700, color: ui.text }}>
+                  {moduloPrincipal
+                    ? `Acceso destacado: ${moduloPrincipal.titulo}`
+                    : 'Flota Cootranar Aerocondor 5775'}
+                </span>
+              </div>
+
+              <BusCootranarAnimado
+                triggerKey={`${rol}-${moduloDestacadoIdx}-${replayBus}`}
+                zoom={zoomBus}
+                isDark={isDark}
+              />
+
+              {/* Grilla de módulos clave debajo del bus (clic directo para abrir) */}
+              {accesosVisibles.length > 0 && (
+                <div
+                  style={{
+                    marginTop: '14px',
+                    display: 'grid',
+                    gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',
+                    gap: '8px',
+                    padding: '10px',
+                    borderRadius: '18px',
+                    background: ui.glass,
+                    backdropFilter: 'blur(10px)',
+                    border: `1px solid ${ui.border}`,
+                  }}
+                >
+                  {accesosVisibles.slice(0, 6).map((mod, idx) => {
+                    const destacado = idx === moduloDestacadoIdx;
+                    return (
+                      <button
+                        key={mod.ruta}
+                        type="button"
+                        onClick={() => navigate(mod.ruta)}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          background: destacado ? ui.slotActiveBg : ui.slotBg,
+                          border: destacado
+                            ? `1.5px solid ${isDark ? 'rgba(167, 139, 250, 0.55)' : '#8b5cf6'}`
+                            : `1px solid ${ui.borderSoft}`,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          fontFamily: 'inherit',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
+                          <span
+                            className="material-symbols-outlined"
+                            style={{ fontSize: '17px', color: destacado ? (isDark ? '#c4b5fd' : VIOLET) : BLUE }}
+                          >
+                            {mod.icono}
+                          </span>
+                          <span className="material-symbols-outlined" style={{ fontSize: '14px', color: ui.textMuted }}>
+                            north_east
+                          </span>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '12.5px',
+                            fontWeight: 800,
+                            color: destacado ? (isDark ? '#ddd6fe' : '#5b21b6') : ui.text,
+                            marginTop: '5px',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {mod.titulo}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '10.5px',
+                            color: ui.textMuted,
+                            marginTop: '2px',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {mod.descripcion}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Tarifa / Imp. Wompi</span>
-              <p className="text-lg font-extrabold text-rose-600 dark:text-rose-400 mt-1">
-                -{formatearCOP(kpisWompi.totalTarifasWompi ?? 0)}
-              </p>
-              <p className="text-[11px] text-slate-400">Comisión + IVA 19%</p>
+
+            {/* Panel flotante derecho: Accesos Directos del rol */}
+            <div
+              style={{
+                background: ui.glass,
+                backdropFilter: 'blur(14px)',
+                borderRadius: '22px',
+                border: `1px solid ${ui.border}`,
+                boxShadow: ui.shadow,
+                padding: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                height: '100%',
+              }}
+            >
+              <div>
+                <span style={{ fontSize: '10px', fontWeight: 700, color: ui.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  {accesosVisibles.length} accesos disponibles
+                </span>
+                <h3 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 800, color: ui.text }}>
+                  Accesos Rápidos
+                </h3>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '7px',
+                  maxHeight: '280px',
+                  overflowY: 'auto',
+                  paddingRight: '2px',
+                }}
+              >
+                {accesosVisibles.slice(0, 6).map((item, idx) => (
+                  <button
+                    key={item.ruta}
+                    type="button"
+                    onClick={() => navigate(item.ruta)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '14px',
+                      background: ui.surface,
+                      border: `1px solid ${ui.borderSoft}`,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
+                      transition: 'border-color 0.15s ease',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <span
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '9px',
+                          background: idx === 0
+                            ? (isDark ? 'rgba(124, 58, 237, 0.24)' : '#ede9fe')
+                            : ui.pillBg,
+                          color: idx === 0 ? (isDark ? '#c4b5fd' : VIOLET) : ui.textMuted,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <span className="material-symbols-outlined" style={{ fontSize: '17px' }}>
+                          {item.icono}
+                        </span>
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            color: ui.text,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {item.titulo}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '10.5px',
+                            color: ui.textMuted,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {item.descripcion}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: ui.textMuted, flexShrink: 0 }}>
+                      arrow_forward
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Neto Cootranar</span>
-              <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
-                {formatearCOP(kpisWompi.totalNetoRecaudado ?? 0)}
-              </p>
-              <p className="text-[11px] text-slate-400">Tasa aprobación: {kpisWompi.tasaAprobacion}%</p>
-            </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Pagos Pendientes</span>
-              <p className="text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-1">
-                {kpisWompi.pendientes}
-              </p>
-              <p className="text-[11px] text-slate-400">Conciliación automática cada 3 min</p>
-            </div>
+          </div>
+        </div>
+
+        {/* ── 3. Tira Horizontal de Accesos con Mini-Bus (estilo tarjetas del mockup) ── */}
+        {accesosVisibles.length > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              gap: '12px',
+              overflowX: 'auto',
+              paddingBottom: '4px',
+              scrollbarWidth: 'thin',
+            }}
+          >
+            {accesosVisibles.slice(0, 8).map((item, idx) => {
+              const activo = idx === moduloDestacadoIdx;
+              return (
+                <button
+                  key={item.ruta}
+                  type="button"
+                  onClick={() => {
+                    setModuloDestacadoIdx(idx);
+                    if (activo) navigate(item.ruta);
+                  }}
+                  style={{
+                    minWidth: '225px',
+                    padding: '12px 14px',
+                    borderRadius: '18px',
+                    background: ui.surface,
+                    border: activo ? `2px solid ${VIOLET}` : `1px solid ${ui.border}`,
+                    boxShadow: activo
+                      ? '0 8px 20px -4px rgba(109, 40, 217, 0.22)'
+                      : ui.shadow,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    fontFamily: 'inherit',
+                    flexShrink: 0,
+                    transition: 'all 0.16s ease',
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '10px', fontWeight: 700, color: ui.textMuted, textTransform: 'uppercase' }}>
+                      {config?.badge || rol}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 800,
+                        color: ui.text,
+                        marginTop: '2px',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        maxWidth: '120px',
+                      }}
+                    >
+                      {item.titulo}
+                    </div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 700, color: activo ? VIOLET : ui.textMuted, marginTop: '2px' }}>
+                      {activo ? 'Clic para abrir →' : 'Seleccionar'}
+                    </div>
+                  </div>
+                  <img
+                    src={busCootranarSide}
+                    alt={item.titulo}
+                    style={{
+                      width: '74px',
+                      height: 'auto',
+                      objectFit: 'contain',
+                      flexShrink: 0,
+                      opacity: activo ? 1 : 0.85,
+                    }}
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {/* Tarjetas de módulos del rol */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {accesosVisibles.map((item) => (
-            <button
-              key={item.ruta}
-              type="button"
-              onClick={() => navigate(item.ruta)}
-              className="group text-left p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0D3B8E] dark:hover:border-blue-500 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4 cursor-pointer"
-            >
-              <div className="flex items-start gap-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
-                  <span className="material-symbols-outlined text-2xl">{item.icono}</span>
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-[#0D3B8E] dark:group-hover:text-blue-400 transition-colors">
-                    {item.titulo}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    {item.descripcion}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs font-bold text-[#0D3B8E] dark:text-blue-400">
-                <span>Abrir módulo</span>
-                <span className="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">
-                  arrow_forward
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
+        {/* ── 4. Todos los módulos habilitados del rol ── */}
+        {accesosVisibles.length > 0 && (
+          <div>
+            <h3 style={{ fontSize: '14px', fontWeight: 800, color: ui.text, margin: '0 0 12px 2px' }}>
+              Todos tus módulos ({accesosVisibles.length})
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {accesosVisibles.map((item) => (
+                <button
+                  key={item.ruta}
+                  type="button"
+                  onClick={() => navigate(item.ruta)}
+                  style={{
+                    background: ui.surface,
+                    border: `1px solid ${ui.border}`,
+                    borderRadius: '20px',
+                    padding: '18px',
+                    boxShadow: ui.shadow,
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '14px',
+                    fontFamily: 'inherit',
+                    transition: 'transform 0.15s ease, border-color 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = VIOLET;
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = ui.border;
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                      <span className="material-symbols-outlined text-2xl">{item.icono}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: ui.text }}>
+                        {item.titulo}
+                      </h4>
+                      <p style={{ margin: '4px 0 0', fontSize: '12px', color: ui.textMuted, lineHeight: 1.45 }}>
+                        {item.descripcion}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingTop: '10px',
+                      borderTop: `1px solid ${ui.borderSoft}`,
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: isDark ? '#c4b5fd' : VIOLET,
+                    }}
+                  >
+                    <span>Abrir módulo</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                      arrow_forward
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </Layout>
   );
