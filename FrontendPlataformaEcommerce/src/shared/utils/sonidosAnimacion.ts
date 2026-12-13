@@ -115,7 +115,11 @@ export function setSilenciado(silenciar: boolean): void {
   }
 }
 
-/** Intenta despertar el AudioContext (devuelve true si quedó activo). */
+/**
+ * Intenta despertar el AudioContext (devuelve true si quedó activo).
+ * Nota: en Chrome/Edge, `ctx.resume()` fuera de un gesto del usuario queda pendiente
+ * indefinidamente en lugar de rechazar, por eso se limita con un timeout corto.
+ */
 export async function desbloquearAudio(): Promise<boolean> {
   if (estaSilenciado()) return false;
   registrarDesbloqueoGlobal();
@@ -123,7 +127,10 @@ export async function desbloquearAudio(): Promise<boolean> {
   if (!c) return false;
   if (c.state === 'suspended') {
     try {
-      await c.resume();
+      await Promise.race([
+        c.resume(),
+        new Promise<void>((resolve) => setTimeout(resolve, 120)),
+      ]);
     } catch {
       return false;
     }

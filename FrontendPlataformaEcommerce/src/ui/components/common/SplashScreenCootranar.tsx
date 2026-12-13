@@ -10,6 +10,7 @@ import condorAlaInferior from '../../../assets/condorAlaInferiorBlanco.png';
 import {
   aleteoCondor,
   aterrizajeAcorde,
+  audioEstaActivo,
   desbloquearAudio,
   destelloLogo,
   estaSilenciado,
@@ -489,12 +490,12 @@ export function SplashScreenCootranar() {
 
   const toggleSonido = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (audioBloqueado && !silenciado) {
+    if (!silenciado && (audioBloqueado || !audioEstaActivo())) {
       desbloquearAudio().then((ok) => {
         setAudioBloqueado(!ok);
         if (ok) {
           aleteoCondor({ volumen: 0.26 });
-          whooshVuelo(0.8, { pitchInicio: 340, pitchFin: 620, volumen: 0.24 });
+          whooshVuelo(0.85, { pitchInicio: 340, pitchFin: 620, volumen: 0.26 });
         }
       });
       return;
