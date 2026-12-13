@@ -593,16 +593,9 @@ const DashboardAdminContent = () => {
                 </div>
 
                 {/* Cuerpo principal del escenario: Bus lateral interactivo + Panel flotante de oficinas */}
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1.55fr) minmax(290px, 0.85fr)',
-                    gap: '20px',
-                    alignItems: 'center',
-                  }}
-                >
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.85fr)] gap-5 items-center">
                   {/* Zona izquierda: Bus Cootranar 5775 + grilla de métricas encima */}
-                  <div style={{ position: 'relative', padding: isMobile ? '8px 0' : '10px 8px 6px 38px' }}>
+                  <div style={{ position: 'relative', minWidth: 0, padding: isMobile ? '8px 0' : '10px 8px 6px 38px' }}>
                     {/* Controles de zoom verticales a la izquierda (como en el mockup) */}
                     {!isMobile && (
                       <div
@@ -739,7 +732,7 @@ const DashboardAdminContent = () => {
                       style={{
                         marginTop: '14px',
                         display: 'grid',
-                        gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
                         gap: '8px',
                         padding: '10px',
                         borderRadius: '18px',
@@ -818,6 +811,7 @@ const DashboardAdminContent = () => {
                       flexDirection: 'column',
                       gap: '12px',
                       height: '100%',
+                      minWidth: 0,
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
@@ -1086,14 +1080,7 @@ const DashboardAdminContent = () => {
               </div>
 
               {/* ── 4. Panel Inferior Dividido (Ventas por Oficina + Línea de Tiempo de Ingresos Diarios) ── */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1.05fr) minmax(0, 1.15fr)',
-                  gap: '18px',
-                  alignItems: 'stretch',
-                }}
-              >
+              <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)] gap-[18px] items-stretch">
                 {/* Izquierda: Tabla completa de Ventas por Oficina */}
                 <div
                   style={{

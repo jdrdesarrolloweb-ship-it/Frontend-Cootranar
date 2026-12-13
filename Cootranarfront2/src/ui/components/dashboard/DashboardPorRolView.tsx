@@ -208,7 +208,6 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
   const [kpisWompi, setKpisWompi] = useState<KpisTrazabilidadDTO | null>(null);
   const [zoomBus, setZoomBus] = useState<number>(1);
   const [replayBus, setReplayBus] = useState<number>(0);
-  const [moduloDestacadoIdx, setModuloDestacadoIdx] = useState<number>(0);
 
   const rolKey = rol === 'EMPLEADO_ENCOMIENDAS' ? 'ENCOMIENDAS' : rol;
   const config = CONFIG_POR_ROL[rolKey];
@@ -235,7 +234,7 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
           };
         });
 
-  const moduloPrincipal = accesosVisibles[moduloDestacadoIdx] || accesosVisibles[0] || null;
+  const moduloPrincipal = accesosVisibles[0] || null;
 
   // Misma paleta studio del Dashboard Administrativo (claro y oscuro)
   const ui = isDark
@@ -528,17 +527,10 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
             )}
           </div>
 
-          {/* Cuerpo del escenario: Bus animado + Panel flotante de accesos rápidos */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1.55fr) minmax(290px, 0.85fr)',
-              gap: '20px',
-              alignItems: 'center',
-            }}
-          >
-            {/* Zona izquierda: Bus Cootranar 5775 animado + grilla de accesos rápidos */}
-            <div style={{ position: 'relative', padding: isMobile ? '4px 0' : '8px 8px 6px 38px' }}>
+          {/* Cuerpo del escenario: Bus animado + Panel flotante derecho (responsivo sin solapamientos) */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.85fr)] gap-5 items-center">
+            {/* Zona izquierda: Bus Cootranar 5775 animado */}
+            <div style={{ position: 'relative', minWidth: 0, padding: isMobile ? '4px 0' : '8px 8px 6px 40px' }}>
               {!isMobile && (
                 <div
                   style={{
@@ -625,97 +617,18 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
                   }}
                 />
                 <span style={{ fontSize: '12px', fontWeight: 700, color: ui.text }}>
-                  {moduloPrincipal
-                    ? `Acceso destacado: ${moduloPrincipal.titulo}`
-                    : 'Flota Cootranar Aerocondor 5775'}
+                  Flota Cootranar Aerocondor 5775 · {config?.badge || rol}
                 </span>
               </div>
 
               <BusCootranarAnimado
-                triggerKey={`${rol}-${moduloDestacadoIdx}-${replayBus}`}
+                triggerKey={`${rol}-${replayBus}`}
                 zoom={zoomBus}
                 isDark={isDark}
               />
-
-              {/* Grilla de módulos clave debajo del bus (clic directo para abrir) */}
-              {accesosVisibles.length > 0 && (
-                <div
-                  style={{
-                    marginTop: '14px',
-                    display: 'grid',
-                    gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',
-                    gap: '8px',
-                    padding: '10px',
-                    borderRadius: '18px',
-                    background: ui.glass,
-                    backdropFilter: 'blur(10px)',
-                    border: `1px solid ${ui.border}`,
-                  }}
-                >
-                  {accesosVisibles.slice(0, 6).map((mod, idx) => {
-                    const destacado = idx === moduloDestacadoIdx;
-                    return (
-                      <button
-                        key={mod.ruta}
-                        type="button"
-                        onClick={() => navigate(mod.ruta)}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '12px',
-                          background: destacado ? ui.slotActiveBg : ui.slotBg,
-                          border: destacado
-                            ? `1.5px solid ${isDark ? 'rgba(167, 139, 250, 0.55)' : '#8b5cf6'}`
-                            : `1px solid ${ui.borderSoft}`,
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          fontFamily: 'inherit',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
-                          <span
-                            className="material-symbols-outlined"
-                            style={{ fontSize: '17px', color: destacado ? (isDark ? '#c4b5fd' : VIOLET) : BLUE }}
-                          >
-                            {mod.icono}
-                          </span>
-                          <span className="material-symbols-outlined" style={{ fontSize: '14px', color: ui.textMuted }}>
-                            north_east
-                          </span>
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '12.5px',
-                            fontWeight: 800,
-                            color: destacado ? (isDark ? '#ddd6fe' : '#5b21b6') : ui.text,
-                            marginTop: '5px',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {mod.titulo}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '10.5px',
-                            color: ui.textMuted,
-                            marginTop: '2px',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {mod.descripcion}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
-            {/* Panel flotante derecho: Accesos Directos del rol */}
+            {/* Panel flotante derecho: Resumen de sesión y accesos de perfil (sin duplicar la grilla de módulos) */}
             <div
               style={{
                 background: ui.glass,
@@ -723,203 +636,135 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
                 borderRadius: '22px',
                 border: `1px solid ${ui.border}`,
                 boxShadow: ui.shadow,
-                padding: '18px',
+                padding: '20px',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '12px',
-                height: '100%',
+                justifyContent: 'space-between',
+                gap: '14px',
+                minWidth: 0,
               }}
             >
               <div>
                 <span style={{ fontSize: '10px', fontWeight: 700, color: ui.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  {accesosVisibles.length} accesos disponibles
+                  Sesión operativa
                 </span>
                 <h3 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 800, color: ui.text }}>
-                  Accesos Rápidos
+                  {nombreUsuario || config?.badge || rol}
                 </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: ui.textMuted, lineHeight: 1.45 }}>
+                  {config?.subtitulo || 'Accede a tus módulos habilitados desde las tarjetas inferiores.'}
+                </p>
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '7px',
-                  maxHeight: '280px',
-                  overflowY: 'auto',
-                  paddingRight: '2px',
-                }}
-              >
-                {accesosVisibles.slice(0, 6).map((item, idx) => (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    borderRadius: '13px',
+                    background: ui.surface,
+                    border: `1px solid ${ui.borderSoft}`,
+                    fontSize: '12px',
+                  }}
+                >
+                  <span style={{ color: ui.textMuted, fontWeight: 600 }}>Rol asignado</span>
+                  <span style={{ color: ui.text, fontWeight: 800 }}>{config?.badge || rol}</span>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    borderRadius: '13px',
+                    background: ui.surface,
+                    border: `1px solid ${ui.borderSoft}`,
+                    fontSize: '12px',
+                  }}
+                >
+                  <span style={{ color: ui.textMuted, fontWeight: 600 }}>Módulos activos</span>
+                  <span style={{ color: VIOLET, fontWeight: 800 }}>{accesosVisibles.length} disponibles</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {moduloPrincipal && (
                   <button
-                    key={item.ruta}
                     type="button"
-                    onClick={() => navigate(item.ruta)}
+                    onClick={() => navigate(moduloPrincipal.ruta)}
                     style={{
-                      display: 'flex',
+                      flex: 1,
+                      minWidth: '130px',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '10px',
-                      padding: '10px 12px',
-                      borderRadius: '14px',
-                      background: ui.surface,
-                      border: `1px solid ${ui.borderSoft}`,
+                      justifyContent: 'center',
+                      gap: '6px',
+                      padding: '9px 14px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      background: ui.pillActiveBg,
+                      color: ui.pillActiveText,
+                      fontSize: '12px',
+                      fontWeight: 700,
                       cursor: 'pointer',
-                      textAlign: 'left',
                       fontFamily: 'inherit',
-                      transition: 'border-color 0.15s ease',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                      <span
-                        style={{
-                          width: '28px',
-                          height: '28px',
-                          borderRadius: '9px',
-                          background: idx === 0
-                            ? (isDark ? 'rgba(124, 58, 237, 0.24)' : '#ede9fe')
-                            : ui.pillBg,
-                          color: idx === 0 ? (isDark ? '#c4b5fd' : VIOLET) : ui.textMuted,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <span className="material-symbols-outlined" style={{ fontSize: '17px' }}>
-                          {item.icono}
-                        </span>
-                      </span>
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontSize: '12.5px',
-                            fontWeight: 700,
-                            color: ui.text,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {item.titulo}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '10.5px',
-                            color: ui.textMuted,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {item.descripcion}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="material-symbols-outlined" style={{ fontSize: '16px', color: ui.textMuted, flexShrink: 0 }}>
-                      arrow_forward
+                    <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>
+                      {moduloPrincipal.icono}
                     </span>
+                    Abrir principal
                   </button>
-                ))}
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate(ROUTES.PERFIL)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '9px 14px',
+                    borderRadius: '999px',
+                    border: `1px solid ${ui.border}`,
+                    background: ui.surface,
+                    color: ui.text,
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>person</span>
+                  Mi Perfil
+                </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── 3. Tira Horizontal de Accesos con Mini-Bus (estilo tarjetas del mockup) ── */}
-        {accesosVisibles.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              gap: '12px',
-              overflowX: 'auto',
-              paddingBottom: '4px',
-              scrollbarWidth: 'thin',
-            }}
-          >
-            {accesosVisibles.slice(0, 8).map((item, idx) => {
-              const activo = idx === moduloDestacadoIdx;
-              return (
-                <button
-                  key={item.ruta}
-                  type="button"
-                  onClick={() => {
-                    setModuloDestacadoIdx(idx);
-                    if (activo) navigate(item.ruta);
-                  }}
-                  style={{
-                    minWidth: '225px',
-                    padding: '12px 14px',
-                    borderRadius: '18px',
-                    background: ui.surface,
-                    border: activo ? `2px solid ${VIOLET}` : `1px solid ${ui.border}`,
-                    boxShadow: activo
-                      ? '0 8px 20px -4px rgba(109, 40, 217, 0.22)'
-                      : ui.shadow,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    fontFamily: 'inherit',
-                    flexShrink: 0,
-                    transition: 'all 0.16s ease',
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '10px', fontWeight: 700, color: ui.textMuted, textTransform: 'uppercase' }}>
-                      {config?.badge || rol}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '13px',
-                        fontWeight: 800,
-                        color: ui.text,
-                        marginTop: '2px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        maxWidth: '120px',
-                      }}
-                    >
-                      {item.titulo}
-                    </div>
-                    <div style={{ fontSize: '10.5px', fontWeight: 700, color: activo ? VIOLET : ui.textMuted, marginTop: '2px' }}>
-                      {activo ? 'Clic para abrir →' : 'Seleccionar'}
-                    </div>
-                  </div>
-                  <img
-                    src={busCootranarSide}
-                    alt={item.titulo}
-                    style={{
-                      width: '74px',
-                      height: 'auto',
-                      objectFit: 'contain',
-                      flexShrink: 0,
-                      opacity: activo ? 1 : 0.85,
-                    }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ── 4. Todos los módulos habilitados del rol ── */}
+        {/* ── 3. Accesos Rápidos del rol (una sola vez, limpios y responsivos) ── */}
         {accesosVisibles.length > 0 && (
           <div>
-            <h3 style={{ fontSize: '14px', fontWeight: 800, color: ui.text, margin: '0 0 12px 2px' }}>
-              Todos tus módulos ({accesosVisibles.length})
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {accesosVisibles.map((item) => (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', padding: '0 2px' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: 800, color: ui.text, margin: 0 }}>
+                Accesos Rápidos ({accesosVisibles.length})
+              </h3>
+              <span style={{ fontSize: '11.5px', fontWeight: 600, color: ui.textMuted }}>
+                Haz clic en cualquier módulo para abrirlo
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {accesosVisibles.map((item, idx) => (
                 <button
                   key={item.ruta}
                   type="button"
                   onClick={() => navigate(item.ruta)}
                   style={{
                     background: ui.surface,
-                    border: `1px solid ${ui.border}`,
+                    border: idx === 0 ? `1.5px solid ${isDark ? 'rgba(167, 139, 250, 0.5)' : '#8b5cf6'}` : `1px solid ${ui.border}`,
                     borderRadius: '20px',
                     padding: '18px',
                     boxShadow: ui.shadow,
@@ -930,6 +775,7 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
                     justifyContent: 'space-between',
                     gap: '14px',
                     fontFamily: 'inherit',
+                    minWidth: 0,
                     transition: 'transform 0.15s ease, border-color 0.15s ease',
                   }}
                   onMouseEnter={(e) => {
@@ -937,22 +783,34 @@ export const DashboardPorRolView: React.FC<Props> = ({ rol, nombreUsuario }) => 
                     e.currentTarget.style.transform = 'translateY(-2px)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = ui.border;
+                    e.currentTarget.style.borderColor = idx === 0
+                      ? (isDark ? 'rgba(167, 139, 250, 0.5)' : '#8b5cf6')
+                      : ui.border;
                     e.currentTarget.style.transform = 'translateY(0)';
                   }}
                 >
-                  <div className="flex items-start gap-3.5">
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
-                      <span className="material-symbols-outlined text-2xl">{item.icono}</span>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                        <span className="material-symbols-outlined text-2xl">{item.icono}</span>
+                      </div>
+                      <div className="min-w-0">
+                        <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: ui.text }}>
+                          {item.titulo}
+                        </h4>
+                        <p style={{ margin: '4px 0 0', fontSize: '12px', color: ui.textMuted, lineHeight: 1.45 }}>
+                          {item.descripcion}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: ui.text }}>
-                        {item.titulo}
-                      </h4>
-                      <p style={{ margin: '4px 0 0', fontSize: '12px', color: ui.textMuted, lineHeight: 1.45 }}>
-                        {item.descripcion}
-                      </p>
-                    </div>
+                    {idx === 0 && (
+                      <img
+                        src={busCootranarSide}
+                        alt=""
+                        aria-hidden="true"
+                        style={{ width: '58px', height: 'auto', objectFit: 'contain', flexShrink: 0, opacity: 0.9 }}
+                      />
+                    )}
                   </div>
                   <div
                     style={{
