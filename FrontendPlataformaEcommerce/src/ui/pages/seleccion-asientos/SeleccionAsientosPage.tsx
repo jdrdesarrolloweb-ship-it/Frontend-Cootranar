@@ -156,6 +156,8 @@ export function SeleccionAsientosPage() {
 
   // --- Estado de formularios de pasajeros ---
   const [pasajeros, setPasajeros] = useState<DatosPasajero[]>([]);
+  const [pasoCheckout, setPasoCheckout] = useState<'pasajeros' | 'pago'>('pasajeros');
+  const [pasoMovil, setPasoMovil] = useState<'asientos' | 'pasajeros' | 'pago'>('asientos');
   const [erroresPasajeros, setErroresPasajeros] = useState<Record<number, Record<string, string>>>({});
   const [sugerencias, setSugerencias] = useState<Record<number, PasajeroSugerencia[]>>({});
   const [sugerenciaActiva, setSugerenciaActiva] = useState<number | null>(null);
@@ -1048,6 +1050,23 @@ export function SeleccionAsientosPage() {
   }
 
   const imagenDestino = detalle?.imagendestino ?? busCootranar;
+  const misAsientosComprados = asientos
+    .filter((a) => a.esMio && a.estado === 'OCUPADO')
+    .map((a) => a.numeroasiento);
+  const hayAsientos = asientosSeleccionados.length > 0 && pasajeros.length === asientosSeleccionados.length;
+  const pasoMovilEfectivo: 'asientos' | 'pasajeros' | 'pago' =
+    !hayAsientos && pasoMovil !== 'asientos' ? 'asientos' : pasoMovil;
+  const pasoCheckoutEfectivo: 'pasajeros' | 'pago' =
+    !hayAsientos ? 'pasajeros' : pasoCheckout;
+
+  const irAPaso = (paso: 'asientos' | 'pasajeros' | 'pago') => {
+    if (paso !== 'asientos' && !hayAsientos) return;
+    setPasoMovil(paso);
+    if (paso === 'pasajeros' || paso === 'pago') {
+      setPasoCheckout(paso);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleLoginExitoso = () => {
     const pendiente = asientoPendienteLogin;
@@ -1080,20 +1099,20 @@ export function SeleccionAsientosPage() {
       />
 
       {/* Breadcrumb */}
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-4">
-        <nav className="flex items-center gap-2 text-sm text-slate-400 dark:text-slate-500">
-          <button onClick={() => navigate(ROUTES.HOME)} className="hover:text-[#0e3a8c] dark:hover:text-blue-400 transition-colors">{s.inicio}</button>
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-3 pb-2">
+        <nav className="flex items-center gap-2 text-xs sm:text-sm text-slate-400 dark:text-slate-500">
+          <button onClick={() => navigate(ROUTES.HOME)} className="hover:text-[#0e3a8c] dark:hover:text-blue-400 transition-colors cursor-pointer">{s.inicio}</button>
           <span className="material-symbols-outlined text-sm">chevron_right</span>
-          <button onClick={() => navigate(-1)} className="hover:text-[#0e3a8c] dark:hover:text-blue-400 transition-colors">{s.resultados}</button>
+          <button onClick={() => navigate(-1)} className="hover:text-[#0e3a8c] dark:hover:text-blue-400 transition-colors cursor-pointer">{s.resultados}</button>
           <span className="material-symbols-outlined text-sm">chevron_right</span>
           <span className="text-[#0e3a8c] dark:text-blue-400 font-semibold">{s.titulo}</span>
         </nav>
       </div>
 
       {!estaAutenticado && (
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 mb-3">
-          <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-[#e8f0fe] dark:bg-white/5 dark:border-white/10 px-4 py-3 text-sm text-[#0e3a8c] dark:text-blue-200">
-            <span className="material-symbols-outlined text-xl">info</span>
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 mb-3">
+          <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-[#e8f0fe] dark:bg-white/5 dark:border-white/10 px-4 py-2.5 text-xs sm:text-sm text-[#0e3a8c] dark:text-blue-200">
+            <span className="material-symbols-outlined text-lg shrink-0">info</span>
             <p>
               {idioma === 'es'
                 ? 'Explora el bus y elige tu asiento. Te pediremos iniciar sesión al momento de reservarlo.'
@@ -1103,198 +1122,375 @@ export function SeleccionAsientosPage() {
         </div>
       )}
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-32 md:pb-12">
-        <div className="flex flex-col lg:flex-row gap-6">
-
-          {/* Panel izquierdo: Detalles del viaje */}
-          <div className="w-full lg:w-80 shrink-0">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
-              <div className="p-5 pb-3">
-                <p className="text-xs font-bold text-[#0e3a8c] dark:text-blue-400 uppercase tracking-widest mb-1">{s.detallesViaje}</p>
-                {state.rutaCompleta && <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-0.5">{s.ruta}: {state.rutaCompleta}</p>}
-                <h2 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                  {state.origen}
-                  <span className="material-symbols-outlined text-[#0e3a8c] text-xl">arrow_forward</span>
-                  {state.destino}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pb-28 lg:pb-10 space-y-4">
+        {/* ── 1. Barra Horizontal Compacta de Detalles del Viaje ── */}
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src={imagenDestino}
+              alt={`Ciudad de ${state.destino}`}
+              className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl object-cover shrink-0 border border-slate-200/70 dark:border-slate-700"
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 leading-tight">
+                  <span>{state.origen}</span>
+                  <span className="material-symbols-outlined text-[#0e3a8c] dark:text-blue-400 text-base">arrow_forward</span>
+                  <span>{state.destino}</span>
                 </h2>
-              </div>
-              <div className="relative mx-5 mb-4 rounded-xl overflow-hidden h-40">
-                <img src={imagenDestino} alt={`Ciudad de ${state.destino}`} className="w-full h-full object-cover" />
                 {detalle?.tipoBus.nombre && (
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
-                    <span className="text-white text-xs font-bold">{detalle.tipoBus.nombre}</span>
-                  </div>
+                  <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200">
+                    {detalle.tipoBus.nombre}
+                  </span>
                 )}
               </div>
-              <div className="px-5 pb-5 space-y-4">
-                <InfoItem icon="directions_bus" label={s.vehiculo} value={`${s.placa}: ${detalle?.vehiculo.placa ?? state.placa}\n${s.movil}: ${detalle?.vehiculo.numeromovil ?? state.movil}`} />
-                {detalle?.tipoBus && <InfoItem icon="airline_seat_recline_normal" label={s.tipoBus} value={[detalle.tipoBus.nombre, detalle.tipoBus.descripcion].filter(Boolean).join('\n')} />}
-                <InfoItem icon="schedule" label={s.itinerario} value={`${s.salida}: ${state.hora}\n${s.fecha}: ${state.fecha}`} />
-                {detalle?.tipoServicio && <InfoItem icon="confirmation_number" label={s.tipoServicio} value={detalle.tipoServicio.nombre} />}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <span className="inline-flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">schedule</span>
+                  {state.fecha} · {state.hora}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">directions_bus</span>
+                  {s.movil} {detalle?.vehiculo.numeromovil ?? state.movil} ({detalle?.vehiculo.placa ?? state.placa})
+                </span>
+                {detalle?.tipoServicio?.nombre && (
+                  <span className="hidden md:inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">confirmation_number</span>
+                    {detalle.tipoServicio.nombre}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Panel derecho: Selector de asientos + formularios */}
-          <div className="flex-1 space-y-6">
-            {/* Mapa de asientos */}
-            <div id="mapa-asientos" className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 md:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-                <h3 className="text-lg font-extrabold text-slate-800 dark:text-slate-100">{s.seleccionaTusAsientos}</h3>
-                <div className="flex flex-wrap items-center gap-3">
-                  {LEYENDA.map((item) => (
-                    <div key={item.label} className="flex items-center gap-1.5">
-                      <div className={`w-4 h-4 rounded ${item.color}`} />
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{item.label}</span>
-                    </div>
-                  ))}
-                  {asientos.some((a) => a.esMio && a.estado === 'OCUPADO') && (
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-4 h-4 rounded bg-[#0e3a8c] border border-amber-400 relative flex items-center justify-center">
-                        <span className="text-[9px] text-amber-400 leading-none font-black">★</span>
-                      </div>
-                      <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">{s.tuAsiento}</span>
-                    </div>
-                  )}
-                </div>
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            {misAsientosComprados.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                <span className="text-amber-500 font-black">★</span>
+                {misAsientosComprados.length === 1 ? s.yaTienesAsiento : s.yaTienesAsientos} #{misAsientosComprados.join(', #')}
+              </span>
+            )}
+
+            {segundosRestantes !== null && (
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold border ${
+                  segundosRestantes < 60
+                    ? 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800'
+                    : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                }`}
+                title={`${s.timerMsg} ${formatCountdown(segundosRestantes)} ${s.timerConfirma}`}
+              >
+                <span className="material-symbols-outlined text-sm">timer</span>
+                {formatCountdown(segundosRestantes)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* ── 2. Stepper de 3 pasos en móvil (< 1024px) para evitar scroll largo ── */}
+        <div className="lg:hidden grid grid-cols-3 gap-1.5 bg-white dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+          {(
+            [
+              { id: 'asientos', num: '1', label: s.asientos, enabled: true },
+              { id: 'pasajeros', num: '2', label: idioma === 'es' ? 'Pasajeros' : 'Passengers', enabled: hayAsientos },
+              { id: 'pago', num: '3', label: idioma === 'es' ? 'Pago' : 'Payment', enabled: hayAsientos },
+            ] as const
+          ).map((step) => {
+            const activo = pasoMovilEfectivo === step.id;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                disabled={!step.enabled}
+                onClick={() => irAPaso(step.id)}
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold transition-all ${
+                  activo
+                    ? 'bg-[#0e3a8c] text-white shadow-sm'
+                    : step.enabled
+                      ? 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      : 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                }`}
+              >
+                <span className={`w-4 h-4 rounded-full text-[10px] font-black inline-flex items-center justify-center ${
+                  activo ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700'
+                }`}>
+                  {step.num}
+                </span>
+                <span className="truncate">{step.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ── 3. Área Principal en 2 Columnas lado a lado (Escritorio) / Paso activo (Móvil) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] gap-5 items-start">
+
+          {/* COLUMNA IZQUIERDA: Mapa realista del bus (siempre visible en desktop; paso 1 en móvil) */}
+          <div
+            id="mapa-asientos"
+            className={`${pasoMovilEfectivo === 'asientos' ? 'block' : 'hidden lg:block'} bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-4 sm:p-5 lg:sticky lg:top-20`}
+          >
+            <div className="flex flex-col gap-2.5 mb-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100">
+                  {s.seleccionaTusAsientos}
+                </h3>
+                {asientosSeleccionados.length > 0 && (
+                  <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
+                    {asientosSeleccionados.length}/{MAX_ASIENTOS}
+                  </span>
+                )}
               </div>
 
-              {(() => {
-                const misAsientosComprados = asientos
-                  .filter((a) => a.esMio && a.estado === 'OCUPADO')
-                  .map((a) => a.numeroasiento);
-                if (misAsientosComprados.length === 0) return null;
-                return (
-                  <div className="mb-4 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-semibold">
-                    <span className="w-5 h-5 rounded-full bg-amber-400 text-[#0e3a8c] flex items-center justify-center text-xs font-black shrink-0">★</span>
-                    <span>
-                      {misAsientosComprados.length === 1 ? s.yaTienesAsiento : s.yaTienesAsientos}{' '}
-                      <strong className="font-extrabold">#{misAsientosComprados.join(', #')}</strong>{' '}
-                      {s.enEsteViaje}.
-                    </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {LEYENDA.map((item) => (
+                  <div key={item.label} className="flex items-center gap-1.5">
+                    <div className={`w-3.5 h-3.5 rounded ${item.color}`} />
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">{item.label}</span>
                   </div>
-                );
-              })()}
-
-              {segundosRestantes !== null && (
-                <div className={`mb-4 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold ${
-                  segundosRestantes < 60
-                    ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800'
-                    : 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
-                }`}>
-                  <span className="material-symbols-outlined text-base">timer</span>
-                  {s.timerMsg} {formatCountdown(segundosRestantes)} {s.timerConfirma}
-                </div>
-              )}
-
-              {detalle?.vehiculo.distribucionasientos ? (
-                <SelectorAsientos distribucion={detalle.vehiculo.distribucionasientos} asientos={asientos} onSeleccionar={handleSeleccionar} />
-              ) : (
-                <div className="text-center py-12 text-slate-400 dark:text-slate-500">
-                  <span className="material-symbols-outlined text-4xl block mb-2">event_seat</span>
-                  {s.errorMapaAsientos}
-                </div>
-              )}
-
-              {errorMsg && (
-                <div className="mt-4 flex items-start gap-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl px-4 py-3 text-sm">
-                  <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              {/* Resumen de selección */}
-              {asientosSeleccionados.length > 0 && (
-                <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-700">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        {asientosSeleccionados.length === 1
-                          ? `1 ${s.asientoSeleccionado}`
-                          : `${asientosSeleccionados.length} ${s.asientosSeleccionados}`}
-                        <span className="text-slate-400 dark:text-slate-500 ml-1">({s.max} {MAX_ASIENTOS})</span>
-                      </p>
-                      <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{s.asientos}: {numerosAsientos.join(', ')}</p>
+                ))}
+                {misAsientosComprados.length > 0 && (
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded bg-[#0e3a8c] border border-amber-400 flex items-center justify-center">
+                      <span className="text-[8px] text-amber-400 leading-none font-black">★</span>
                     </div>
-                    <div className="text-right">
-                      {cuponAplicado && (
-                        <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold line-through">
-                          {precioTotal.toLocaleString('es-CO')} COP
-                        </p>
-                      )}
-                      <p className="text-2xl font-extrabold text-[#0e3a8c] dark:text-blue-400">
-                        {totalAPagar.toLocaleString('es-CO')} COP
-                      </p>
-                      {metodoPago === 'MILLAS' && (
-                        <p className="text-xs font-bold text-[#c62828] dark:text-red-400 flex items-center justify-end gap-1 mt-0.5">
-                          <span className="material-symbols-outlined text-sm">stars</span>
-                          {millasRequeridas.toLocaleString('es-CO')} Millas
-                        </p>
-                      )}
-                    </div>
+                    <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">{s.tuAsiento}</span>
                   </div>
-                  <button
-                    onClick={() => document.getElementById('formularios-pasajeros')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="w-full flex items-center justify-center gap-2 bg-[#0e3a8c] text-white px-6 py-3 rounded-2xl font-bold text-sm hover:bg-blue-900 transition-all shadow-lg shadow-blue-900/20"
-                  >
-                    <span className="material-symbols-outlined text-base">arrow_downward</span>
-                    {asientosSeleccionados.length > 1 ? s.confirmarAsientos : s.confirmarAsiento}
-                  </button>
-                </div>
-              )}
-              {asientosSeleccionados.length === 0 && (
-                <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-700">
-                  <p className="text-sm text-slate-400 dark:text-slate-500 text-center">{s.seleccionaParaContinuar}</p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            {/* Panel de formularios de pasajeros (aparece cuando hay asientos seleccionados) */}
-            {asientosSeleccionados.length > 0 && pasajeros.length === asientosSeleccionados.length && (
-              <div id="formularios-pasajeros" className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 md:p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-extrabold text-slate-800 dark:text-slate-100">{s.datosPasajeros}</h3>
+            {detalle?.vehiculo.distribucionasientos ? (
+              <SelectorAsientos distribucion={detalle.vehiculo.distribucionasientos} asientos={asientos} onSeleccionar={handleSeleccionar} />
+            ) : (
+              <div className="text-center py-12 text-slate-400 dark:text-slate-500">
+                <span className="material-symbols-outlined text-4xl block mb-2">event_seat</span>
+                {s.errorMapaAsientos}
+              </div>
+            )}
+
+            {errorMsg && pasoMovilEfectivo === 'asientos' && (
+              <div className="mt-3 flex items-start gap-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm">
+                <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Resumen compacto bajo el bus */}
+            <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
+              {asientosSeleccionados.length > 0 ? (
+                <>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+                      {s.asientos}: #{numerosAsientos.join(', #')}
+                    </p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                      {asientosSeleccionados.length === 1 ? `1 ${s.asientoSeleccionado}` : `${asientosSeleccionados.length} ${s.asientosSeleccionados}`}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    {(cuponAplicado || descuentoNivelCop > 0 || descuentoMixtoCop > 0) && (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold line-through leading-none">
+                        {precioTotal.toLocaleString('es-CO')} COP
+                      </p>
+                    )}
+                    <p className="text-lg font-extrabold text-[#0e3a8c] dark:text-blue-400 leading-tight">
+                      {totalAPagarWompi.toLocaleString('es-CO')} COP
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs sm:text-sm text-slate-400 dark:text-slate-500 w-full text-center">
+                  {s.seleccionaParaContinuar}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* COLUMNA DERECHA: Checkout en 2 pasos (Pasajeros | Pago y Millas) */}
+          <div
+            id="formularios-pasajeros"
+            className={`${pasoMovilEfectivo !== 'asientos' ? 'block' : 'hidden lg:block'} bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-4 sm:p-6 min-w-0`}
+          >
+            {!hayAsientos ? (
+              <div className="py-12 px-4 text-center flex flex-col items-center justify-center">
+                <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-[#0e3a8c] dark:text-blue-400 flex items-center justify-center mb-4">
+                  <span className="material-symbols-outlined text-4xl">airline_seat_recline_extra</span>
+                </div>
+                <h3 className="text-lg font-extrabold text-slate-800 dark:text-slate-100">
+                  {idioma === 'es' ? 'Elige tus sillas en el bus' : 'Pick your seats on the bus'}
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md">
+                  {idioma === 'es'
+                    ? 'Toca cualquier asiento disponible en el mapa de la izquierda para completar los datos de los pasajeros y elegir tu método de pago.'
+                    : 'Tap any available seat on the bus map on the left to fill in passenger details and choose your payment method.'}
+                </p>
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-lg text-left">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
+                    <span className="material-symbols-outlined text-lg text-[#0e3a8c] dark:text-blue-400">credit_card</span>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">PSE, Tarjeta y Nequi</p>
+                    <p className="text-[11px] text-slate-400">Pago seguro con Wompi</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
+                    <span className="material-symbols-outlined text-lg text-amber-500">stars</span>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">Millas Cootranar</p>
+                    <p className="text-[11px] text-slate-400">Redime o combina puntos</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700">
+                    <span className="material-symbols-outlined text-lg text-emerald-500">bolt</span>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">Tiquete inmediato</p>
+                    <p className="text-[11px] text-slate-400">Confirmación al instante</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Pestañas de 2 pasos en escritorio (Pasajeros | Pago y Millas) */}
+                <div className="hidden lg:grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900/60 mb-5">
                   <button
-                    onClick={() => document.getElementById('mapa-asientos')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-[#0e3a8c] dark:hover:text-blue-400 transition-colors font-medium"
+                    type="button"
+                    onClick={() => irAPaso('pasajeros')}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                      pasoCheckoutEfectivo === 'pasajeros'
+                        ? 'bg-[#0e3a8c] text-white shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
+                    }`}
                   >
-                    <span className="material-symbols-outlined text-base">arrow_upward</span>
-                    {s.volverAAsientos}
+                    <span className={`w-5 h-5 rounded-full text-[11px] inline-flex items-center justify-center font-black ${
+                      pasoCheckoutEfectivo === 'pasajeros'
+                        ? 'bg-white/20 text-white'
+                        : formularioValido()
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}>
+                      {formularioValido() && pasoCheckoutEfectivo !== 'pasajeros' ? '✓' : '1'}
+                    </span>
+                    <span>{s.datosPasajeros}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => irAPaso('pago')}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                      pasoCheckoutEfectivo === 'pago'
+                        ? 'bg-[#0e3a8c] text-white shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className={`w-5 h-5 rounded-full text-[11px] inline-flex items-center justify-center font-black ${
+                      pasoCheckoutEfectivo === 'pago'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}>
+                      2
+                    </span>
+                    <span>{idioma === 'es' ? 'Pago y Millas' : 'Payment & Miles'}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      pasoCheckoutEfectivo === 'pago'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-blue-100 dark:bg-blue-900/40 text-[#0e3a8c] dark:text-blue-300'
+                    }`}>
+                      {metodoPago === 'MILLAS'
+                        ? `${millasRequeridas.toLocaleString('es-CO')} pts`
+                        : `${totalAPagarWompi.toLocaleString('es-CO')} COP`}
+                    </span>
                   </button>
                 </div>
-                <div className="space-y-5">
-                  {pasajeros.map((pasajero, idx) => {
-                    const asiento = asientosSeleccionados[idx];
-                    if (!asiento) return null;
-                    return (
-                      <PasajeroFormInline
-                        key={`${asiento.idasientoviaje}-${idx}`}
-                        index={idx}
-                        asiento={asiento}
-                        datos={pasajero}
-                        errores={erroresPasajeros[idx] || {}}
-                        sugerencias={sugerenciaActiva === idx ? (sugerencias[idx] || []) : []}
-                        buscando={buscando[idx] || false}
-                        usarMisDatos={usarMisDatosIdx === idx}
-                        totalAsientos={asientosSeleccionados.length}
-                        tiposDocumento={TIPOS_DOCUMENTO}
-                        labels={s}
-                        onToggleUsarMisDatos={(checked) => handleToggleUsarMisDatos(idx, checked)}
-                        onChange={handleChangePasajero}
-                        onBlur={handleBlurPasajero}
-                        onSeleccionarSugerencia={seleccionarSugerencia}
-                        onEliminar={() => handleEliminarAsientoDesdeFormulario(idx)}
-                      />
-                    );
-                  })}
+
+                {/* ── PASO 1: FORMULARIO DE PASAJEROS ── */}
+                <div className={pasoCheckoutEfectivo === 'pasajeros' ? 'block' : 'hidden'}>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100">{s.datosPasajeros}</h3>
+                    <button
+                      type="button"
+                      onClick={() => irAPaso('asientos')}
+                      className="lg:hidden flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-[#0e3a8c] font-semibold"
+                    >
+                      <span className="material-symbols-outlined text-sm">arrow_back</span>
+                      {s.volverAAsientos}
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {pasajeros.map((pasajero, idx) => {
+                      const asiento = asientosSeleccionados[idx];
+                      if (!asiento) return null;
+                      return (
+                        <PasajeroFormInline
+                          key={`${asiento.idasientoviaje}-${idx}`}
+                          index={idx}
+                          asiento={asiento}
+                          datos={pasajero}
+                          errores={erroresPasajeros[idx] || {}}
+                          sugerencias={sugerenciaActiva === idx ? (sugerencias[idx] || []) : []}
+                          buscando={buscando[idx] || false}
+                          usarMisDatos={usarMisDatosIdx === idx}
+                          totalAsientos={asientosSeleccionados.length}
+                          tiposDocumento={TIPOS_DOCUMENTO}
+                          labels={s}
+                          onToggleUsarMisDatos={(checked) => handleToggleUsarMisDatos(idx, checked)}
+                          onChange={handleChangePasajero}
+                          onBlur={handleBlurPasajero}
+                          onSeleccionarSugerencia={seleccionarSugerencia}
+                          onEliminar={() => handleEliminarAsientoDesdeFormulario(idx)}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                        {idioma === 'es' ? 'Total estimado' : 'Estimated total'}
+                      </p>
+                      <p className="text-lg font-extrabold text-[#0e3a8c] dark:text-blue-400 leading-tight">
+                        {totalAPagarWompi.toLocaleString('es-CO')} COP
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => irAPaso('pago')}
+                      className="inline-flex items-center justify-center gap-2 bg-[#0e3a8c] hover:bg-blue-900 text-white px-5 sm:px-7 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-blue-900/20 cursor-pointer"
+                    >
+                      <span>{idioma === 'es' ? 'Continuar a Pago' : 'Continue to Payment'}</span>
+                      <span className="material-symbols-outlined text-base">arrow_forward</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* ── SELECCIÓN DE MÉTODO DE PAGO ── */}
-                <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-700">
-                  <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-base text-[#0e3a8c] dark:text-blue-400">payments</span>
-                    {tm.metodoPago}
-                  </h4>
+                {/* ── PASO 2: MÉTODO DE PAGO, CUPONES Y MILLAS ── */}
+                <div className={pasoCheckoutEfectivo === 'pago' ? 'block' : 'hidden'}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                      <span className="material-symbols-outlined text-lg text-[#0e3a8c] dark:text-blue-400">payments</span>
+                      {tm.metodoPago}
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => irAPaso('pasajeros')}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-[#0e3a8c] dark:hover:text-blue-400 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm">edit</span>
+                      {idioma === 'es' ? 'Editar pasajeros' : 'Edit passengers'}
+                    </button>
+                  </div>
+
+                  {!formularioValido() && (
+                    <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-700/60 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+                      <span className="font-semibold">
+                        {idioma === 'es'
+                          ? 'Completa los campos obligatorios de los pasajeros para habilitar el pago.'
+                          : 'Complete required passenger fields to enable payment.'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => irAPaso('pasajeros')}
+                        className="shrink-0 font-extrabold underline cursor-pointer"
+                      >
+                        {idioma === 'es' ? 'Completar' : 'Complete'}
+                      </button>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                     {/* Opción 1: Wompi */}
@@ -1589,9 +1785,8 @@ export function SeleccionAsientosPage() {
                       )}
                     </div>
                   )}
-                </div>
 
-                {/* Error de pago o validación general */}
+                  {/* Error de pago o validación general */}
                 {fase === 'error' && errorPago && (
                   <div className="mt-4 flex items-start gap-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl px-4 py-3 text-sm">
                     <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
@@ -1612,7 +1807,7 @@ export function SeleccionAsientosPage() {
                 )}
 
                 {/* Botón confirmar según método o Widget Wompi */}
-                <div className="mt-6">
+                <div className="mt-5">
                   {metodoPago === 'WOMPI' ? (
                     fase === 'widget' && datosTransaccion ? (
                       <WompiCheckout key={datosTransaccion.referencia} datos={datosTransaccion} onCerrar={resetear} />
@@ -1655,11 +1850,36 @@ export function SeleccionAsientosPage() {
                     </button>
                   )}
                 </div>
-              </div>
+                </div>
+              </>
             )}
           </div>
         </div>
       </div>
+
+      {/* ── Barra Inferior Fija en Móvil cuando hay asientos seleccionados en el paso 1 ── */}
+      {hayAsientos && pasoMovilEfectivo === 'asientos' && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-700 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.12)]">
+          <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                {s.asientos}: #{numerosAsientos.join(', #')}
+              </p>
+              <p className="text-base font-extrabold text-[#0e3a8c] dark:text-blue-400 leading-tight">
+                {totalAPagarWompi.toLocaleString('es-CO')} COP
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => irAPaso('pasajeros')}
+              className="shrink-0 inline-flex items-center gap-1.5 bg-[#0e3a8c] hover:bg-blue-900 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md shadow-blue-900/20 cursor-pointer"
+            >
+              <span>{asientosSeleccionados.length > 1 ? s.confirmarAsientos : s.confirmarAsiento}</span>
+              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modal: Formulario completar perfil
            Solo se muestra como fallback cuando el usuario NO marcó "Yo soy este pasajero".
@@ -1690,22 +1910,6 @@ export function SeleccionAsientosPage() {
 }
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
-
-function InfoItem({ icon, label, value }: { icon: string; label: string; value: string }) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="bg-slate-100 dark:bg-slate-700 p-2 rounded-lg shrink-0">
-        <span className="material-symbols-outlined text-[#0e3a8c] dark:text-blue-400 text-lg">{icon}</span>
-      </div>
-      <div>
-        <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{label}</p>
-        {value.split('\n').map((line, i) => (
-          <p key={i} className="text-sm text-slate-700 dark:text-slate-300 font-medium leading-snug">{line}</p>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 interface PasajeroFormInlineProps {
   index: number;
