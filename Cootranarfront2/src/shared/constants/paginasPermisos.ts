@@ -26,7 +26,6 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   // Análisis
   { ruta: ROUTES.DASHBOARD, label: 'Dashboard', seccion: 'Análisis', icono: 'dashboard' },
   { ruta: ROUTES.REPORTE_INGRESOS, label: 'Ingresos por Bus', seccion: 'Análisis', icono: 'bar_chart' },
-  { ruta: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', seccion: 'Análisis', icono: 'timeline' },
 
   // Taquilla
   { ruta: ROUTES.TAQUILLA, label: 'Venta de Tiquetes', seccion: 'Taquilla', icono: 'confirmation_number' },
@@ -75,7 +74,6 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   // Almacén
   { ruta: ROUTES.ALMACEN, label: 'Resumen almacén', seccion: 'Almacén', icono: 'monitoring' },
   { ruta: ROUTES.ALMACEN_VENTA, label: 'Punto de venta', seccion: 'Almacén', icono: 'point_of_sale' },
-  { ruta: ROUTES.CAJA, label: 'Caja (turnos X/Z)', seccion: 'Almacén', icono: 'point_of_sale' },
   { ruta: ROUTES.ALMACEN_VENTAS, label: 'Ventas almacén', seccion: 'Almacén', icono: 'receipt_long' },
   { ruta: ROUTES.ALMACEN_INVENTARIO, label: 'Inventario', seccion: 'Almacén', icono: 'warehouse' },
   { ruta: ROUTES.ALMACEN_PRODUCTOS, label: 'Productos', seccion: 'Almacén', icono: 'oil_barrel' },
@@ -85,13 +83,19 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.ALMACEN_CARTERA, label: 'Crédito socios', seccion: 'Almacén', icono: 'credit_score' },
   { ruta: ROUTES.ALMACEN_CONFIGURACION, label: 'Puntos de almacén', seccion: 'Almacén', icono: 'store' },
 
+  // Tesorería
+  { ruta: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', seccion: 'Tesorería', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.CAJA, label: 'Caja (turnos X/Z)', seccion: 'Tesorería', icono: 'point_of_sale' },
+  { ruta: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', seccion: 'Tesorería', icono: 'payments' },
+  { ruta: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', seccion: 'Tesorería', icono: 'timeline' },
+  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Tesorería', icono: 'request_quote' },
+  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Tesorería', icono: 'contact_page' },
+
   // Contabilidad
   { ruta: ROUTES.CONT, label: 'Dashboard contable', seccion: 'Contabilidad', icono: 'monitoring' },
   { ruta: ROUTES.CONT_COMPROBANTES, label: 'Comprobantes', seccion: 'Contabilidad', icono: 'receipt_long' },
   { ruta: ROUTES.CONT_FACTURAS, label: 'Facturación electrónica', seccion: 'Contabilidad', icono: 'receipt' },
   { ruta: ROUTES.CONT_INTEGRACIONES, label: 'Integraciones', seccion: 'Contabilidad', icono: 'sync' },
-  { ruta: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', seccion: 'Contabilidad', icono: 'account_balance_wallet' },
-  { ruta: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', seccion: 'Contabilidad', icono: 'payments' },
   { ruta: ROUTES.CONT_LIBROS, label: 'Libros contables', seccion: 'Contabilidad', icono: 'menu_book' },
   { ruta: ROUTES.CONT_ESTADOS, label: 'Estados financieros', seccion: 'Contabilidad', icono: 'account_balance' },
   { ruta: ROUTES.CONT_IMPUESTOS, label: 'Impuestos y UVT', seccion: 'Contabilidad', icono: 'percent' },
@@ -102,12 +106,10 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', seccion: 'Contabilidad', icono: 'account_tree' },
   { ruta: ROUTES.CONT_TERCEROS, label: 'Terceros', seccion: 'Contabilidad', icono: 'groups' },
   { ruta: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', seccion: 'Contabilidad', icono: 'settings' },
-  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Contabilidad', icono: 'request_quote' },
   { ruta: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', seccion: 'Contabilidad', icono: 'receipt_long' },
   { ruta: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', seccion: 'Contabilidad', icono: 'airport_shuttle' },
   { ruta: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', seccion: 'Contabilidad', icono: 'swap_horiz' },
   { ruta: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', seccion: 'Contabilidad', icono: 'storefront' },
-  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Contabilidad', icono: 'contact_page' },
   { ruta: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', seccion: 'Contabilidad', icono: 'directions_bus' },
   { ruta: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', seccion: 'Contabilidad', icono: 'tune' },
 
@@ -184,9 +186,10 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.TRAZABILIDAD_PAGOS,
       ROUTES.CONT_TESORERIA,
       ROUTES.CONT_CAJA_MENOR_NIIF,
-      ROUTES.CONT_FACTURAS,
       ROUTES.CONT_LIQUIDACIONES,
       ROUTES.CONT_EXT_SOCIOS,
+      ROUTES.CONT_FACTURAS,
+      ROUTES.CONT_ESTADOS,
     ];
   }
   if (r === 'AUXILIAR_CONTABLE') {

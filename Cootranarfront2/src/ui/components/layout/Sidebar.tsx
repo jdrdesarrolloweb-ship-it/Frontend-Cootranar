@@ -37,7 +37,6 @@ const sections: NavSection[] = [
     items: [
       { path: ROUTES.DASHBOARD, label: 'Dashboard', icon: 'dashboard', descripcion: 'Resumen financiero, métricas clave y estadísticas operativas del día.' },
       { path: ROUTES.REPORTE_INGRESOS, label: 'Ingresos por Bus', icon: 'bar_chart', descripcion: 'Consolidado de recaudo, ocupación y rendimiento por vehículo.' },
-      { path: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', icon: 'timeline', descripcion: 'Auditoría Wompi, webhooks, conciliación y línea de tiempo por pago.' },
     ],
   },
   {
@@ -141,7 +140,6 @@ const sections: NavSection[] = [
     items: [
       { path: ROUTES.ALMACEN, label: 'Resumen almacén', icon: 'monitoring', descripcion: 'Ventas del día, valor del inventario, alertas de stock mínimo y reportes.' },
       { path: ROUTES.ALMACEN_VENTA, label: 'Punto de venta', icon: 'point_of_sale', descripcion: 'Venta de repuestos y lubricantes a socios (contado o crédito) y público.' },
-      { path: ROUTES.CAJA, label: 'Caja (turnos X/Z)', icon: 'point_of_sale', descripcion: 'Apertura, movimientos, arqueo y cierre de turno (reportes X y Z).' },
       { path: ROUTES.ALMACEN_VENTAS, label: 'Ventas', icon: 'receipt_long', descripcion: 'Historial de ventas, recibos y anulaciones.' },
       { path: ROUTES.ALMACEN_INVENTARIO, label: 'Inventario', icon: 'warehouse', descripcion: 'Existencias por bodega, kárdex, costo promedio y ajustes.' },
       { path: ROUTES.ALMACEN_PRODUCTOS, label: 'Productos', icon: 'oil_barrel', descripcion: 'Catálogo de repuestos y lubricantes, precios y categorías.' },
@@ -153,6 +151,19 @@ const sections: NavSection[] = [
     ],
   },
   {
+    id: 'tesoreria',
+    title: 'Tesorería',
+    icon: 'account_balance_wallet',
+    items: [
+      { path: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', icon: 'account_balance_wallet', descripcion: 'Cuentas bancarias, transferencias, conciliación bancaria, cuentas por pagar (CxP) y cartera (CxC).' },
+      { path: ROUTES.CAJA, label: 'Caja (turnos X/Z)', icon: 'point_of_sale', descripcion: 'Control diario del flujo de efectivo: apertura, movimientos, arqueo y cierre de turno.' },
+      { path: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', icon: 'payments', descripcion: 'Caja menor, cartera por edades 30/60/90/180, deterioro NIIF, planes de pago y sucursales.' },
+      { path: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', icon: 'timeline', descripcion: 'Recaudo digital Wompi, comisiones/IVA de pasarela, webhooks y conciliación.' },
+      { path: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', icon: 'request_quote', descripcion: 'Liquidación mensual de cada bus de socio: ingresos, descuentos, cargos, neto y pago.' },
+      { path: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', icon: 'contact_page', descripcion: 'Saldos a favor y a cargo de cada asociado; programación de pagos e impresión masiva.' },
+    ],
+  },
+  {
     id: 'contabilidad',
     title: 'Contabilidad',
     icon: 'account_balance',
@@ -161,8 +172,6 @@ const sections: NavSection[] = [
       { path: ROUTES.CONT_COMPROBANTES, label: 'Comprobantes', icon: 'receipt_long', descripcion: 'Comprobantes manuales, borradores, reversos y plantillas automáticas.' },
       { path: ROUTES.CONT_FACTURAS, label: 'Facturación electrónica', icon: 'receipt', descripcion: 'Tiquetes, encomiendas, almacén y nómina: CUFE, PDF y reenvío DIAN.' },
       { path: ROUTES.CONT_INTEGRACIONES, label: 'Integraciones', icon: 'sync', descripcion: 'Contabilización automática desde módulos y conciliaciones.' },
-      { path: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', icon: 'account_balance_wallet', descripcion: 'Cuentas bancarias, transferencias, conciliación bancaria y cuentas por pagar.' },
-      { path: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', icon: 'payments', descripcion: 'Caja menor, cartera 30/60/90/180, deterioro NIIF, planes de pago y sucursales.' },
       { path: ROUTES.CONT_LIBROS, label: 'Libros contables', icon: 'menu_book', descripcion: 'Balance de prueba, libro diario, libro mayor y auxiliar por tercero.' },
       { path: ROUTES.CONT_ESTADOS, label: 'Estados financieros', icon: 'account_balance', descripcion: 'Situación financiera, resultados, flujo de efectivo, patrimonio y comparativos.' },
       { path: ROUTES.CONT_IMPUESTOS, label: 'Impuestos y UVT', icon: 'percent', descripcion: 'IVA, retenciones, certificados, exógena, ICA, renta RTE y UVT.' },
@@ -173,12 +182,10 @@ const sections: NavSection[] = [
       { path: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', icon: 'account_tree', descripcion: 'PUC, cuentas por operación, centros de costo y niveles.' },
       { path: ROUTES.CONT_TERCEROS, label: 'Terceros', icon: 'groups', descripcion: 'Clientes, proveedores y empleados con NIT/DV.' },
       { path: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', icon: 'settings', descripcion: 'Períodos, cierre anual, excedentes, parámetros, resoluciones DIAN y auditoría.' },
-      { path: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', icon: 'request_quote', descripcion: 'Liquidación mensual de cada bus de socio: ingresos, descuentos, cargos, neto y pago.' },
       { path: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', icon: 'receipt_long', descripcion: 'Combustible, conduces, taller, anticipos, almacén y nómina del conductor.' },
       { path: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', icon: 'airport_shuttle', descripcion: 'Servicios especiales contratados (VH10).' },
       { path: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', icon: 'swap_horiz', descripcion: 'Bus varado: el recaudo pasa al bus que hizo el viaje.' },
       { path: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', icon: 'storefront', descripcion: 'Pasajes por agencia con seguro y cuota de administración.' },
-      { path: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', icon: 'contact_page', descripcion: 'Saldos a favor y a cargo de cada asociado; impresión masiva.' },
       { path: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', icon: 'directions_bus', descripcion: 'Clasificación de cada bus y lo pendiente por liquidar.' },
       { path: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', icon: 'tune', descripcion: 'Seguro, administración, fondos y conceptos de cargo.' },
     ],

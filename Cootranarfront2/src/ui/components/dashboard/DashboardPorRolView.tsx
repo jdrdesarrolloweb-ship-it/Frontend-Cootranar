@@ -42,6 +42,7 @@ const CONFIG_POR_ROL: Record<string, ConfigRolDashboard> = {
       { titulo: 'Caja menor y NIIF', descripcion: 'Caja menor, cartera por edades y planes de pago.', icono: 'payments', ruta: ROUTES.CONT_CAJA_MENOR_NIIF, color: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
       { titulo: 'Facturación electrónica', descripcion: 'Control de CUFE, PDF y reenvío DIAN.', icono: 'receipt', ruta: ROUTES.CONT_FACTURAS, color: 'bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400' },
       { titulo: 'Extractos por bus', descripcion: 'Liquidación mensual de buses y socios.', icono: 'request_quote', ruta: ROUTES.CONT_LIQUIDACIONES, color: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400' },
+      { titulo: 'Extractos de socios', descripcion: 'Saldos a favor y a cargo de asociados e impresión.', icono: 'contact_page', ruta: ROUTES.CONT_EXT_SOCIOS, color: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' },
     ],
   },
   TESORERIA: {
@@ -56,6 +57,7 @@ const CONFIG_POR_ROL: Record<string, ConfigRolDashboard> = {
       { titulo: 'Caja menor y NIIF', descripcion: 'Caja menor, cartera por edades y planes de pago.', icono: 'payments', ruta: ROUTES.CONT_CAJA_MENOR_NIIF, color: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
       { titulo: 'Facturación electrónica', descripcion: 'Control de CUFE, PDF y reenvío DIAN.', icono: 'receipt', ruta: ROUTES.CONT_FACTURAS, color: 'bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400' },
       { titulo: 'Extractos por bus', descripcion: 'Liquidación mensual de buses y socios.', icono: 'request_quote', ruta: ROUTES.CONT_LIQUIDACIONES, color: 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400' },
+      { titulo: 'Extractos de socios', descripcion: 'Saldos a favor y a cargo de asociados e impresión.', icono: 'contact_page', ruta: ROUTES.CONT_EXT_SOCIOS, color: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' },
     ],
   },
   CONTADOR: {
