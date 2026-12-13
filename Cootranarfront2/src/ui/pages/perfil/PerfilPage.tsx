@@ -10,7 +10,7 @@ import type { PerfilUsuario } from '../../../infrastructure/services/perfilApi';
 
 export const PerfilPage: React.FC = () => {
   const { user, setUser } = useAuth();
-  const { theme } = useSidebar();
+  const { theme, isMobile } = useSidebar();
   const isDark = theme === 'dark';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -332,36 +332,56 @@ export const PerfilPage: React.FC = () => {
 
   return (
     <Layout>
-      <div style={{ maxWidth: '1360px', width: '100%', margin: '8px auto 48px', padding: '0 8px' }}>
+      <div style={{ maxWidth: '1360px', width: '100%', margin: isMobile ? '0 auto 32px' : '8px auto 48px', padding: isMobile ? '0' : '0 8px', boxSizing: 'border-box' }}>
         
-        {/* Contenedor Principal de Dos Columnas (Settings UI, ancho completo) */}
-        <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '28px', alignItems: 'start' }}>
+        {/* Contenedor Principal de Dos Columnas (en móvil pasa a 1 columna con pestañas arriba) */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '260px minmax(0, 1fr)',
+            gap: isMobile ? '16px' : '28px',
+            alignItems: 'start',
+          }}
+        >
           
-          {/* ── COLUMNA IZQUIERDA: Menú Vertical en tarjeta limpia ── */}
+          {/* ── COLUMNA IZQUIERDA (en móvil: barra horizontal de pestañas) ── */}
           <div
             style={{
               backgroundColor: colors.bgCard,
               border: `1px solid ${colors.border}`,
-              borderRadius: '18px',
-              padding: '20px 16px',
+              borderRadius: isMobile ? '14px' : '18px',
+              padding: isMobile ? '10px 12px' : '20px 16px',
               boxShadow: isDark ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.04)',
-              position: 'sticky',
+              position: isMobile ? 'static' : 'sticky',
               top: '16px',
+              minWidth: 0,
+              overflow: 'hidden',
             }}
           >
-            <h2
+            {!isMobile && (
+              <h2
+                style={{
+                  fontSize: '18px',
+                  fontWeight: 800,
+                  color: colors.title,
+                  margin: '0 0 16px 8px',
+                  letterSpacing: '-0.3px',
+                }}
+              >
+                Ajustes
+              </h2>
+            )}
+
+            <nav
               style={{
-                fontSize: '18px',
-                fontWeight: 800,
-                color: colors.title,
-                margin: '0 0 16px 8px',
-                letterSpacing: '-0.3px',
+                display: 'flex',
+                flexDirection: isMobile ? 'row' : 'column',
+                gap: isMobile ? '6px' : '4px',
+                overflowX: isMobile ? 'auto' : 'visible',
+                scrollbarWidth: 'none',
+                WebkitOverflowScrolling: 'touch',
               }}
             >
-              Ajustes
-            </h2>
-
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <button
                 onClick={() => setActiveTab('perfil')}
                 style={{
@@ -377,7 +397,9 @@ export const PerfilPage: React.FC = () => {
                   transition: 'all 0.15s ease',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person</span>
@@ -399,7 +421,9 @@ export const PerfilPage: React.FC = () => {
                   transition: 'all 0.15s ease',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>lock</span>
@@ -421,7 +445,9 @@ export const PerfilPage: React.FC = () => {
                   transition: 'all 0.15s ease',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>verified_user</span>
@@ -443,7 +469,9 @@ export const PerfilPage: React.FC = () => {
                   transition: 'all 0.15s ease',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>notifications</span>
@@ -465,7 +493,9 @@ export const PerfilPage: React.FC = () => {
                   transition: 'all 0.15s ease',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>beach_access</span>
@@ -479,10 +509,11 @@ export const PerfilPage: React.FC = () => {
             style={{
               backgroundColor: colors.bgCard,
               border: `1px solid ${colors.border}`,
-              borderRadius: '18px',
-              padding: '28px 32px',
+              borderRadius: isMobile ? '14px' : '18px',
+              padding: isMobile ? '18px 16px' : '28px 32px',
               boxShadow: isDark ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.04)',
               minWidth: 0,
+              overflow: 'hidden',
             }}
           >
             
@@ -500,7 +531,9 @@ export const PerfilPage: React.FC = () => {
                   marginBottom: '24px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>check_circle</span>
@@ -521,7 +554,9 @@ export const PerfilPage: React.FC = () => {
                   marginBottom: '24px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>error</span>
@@ -551,25 +586,25 @@ export const PerfilPage: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     flexWrap: 'wrap',
-                    gap: '20px',
-                    padding: '20px 22px',
+                    gap: isMobile ? '16px' : '20px',
+                    padding: isMobile ? '16px' : '20px 22px',
                     borderRadius: '16px',
                     backgroundColor: colors.bgInner,
                     border: `1px solid ${colors.border}`,
-                    marginBottom: '28px',
+                    marginBottom: isMobile ? '22px' : '28px',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '14px' : '20px', flexWrap: 'wrap', minWidth: 0, flex: '1 1 220px' }}>
                     <div
                       onClick={() => setModalVisualizarFoto(true)}
                       title={fotoUrl ? 'Haz clic para ver la foto en grande' : 'Vista previa de avatar'}
                       style={{
-                        width: '108px',
-                        height: '108px',
+                        width: isMobile ? '78px' : '108px',
+                        height: isMobile ? '78px' : '108px',
                         borderRadius: '50%',
                         backgroundColor: isDark ? '#1e3a8a' : '#2563eb',
                         color: '#ffffff',
-                        fontSize: '42px',
+                        fontSize: isMobile ? '32px' : '42px',
                         fontWeight: 800,
                         display: 'flex',
                         alignItems: 'center',
@@ -622,11 +657,11 @@ export const PerfilPage: React.FC = () => {
                       )}
                     </div>
 
-                    <div>
-                      <div style={{ fontSize: '17px', fontWeight: 800, color: colors.title }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: isMobile ? '15.5px' : '17px', fontWeight: 800, color: colors.title, wordBreak: 'break-word' }}>
                         {`${nombre} ${apellido}`.trim() || 'Usuario Cootranar'}
                       </div>
-                      <div style={{ fontSize: '12.5px', color: colors.textMuted, marginTop: '2px' }}>
+                      <div style={{ fontSize: '12.5px', color: colors.textMuted, marginTop: '2px', wordBreak: 'break-all' }}>
                         {correo}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
@@ -726,7 +761,7 @@ export const PerfilPage: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   
                   {/* Fila 1: Primer Nombre & Apellidos */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: isMobile ? '14px' : '18px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: colors.title, marginBottom: '8px' }}>
                         Primer Nombre
@@ -825,7 +860,7 @@ export const PerfilPage: React.FC = () => {
                   </div>
 
                   {/* Fila 4: Tipo de Documento & Número */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: isMobile ? '14px' : '18px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: colors.title, marginBottom: '8px' }}>
                         Tipo de Documento
@@ -997,6 +1032,8 @@ export const PerfilPage: React.FC = () => {
                         transition: 'all 0.15s ease',
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: 'center',
+                        width: isMobile ? '100%' : 'auto',
                         gap: '8px',
                         boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
                         opacity: saving ? 0.7 : 1,
@@ -1177,14 +1214,15 @@ export const PerfilPage: React.FC = () => {
                     <div
                       key={idx}
                       style={{
-                        padding: '16px 20px',
+                        padding: isMobile ? '14px' : '16px 20px',
                         borderRadius: '12px',
                         backgroundColor: colors.bgInner,
                         border: `1px solid ${colors.border}`,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '16px',
+                        flexWrap: 'wrap',
+                        gap: '12px',
                         opacity: p.activo ? 1 : 0.6,
                       }}
                     >
