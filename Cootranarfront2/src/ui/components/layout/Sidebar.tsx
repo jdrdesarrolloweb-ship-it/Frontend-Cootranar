@@ -239,55 +239,6 @@ const sections: NavSection[] = [
   },
 ];
 
-interface RailGroup {
-  id: string;
-  label: string;
-  icon: string;
-  sectionIds?: string[];
-}
-
-const RAIL_GROUPS: RailGroup[] = [
-  { id: 'todos', label: 'Todos los módulos', icon: 'home' },
-  {
-    id: 'operacion',
-    label: 'Operación y Flota',
-    icon: 'directions_bus',
-    sectionIds: ['taquilla', 'gestion-base', 'operaciones', 'encomiendas'],
-  },
-  {
-    id: 'talento',
-    label: 'Talento y Personal',
-    icon: 'groups',
-    sectionIds: ['gestion-humana', 'empleados', 'recursos-legal'],
-  },
-  {
-    id: 'almacen',
-    label: 'Almacén',
-    icon: 'warehouse',
-    sectionIds: ['almacen'],
-  },
-  {
-    id: 'finanzas',
-    label: 'Contabilidad y Finanzas',
-    icon: 'pie_chart',
-    sectionIds: [
-      'analisis',
-      'contabilidad-diaria',
-      'contabilidad-tesoreria',
-      'contabilidad-informes',
-      'contabilidad-gestion',
-      'contabilidad-config',
-      'extractos',
-    ],
-  },
-  {
-    id: 'sistema',
-    label: 'Web y Sistema',
-    icon: 'settings',
-    sectionIds: ['fidelizacion-web', 'sistema'],
-  },
-];
-
 interface SidebarProps {
   isLoading?: boolean;
 }
@@ -446,13 +397,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
     })
     .filter((section) => section.items.length > 0);
 
-  // Filtrado por rail izquierdo (cuando no hay búsqueda activa)
-  const railGroupsVisibles = RAIL_GROUPS.filter((g) => {
-    if (g.id === 'todos') return true;
-    return filteredSections.some((sec) => g.sectionIds?.includes(sec.id));
-  });
-
-  const railEfectivo = railGroupsVisibles.some((g) => g.id === railActivo) ? railActivo : 'todos';
+  // Filtrado por rail izquierdo (una entrada por cada sección visible + "Todos")
+  const railEfectivo =
+    railActivo === 'todos' || filteredSections.some((sec) => sec.id === railActivo)
+      ? railActivo
+      : 'todos';
 
   const seleccionarRail = (id: string) => {
     const siguiente = id === railEfectivo && id !== 'todos' ? 'todos' : id;
@@ -463,24 +412,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
       /* sin storage */
     }
     if (siguiente !== 'todos') {
-      const grupo = RAIL_GROUPS.find((g) => g.id === siguiente);
-      const seccionesGrupo = filteredSections.filter((sec) => grupo?.sectionIds?.includes(sec.id));
-      if (seccionesGrupo.length > 0) {
-        setSeccionesAbiertas((prev) => {
-          const next = { ...prev };
-          seccionesGrupo.forEach((s, idx) => {
-            if (idx === 0 || s.items.some((it) => isActive(it.path))) {
-              next[s.id] = true;
-            }
-          });
-          try {
-            sessionStorage.setItem('cootranar_sidebar_secciones', JSON.stringify(next));
-          } catch {
-            /* sin storage */
-          }
-          return next;
-        });
-      }
+      setSeccionesAbiertas((prev) => {
+        const next = { ...prev, [siguiente]: true };
+        try {
+          sessionStorage.setItem('cootranar_sidebar_secciones', JSON.stringify(next));
+        } catch {
+          /* sin storage */
+        }
+        return next;
+      });
     }
     if (navRef.current) {
       navRef.current.scrollTo({ top: 0, behavior: 'smooth' });
@@ -497,9 +437,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
   const sectionsPorRail =
     railEfectivo === 'todos'
       ? filteredSections
-      : filteredSections.filter((sec) =>
-          RAIL_GROUPS.find((g) => g.id === railEfectivo)?.sectionIds?.includes(sec.id)
-        );
+      : filteredSections.filter((sec) => sec.id === railEfectivo);
 
   const visibleSections = hayBusqueda
     ? filteredSections
@@ -605,25 +543,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           overflow: 'visible',
         }}
       >
-        {/* ── Rail izquierdo de íconos rápidos (estilo dual-panel) ── */}
+        {/* ── Rail izquierdo de íconos rápidos (todas las secciones) ── */}
         {!estaColapsado && (
           <div
-            aria-label="Categorías de módulos"
+            aria-label="Secciones del menú"
             style={{
               width: '54px',
               flexShrink: 0,
               backgroundColor: colors.bg,
               border: `1px solid ${colors.border}`,
               borderRadius: '21px',
-              padding: '10px 6px',
+              padding: '8px 6px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
               boxShadow: isDark
                 ? '0 2px 10px rgba(0,0,0,0.35)'
                 : '0 2px 10px rgba(15, 23, 42, 0.03)',
+              overflow: 'hidden',
             }}
           >
             <div
@@ -631,34 +568,81 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '8px',
+                gap: '7px',
                 width: '100%',
+                flex: 1,
                 overflowY: 'auto',
                 scrollbarWidth: 'none',
                 paddingBottom: '4px',
               }}
             >
-              {railGroupsVisibles.map((grupo) => {
-                const seleccionado = !hayBusqueda && railEfectivo === grupo.id;
-                const contieneRutaActual =
-                  grupo.id !== 'todos' &&
-                  filteredSections.some(
-                    (sec) =>
-                      grupo.sectionIds?.includes(sec.id) &&
-                      sec.items.some((it) => isActive(it.path))
-                  );
-                const totalSecciones =
-                  grupo.id === 'todos'
-                    ? filteredSections.length
-                    : filteredSections.filter((sec) => grupo.sectionIds?.includes(sec.id)).length;
+              {/* Botón "Todos los módulos" */}
+              {(() => {
+                const seleccionado = !hayBusqueda && railEfectivo === 'todos';
+                return (
+                  <button
+                    type="button"
+                    onClick={() => seleccionarRail('todos')}
+                    title={`Todos los módulos (${filteredSections.length})`}
+                    aria-label="Todos los módulos"
+                    aria-pressed={seleccionado}
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '14px',
+                      border: seleccionado
+                        ? `1px solid ${isDark ? 'rgba(96, 165, 250, 0.35)' : 'rgba(13, 59, 142, 0.16)'}`
+                        : '1px solid transparent',
+                      backgroundColor: seleccionado ? colors.railTileActiveBg : colors.railTileBg,
+                      color: seleccionado ? colors.railTileActiveText : colors.text,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      transition: 'all 0.16s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!seleccionado) e.currentTarget.style.backgroundColor = colors.railTileHoverBg;
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!seleccionado) e.currentTarget.style.backgroundColor = colors.railTileBg;
+                    }}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{
+                        fontSize: '20px',
+                        fontVariationSettings: seleccionado ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 350",
+                      }}
+                    >
+                      home
+                    </span>
+                  </button>
+                );
+              })()}
+
+              <div
+                style={{
+                  width: '24px',
+                  height: '1px',
+                  backgroundColor: colors.divider,
+                  flexShrink: 0,
+                }}
+              />
+
+              {/* Un ícono por cada sección disponible */}
+              {filteredSections.map((sec) => {
+                const seleccionado = !hayBusqueda && railEfectivo === sec.id;
+                const contieneRutaActual = sec.items.some((it) => isActive(it.path));
 
                 return (
                   <button
-                    key={grupo.id}
+                    key={sec.id}
                     type="button"
-                    onClick={() => seleccionarRail(grupo.id)}
-                    title={`${grupo.label}${grupo.id !== 'todos' ? ` (${totalSecciones})` : ''}`}
-                    aria-label={grupo.label}
+                    onClick={() => seleccionarRail(sec.id)}
+                    title={`${sec.title} (${sec.items.length})`}
+                    aria-label={sec.title}
                     aria-pressed={seleccionado}
                     style={{
                       width: '40px',
@@ -692,18 +676,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                       className="material-symbols-outlined"
                       style={{
                         fontSize: '20px',
-                        fontVariationSettings: seleccionado ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 350",
+                        fontVariationSettings: seleccionado || contieneRutaActual ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 350",
                       }}
                     >
-                      {grupo.icon}
+                      {sec.icon}
                     </span>
 
                     {contieneRutaActual && (
                       <span
                         style={{
                           position: 'absolute',
-                          top: '5px',
-                          right: '5px',
+                          top: '4px',
+                          right: '4px',
                           width: '8px',
                           height: '8px',
                           borderRadius: '50%',
@@ -716,18 +700,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                 );
               })}
             </div>
-
-            {/* Indicador inferior sutil del rail */}
-            <div
-              aria-hidden="true"
-              style={{
-                width: '4px',
-                height: '28px',
-                borderRadius: '999px',
-                backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)',
-                flexShrink: 0,
-              }}
-            />
           </div>
         )}
 
@@ -997,7 +969,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
               flex: collapsed && !isMobile ? undefined : 1,
               width: collapsed && !isMobile ? '44px' : undefined,
               height: '32px',
-              padding: collapsed && !isMobile ? '0' : '0 10px',
+              padding: collapsed && !isMobile ? '0' : '0 6px',
               borderRadius: '10px',
               border: `1px solid ${colors.border}`,
               backgroundColor:
@@ -1012,9 +984,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '5px',
-              fontSize: '11.5px',
+              gap: '4px',
+              fontSize: '11px',
               fontWeight: 700,
+              whiteSpace: 'nowrap',
               transition: 'all 0.15s ease',
             }}
             onMouseEnter={(e) => {
@@ -1117,7 +1090,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                   textOverflow: 'ellipsis',
                 }}
               >
-                {RAIL_GROUPS.find((g) => g.id === railEfectivo)?.label}
+                {filteredSections.find((s) => s.id === railEfectivo)?.title}
               </span>
               <button
                 type="button"
