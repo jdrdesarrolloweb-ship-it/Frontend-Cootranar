@@ -1603,46 +1603,65 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
               onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = colors.profileHoverBg)}
               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
-              {/* Avatar con burbuja indicadora */}
+              {/* Avatar con burbuja indicadora (sin recorte y sin halo azul) */}
               <div
                 style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  backgroundColor: '#3b82f6',
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  flexShrink: 0,
-                  boxShadow: '0 2px 6px rgba(59, 130, 246, 0.3)',
+                  width: '38px',
+                  height: '38px',
                   position: 'relative',
-                  overflow: 'hidden',
+                  flexShrink: 0,
                 }}
               >
-                {user?.fotoperfil ? (
-                  <img
-                    src={user.fotoperfil}
-                    alt={user.nombre || 'Avatar'}
-                    style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  user?.nombre ? user.nombre.charAt(0).toUpperCase() : 'U'
-                )}
-                {/* Burbujita de estado */}
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '50%',
+                    background: user?.fotoperfil
+                      ? isDark ? '#1e293b' : '#f1f5f9'
+                      : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    overflow: 'hidden',
+                    border: `2px solid ${isDark ? 'rgba(255,255,255,0.14)' : '#ffffff'}`,
+                    boxShadow: isDark
+                      ? '0 2px 10px rgba(0, 0, 0, 0.45)'
+                      : '0 2px 10px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.06)',
+                  }}
+                >
+                  {user?.fotoperfil ? (
+                    <img
+                      src={user.fotoperfil}
+                      alt={user.nombre || 'Avatar'}
+                      decoding="async"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'block',
+                        objectFit: 'cover',
+                        objectPosition: 'center',
+                      }}
+                    />
+                  ) : (
+                    user?.nombre ? user.nombre.charAt(0).toUpperCase() : 'U'
+                  )}
+                </div>
+                {/* Burbujita de estado fuera del overflow:hidden para que no se corte */}
                 <span
                   style={{
                     position: 'absolute',
-                    bottom: '-1px',
-                    right: '-1px',
-                    width: '10px',
-                    height: '10px',
+                    bottom: '0px',
+                    right: '0px',
+                    width: '11px',
+                    height: '11px',
                     borderRadius: '50%',
                     backgroundColor: '#22c55e',
                     border: `2px solid ${colors.bg}`,
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.18)',
                     zIndex: 2,
                   }}
                 />
@@ -1705,50 +1724,76 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
               }}
             >
               <button
+                type="button"
                 onClick={() => setMenuPerfilAbierto((v) => !v)}
                 title={`${user?.nombre || 'Usuario'} (${user?.nombrerol || 'Rol'}) - Opciones de perfil`}
                 style={{
-                  width: '40px',
-                  height: '40px',
+                  width: '42px',
+                  height: '42px',
+                  padding: 0,
                   borderRadius: '50%',
-                  backgroundColor: '#3b82f6',
-                  color: 'white',
+                  background: 'transparent',
                   border: 'none',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '14px',
-                  fontWeight: 700,
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(59, 130, 246, 0.35)',
                   position: 'relative',
-                  overflow: 'hidden',
                   transition: 'transform 0.15s ease',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.08)')}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.06)')}
                 onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
               >
-                {user?.fotoperfil ? (
-                  <img
-                    src={user.fotoperfil}
-                    alt={user.nombre || 'Avatar'}
-                    style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  user?.nombre ? user.nombre.charAt(0).toUpperCase() : 'U'
-                )}
-                {/* Burbujita indicadora en avatar contraído */}
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '50%',
+                    background: user?.fotoperfil
+                      ? isDark ? '#1e293b' : '#f1f5f9'
+                      : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '14px',
+                    fontWeight: 700,
+                    overflow: 'hidden',
+                    border: `2px solid ${isDark ? 'rgba(255,255,255,0.14)' : '#ffffff'}`,
+                    boxShadow: isDark
+                      ? '0 3px 12px rgba(0, 0, 0, 0.5)'
+                      : '0 3px 12px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06)',
+                  }}
+                >
+                  {user?.fotoperfil ? (
+                    <img
+                      src={user.fotoperfil}
+                      alt={user.nombre || 'Avatar'}
+                      decoding="async"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'block',
+                        objectFit: 'cover',
+                        objectPosition: 'center',
+                      }}
+                    />
+                  ) : (
+                    user?.nombre ? user.nombre.charAt(0).toUpperCase() : 'U'
+                  )}
+                </div>
+                {/* Burbujita indicadora en avatar contraído (sin recorte) */}
                 <span
                   style={{
                     position: 'absolute',
-                    bottom: '-1px',
-                    right: '-1px',
-                    width: '11px',
-                    height: '11px',
+                    bottom: '0px',
+                    right: '0px',
+                    width: '12px',
+                    height: '12px',
                     borderRadius: '50%',
                     backgroundColor: '#22c55e',
                     border: `2px solid ${colors.bg}`,
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.22)',
                     zIndex: 2,
                   }}
                 />
