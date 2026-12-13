@@ -140,6 +140,7 @@ const sections: NavSection[] = [
     items: [
       { path: ROUTES.ALMACEN, label: 'Resumen almacén', icon: 'monitoring', descripcion: 'Ventas del día, valor del inventario, alertas de stock mínimo y reportes.' },
       { path: ROUTES.ALMACEN_VENTA, label: 'Punto de venta', icon: 'point_of_sale', descripcion: 'Venta de repuestos y lubricantes a socios (contado o crédito) y público.' },
+      { path: ROUTES.CAJA, label: 'Caja (turnos X/Z)', icon: 'point_of_sale', descripcion: 'Apertura, movimientos, arqueo y cierre de turno (reportes X y Z).' },
       { path: ROUTES.ALMACEN_VENTAS, label: 'Ventas', icon: 'receipt_long', descripcion: 'Historial de ventas, recibos y anulaciones.' },
       { path: ROUTES.ALMACEN_INVENTARIO, label: 'Inventario', icon: 'warehouse', descripcion: 'Existencias por bodega, kárdex, costo promedio y ajustes.' },
       { path: ROUTES.ALMACEN_PRODUCTOS, label: 'Productos', icon: 'oil_barrel', descripcion: 'Catálogo de repuestos y lubricantes, precios y categorías.' },
@@ -156,7 +157,6 @@ const sections: NavSection[] = [
     icon: 'account_balance_wallet',
     items: [
       { path: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', icon: 'account_balance_wallet', descripcion: 'Cuentas bancarias, transferencias, conciliación bancaria, cuentas por pagar (CxP) y cartera (CxC).' },
-      { path: ROUTES.CAJA, label: 'Caja (turnos X/Z)', icon: 'point_of_sale', descripcion: 'Control diario del flujo de efectivo: apertura, movimientos, arqueo y cierre de turno.' },
       { path: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', icon: 'payments', descripcion: 'Caja menor, cartera por edades 30/60/90/180, deterioro NIIF, planes de pago y sucursales.' },
       { path: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', icon: 'timeline', descripcion: 'Recaudo digital Wompi, comisiones/IVA de pasarela, webhooks y conciliación.' },
     ],

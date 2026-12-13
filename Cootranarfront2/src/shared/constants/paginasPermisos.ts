@@ -74,6 +74,7 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   // Almacén
   { ruta: ROUTES.ALMACEN, label: 'Resumen almacén', seccion: 'Almacén', icono: 'monitoring' },
   { ruta: ROUTES.ALMACEN_VENTA, label: 'Punto de venta', seccion: 'Almacén', icono: 'point_of_sale' },
+  { ruta: ROUTES.CAJA, label: 'Caja (turnos X/Z)', seccion: 'Almacén', icono: 'point_of_sale' },
   { ruta: ROUTES.ALMACEN_VENTAS, label: 'Ventas almacén', seccion: 'Almacén', icono: 'receipt_long' },
   { ruta: ROUTES.ALMACEN_INVENTARIO, label: 'Inventario', seccion: 'Almacén', icono: 'warehouse' },
   { ruta: ROUTES.ALMACEN_PRODUCTOS, label: 'Productos', seccion: 'Almacén', icono: 'oil_barrel' },
@@ -85,7 +86,6 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
 
   // Tesorería
   { ruta: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', seccion: 'Tesorería', icono: 'account_balance_wallet' },
-  { ruta: ROUTES.CAJA, label: 'Caja (turnos X/Z)', seccion: 'Tesorería', icono: 'point_of_sale' },
   { ruta: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', seccion: 'Tesorería', icono: 'payments' },
   { ruta: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', seccion: 'Tesorería', icono: 'timeline' },
 
