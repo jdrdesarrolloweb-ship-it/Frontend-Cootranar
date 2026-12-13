@@ -314,298 +314,569 @@ export default function DisenadorAsientos({ capacidad, onChange, valorInicial, s
     });
   };
 
+  const totalSillas = asientos.filter((a) => !a.esPasillo && !a.vacio && !a.esBano).length;
+  const totalPoltronas = asientos.filter((a) => a.esPoltrona && !a.vacio && !a.esPasillo && !a.esBano).length;
+  const totalBanos = asientos.filter((a, idx) => a.esBano && (idx % 5 === 0 || idx % 5 === 3)).length;
+  const totalFilas = Math.ceil(asientos.length / columnas);
+
+  const herramientas: {
+    id: typeof modo;
+    label: string;
+    icono: string;
+    desc: string;
+    activeClass: string;
+  }[] = [
+    {
+      id: 'normal',
+      label: 'Arrastrar',
+      icono: 'drag_indicator',
+      desc: 'Arrastra sillas para intercambiar posiciones',
+      activeClass: 'bg-[#0D3B8E] text-white border-[#0D3B8E] shadow-sm',
+    },
+    {
+      id: 'poltrona',
+      label: 'Poltrona ★',
+      icono: 'star',
+      desc: 'Marca o desmarca asientos premium',
+      activeClass: 'bg-amber-400 text-amber-950 border-amber-500 shadow-sm',
+    },
+    {
+      id: 'editar',
+      label: 'Editar #',
+      icono: 'edit',
+      desc: 'Edita el número de cualquier silla',
+      activeClass: 'bg-blue-600 text-white border-blue-600 shadow-sm',
+    },
+    {
+      id: 'vaciar',
+      label: 'Pasillo / Vaciar',
+      icono: 'ink_eraser',
+      desc: 'Convierte una posición en pasillo o vacío',
+      activeClass: 'bg-rose-600 text-white border-rose-600 shadow-sm',
+    },
+    {
+      id: 'baño',
+      label: 'Baño WC',
+      icono: 'wc',
+      desc: 'Coloca o quita un módulo de baño (2 espacios)',
+      activeClass: 'bg-purple-600 text-white border-purple-600 shadow-sm',
+    },
+    {
+      id: 'insertar',
+      label: 'Insertar +',
+      icono: 'add_circle',
+      desc: 'Haz clic en una posición para insertar un asiento',
+      activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm',
+    },
+  ];
+
+  const herramientaActiva = herramientas.find((h) => h.id === modo);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', backgroundColor: isDark ? '#121215' : '#ffffff', borderRadius: '16px', overflow: 'hidden', border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-        
-        {/* ENCABEZADO Y HERRAMIENTAS PREMIUM */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: soloLectura ? '0' : '20px', padding: '24px', borderBottom: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #f1f5f9', backgroundColor: isDark ? '#18181b' : '#f8fafc' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-                <div>
-                  <h3 style={{ margin: 0, color: isDark ? '#f8fafc' : '#1e293b', fontWeight: 'bold', fontSize: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '8px', backgroundColor: isDark ? '#27272a' : '#ffffff', border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e0e7ff', borderRadius: '8px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-                        <span className="material-symbols-outlined" style={{ color: '#4f46e5', fontSize: '24px' }}>airline_seat_recline_extra</span>
+    <div className={`w-full grid grid-cols-1 ${soloLectura ? '' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(270px,0.85fr)]'} gap-5 items-start`}>
+      {/* ── IZQUIERDA: Mapa Realista Marcopolo G7 ── */}
+      <div
+        style={{
+          backgroundColor: isDark ? '#0f1014' : '#f8fafc',
+          border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+          borderRadius: '22px',
+          padding: '20px 14px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          backgroundImage: isDark
+            ? 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)'
+            : 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+          overflowX: 'auto',
+        }}
+      >
+        <div className="relative inline-flex items-stretch px-5 sm:px-7">
+          {/* Retrovisor izquierdo */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 28 56"
+            className="absolute left-0 top-12 w-5 sm:w-6 h-12 text-slate-300 dark:text-slate-600 drop-shadow-sm pointer-events-none"
+          >
+            <path
+              d="M27 14 C18 14, 14 16, 11 23 L8 42 C7 47, 12 50, 15 47 L19 31 C20 26, 23 23, 27 22 Z"
+              fill="currentColor"
+              stroke="rgba(100,116,139,0.45)"
+              strokeWidth="1.4"
+            />
+            <rect x="9.5" y="25" width="5" height="17" rx="2.5" fill="rgba(15,23,42,0.35)" />
+          </svg>
+
+          {/* Retrovisor derecho */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 28 56"
+            className="absolute right-0 top-12 w-5 sm:w-6 h-12 text-slate-300 dark:text-slate-600 drop-shadow-sm pointer-events-none"
+          >
+            <path
+              d="M1 14 C10 14, 14 16, 17 23 L20 42 C21 47, 16 50, 13 47 L9 31 C8 26, 5 23, 1 22 Z"
+              fill="currentColor"
+              stroke="rgba(100,116,139,0.45)"
+              strokeWidth="1.4"
+            />
+            <rect x="13.5" y="25" width="5" height="17" rx="2.5" fill="rgba(15,23,42,0.35)" />
+          </svg>
+
+          {/* Carrocería del Bus Marcopolo G7 */}
+          <div
+            style={{
+              width: '100%',
+              minWidth: '290px',
+              maxWidth: '355px',
+              borderRadius: '44px 44px 28px 28px',
+              background: isDark
+                ? 'linear-gradient(180deg, #18181f 0%, #111116 100%)'
+                : 'linear-gradient(180deg, #ffffff 0%, #f8fafc 55%, #f1f5f9 100%)',
+              border: isDark ? '3px solid #3f3f46' : '3px solid #cbd5e1',
+              boxShadow: isDark
+                ? '0 20px 44px -12px rgba(0,0,0,0.75)'
+                : '0 20px 44px -12px rgba(15,23,42,0.18)',
+              padding: '12px 16px 16px',
+            }}
+          >
+            {/* Parabrisas curvo */}
+            <svg aria-hidden="true" viewBox="0 0 260 44" className="w-full h-9 block mb-3" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="adminWindshield" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0f172a" stopOpacity="0.92" />
+                  <stop offset="100%" stopColor="#334155" stopOpacity="0.72" />
+                </linearGradient>
+              </defs>
+              <path d="M12 38 Q12 10 48 6 L212 6 Q248 10 248 38 Q130 27 12 38 Z" fill="url(#adminWindshield)" stroke="#475569" strokeWidth="1.5" />
+              <line x1="65" y1="30" x2="112" y2="18" stroke="rgba(226,232,240,0.45)" strokeWidth="1.6" strokeLinecap="round" />
+              <line x1="148" y1="30" x2="195" y2="18" stroke="rgba(226,232,240,0.45)" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+
+            {/* Cabina Conductor + Frente + Entrada */}
+            <div
+              className="flex items-stretch justify-between gap-2 pb-3 mb-3"
+              style={{ borderBottom: isDark ? '2px dashed #27272a' : '2px dashed #e2e8f0' }}
+            >
+              <div
+                className="flex-1 min-w-0 flex items-center gap-2 rounded-2xl px-2.5 py-2"
+                style={{
+                  backgroundColor: isDark ? '#1e1e26' : '#f1f5f9',
+                  border: isDark ? '1px solid #2e2e38' : '1px solid #e2e8f0',
+                }}
+              >
+                <svg aria-hidden="true" viewBox="0 0 42 46" className="w-8 h-9 shrink-0">
+                  <circle cx="21" cy="11" r="8.5" fill="none" stroke={isDark ? '#cbd5e1' : '#334155'} strokeWidth="2.8" />
+                  <line x1="13.5" y1="12" x2="28.5" y2="12" stroke={isDark ? '#94a3b8' : '#475569'} strokeWidth="2" />
+                  <line x1="21" y1="12" x2="21" y2="19" stroke={isDark ? '#94a3b8' : '#475569'} strokeWidth="2" />
+                  <circle cx="21" cy="11.5" r="2.2" fill="#0D3B8E" />
+                  <rect x="9" y="21" width="24" height="17" rx="5" fill={isDark ? '#52525b' : '#475569'} />
+                  <rect x="11" y="34" width="20" height="7" rx="3" fill={isDark ? '#3f3f46' : '#1e293b'} />
+                </svg>
+                <div className="min-w-0">
+                  <span className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 leading-tight truncate">
+                    Conductor
+                  </span>
+                  <span className="block text-[8px] font-semibold text-slate-400">Cabina</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center justify-center px-1 shrink-0 text-slate-400">
+                <span className="material-symbols-outlined text-[16px] leading-none">tv</span>
+                <span className="text-[7.5px] font-extrabold uppercase tracking-wider mt-0.5">Frente</span>
+              </div>
+
+              <div
+                className="flex-1 min-w-0 flex items-center justify-between gap-1.5 rounded-2xl pl-2.5 pr-2 py-2"
+                style={{
+                  backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ecfdf5',
+                  border: isDark ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid #a7f3d0',
+                }}
+              >
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 leading-tight">
+                    <span className="material-symbols-outlined text-[11px] leading-none">west</span>
+                    Entrada
+                  </span>
+                  <span className="block text-[8px] font-semibold text-slate-500 dark:text-slate-400">Abordaje</span>
+                </div>
+                <svg aria-hidden="true" viewBox="0 0 28 34" className="w-6 h-7 shrink-0">
+                  <rect x="2" y="2" width="24" height="30" rx="4" fill="rgba(148,163,184,0.16)" stroke="rgba(100,116,139,0.35)" strokeWidth="1" />
+                  <rect x="5" y="5" width="18" height="6" rx="1.5" fill="rgba(148,163,184,0.45)" />
+                  <rect x="5" y="14" width="18" height="6" rx="1.5" fill="rgba(148,163,184,0.6)" />
+                  <rect x="5" y="23" width="18" height="6" rx="1.5" fill="rgba(16,185,129,0.4)" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Grilla de asientos realistas (5 columnas: 2 + pasillo + 2) */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr 0.68fr 1fr 1fr',
+                rowGap: '10px',
+                columnGap: '6px',
+                paddingBottom: '8px',
+              }}
+            >
+              {asientos.map((asiento, idx) => {
+                const esAsientoReal = !asiento.esPasillo && !asiento.vacio && !asiento.esBano;
+                const col = idx % 5;
+
+                // Baño (unido en 2 columnas si es inicio de pareja)
+                if (asiento.esBano) {
+                  if ((col === 1 || col === 4) && asientos[idx - 1]?.esBano) return null;
+                  const spanTwo = (col === 0 && asientos[idx + 1]?.esBano) || (col === 3 && asientos[idx + 1]?.esBano);
+                  return (
+                    <div
+                      key={asiento.id}
+                      onClick={(e) => interactuarAsiento(asiento.id, e)}
+                      title={soloLectura ? 'Baño / WC' : 'Clic en modo Baño para quitar'}
+                      style={{
+                        gridColumn: spanTwo ? 'span 2' : 'span 1',
+                        height: '46px',
+                        borderRadius: '12px',
+                        backgroundColor: isDark ? 'rgba(168, 85, 247, 0.16)' : '#f3e8ff',
+                        border: isDark ? '1.5px solid rgba(192, 132, 252, 0.45)' : '1.5px solid #d8b4fe',
+                        color: isDark ? '#d8b4fe' : '#7e22ce',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        cursor: soloLectura ? 'default' : 'pointer',
+                      }}
+                    >
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>wc</span>
+                      <span>WC</span>
                     </div>
-                    Distribución del Bus
-                  </h3>
-                  <p style={{ margin: '8px 0 0 0', color: isDark ? '#94a3b8' : '#64748b', fontSize: '14px', lineHeight: '1.5' }}>
-                    {soloLectura
-                      ? 'Vista de solo lectura de la distribución registrada en el sistema.'
-                      : modo === 'insertar'
-                      ? '🎯 Haz clic en cualquier posición para insertar un nuevo asiento ahí.'
-                      : 'Diseña la estructura interna arrastrando o usando las herramientas de abajo.'}
-                  </p>
-                </div>
+                  );
+                }
+
+                // Pasillo / Vacío
+                if (asiento.esPasillo || asiento.vacio) {
+                  const esColCentral = col === 2;
+                  return (
+                    <div
+                      key={asiento.id}
+                      draggable={!soloLectura && modo === 'normal'}
+                      onDragStart={(e) => handleDragStart(e, asiento.id)}
+                      onDragOver={(e) => !soloLectura && e.preventDefault()}
+                      onDrop={(e) => handleDrop(e, asiento.id)}
+                      onClick={(e) => interactuarAsiento(asiento.id, e)}
+                      title={soloLectura ? undefined : 'Pasillo / Espacio vacío'}
+                      style={{
+                        height: '46px',
+                        borderRadius: '10px',
+                        border:
+                          !soloLectura && (modo === 'vaciar' || modo === 'insertar' || modo === 'baño')
+                            ? isDark
+                              ? '1.5px dashed rgba(148,163,184,0.35)'
+                              : '1.5px dashed #cbd5e1'
+                            : '1px dashed transparent',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: soloLectura ? 'default' : 'pointer',
+                      }}
+                    >
+                      {esColCentral && idx === Math.floor(asientos.length / 2 / 5) * 5 + 2 && (
+                        <span
+                          style={{
+                            fontSize: '8px',
+                            fontWeight: 800,
+                            letterSpacing: '0.2em',
+                            color: isDark ? '#3f3f46' : '#cbd5e1',
+                            writingMode: 'vertical-rl',
+                            transform: 'rotate(180deg)',
+                          }}
+                        >
+                          PASILLO
+                        </span>
+                      )}
+                    </div>
+                  );
+                }
+
+                // Asiento Realista Esculpido
+                const esPoltrona = Boolean(asiento.esPoltrona);
+                const numStr = Number(asiento.numero) < 10 && !isNaN(Number(asiento.numero))
+                  ? `0${asiento.numero}`
+                  : String(asiento.numero ?? '');
+
+                return (
+                  <div
+                    key={asiento.id}
+                    draggable={!soloLectura && modo === 'normal'}
+                    onDragStart={(e) => handleDragStart(e, asiento.id)}
+                    onDragOver={(e) => !soloLectura && e.preventDefault()}
+                    onDrop={(e) => handleDrop(e, asiento.id)}
+                    onClick={(e) => interactuarAsiento(asiento.id, e)}
+                    title={
+                      soloLectura
+                        ? `Asiento ${numStr}${esPoltrona ? ' (Poltrona ★)' : ''}`
+                        : `Asiento ${numStr}${esPoltrona ? ' (Poltrona)' : ''} · Modo: ${herramientaActiva?.label}`
+                    }
+                    style={{
+                      position: 'relative',
+                      height: '46px',
+                      cursor: soloLectura ? 'default' : modo === 'normal' ? 'grab' : 'pointer',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: '6px',
+                        bottom: '10px',
+                        width: '3px',
+                        borderRadius: '999px',
+                        backgroundColor: esPoltrona ? '#f59e0b' : isDark ? '#52525b' : '#94a3b8',
+                      }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        right: 0,
+                        top: '6px',
+                        bottom: '10px',
+                        width: '3px',
+                        borderRadius: '999px',
+                        backgroundColor: esPoltrona ? '#f59e0b' : isDark ? '#52525b' : '#94a3b8',
+                      }}
+                    />
+
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: '2.5px',
+                        right: '2.5px',
+                        top: 0,
+                        bottom: '2px',
+                        borderRadius: '11px 11px 8px 8px',
+                        background: esPoltrona
+                          ? isDark
+                            ? 'linear-gradient(180deg, rgba(245,158,11,0.3) 0%, rgba(217,119,6,0.22) 100%)'
+                            : 'linear-gradient(180deg, #fef3c7 0%, #fde68a 100%)'
+                          : isDark
+                            ? 'linear-gradient(180deg, #27272f 0%, #1c1c23 100%)'
+                            : 'linear-gradient(180deg, #ffffff 0%, #eff6ff 100%)',
+                        border: esPoltrona
+                          ? '1.5px solid #f59e0b'
+                          : isDark
+                            ? '1.5px solid #3f3f46'
+                            : '1.5px solid #93c5fd',
+                        boxShadow: '0 2px 4px rgba(15,23,42,0.08)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '3px 2px 3px',
+                      }}
+                    >
+                      {modo === 'editar' && !soloLectura && esAsientoReal ? (
+                        <input
+                          type="text"
+                          value={asiento.numero ?? ''}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => cambiarNumeroEnVivo(asiento.id, e.target.value)}
+                          style={{
+                            width: '100%',
+                            textAlign: 'center',
+                            fontSize: '11px',
+                            fontWeight: 800,
+                            border: 'none',
+                            outline: 'none',
+                            background: 'transparent',
+                            color: esPoltrona ? '#92400e' : isDark ? '#f8fafc' : '#0D3B8E',
+                            padding: 0,
+                          }}
+                        />
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                            lineHeight: 1.1,
+                            color: esPoltrona
+                              ? isDark ? '#fcd34d' : '#92400e'
+                              : isDark ? '#e2e8f0' : '#0D3B8E',
+                          }}
+                        >
+                          {numStr}
+                        </span>
+                      )}
+
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: '86%',
+                          height: '9px',
+                          borderRadius: '5px',
+                          backgroundColor: esPoltrona
+                            ? isDark ? 'rgba(245,158,11,0.55)' : '#fbbf24'
+                            : isDark ? '#3f3f46' : '#bfdbfe',
+                        }}
+                      />
+                    </div>
+
+                    {esPoltrona && (
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          top: '-5px',
+                          right: '-4px',
+                          width: '15px',
+                          height: '15px',
+                          borderRadius: '50%',
+                          backgroundColor: '#f59e0b',
+                          color: '#ffffff',
+                          fontSize: '9px',
+                          fontWeight: 900,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                        }}
+                      >
+                        ★
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            {!soloLectura && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-                {/* GRUPO 1: Modificadores estructurales */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', backgroundColor: isDark ? '#27272a' : '#e2e8f0', padding: '6px', borderRadius: '12px', gap: '8px', border: isDark ? '1px solid rgba(255,255,255,0.1)' : 'none' }}>
-                    <button
-                        type="button"
-                        onClick={() => setModo(modo === 'insertar' ? 'normal' : 'insertar')}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: modo === 'insertar' ? (isDark ? '#4ade80' : '#15803d') : (isDark ? '#f8fafc' : '#475569'), backgroundColor: modo === 'insertar' ? (isDark ? 'rgba(34, 197, 94, 0.25)' : '#f0fdf4') : 'transparent', border: modo === 'insertar' ? (isDark ? '1px solid #22c55e' : '1px solid #86efac') : 'none', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Haz clic en una posición para insertar un asiento ahí">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>add_circle</span> Añadir
-                    </button>
-                    <div style={{ width: '1px', height: '24px', backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : '#cbd5e1' }}></div>
-                    <button
-                        type="button"
-                        onClick={eliminarUltimo}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: isDark ? '#f8fafc' : '#475569', backgroundColor: 'transparent', border: 'none', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Elimina el último asiento añadido">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>do_not_disturb_on</span> Quitar
-                    </button>
-                    <div style={{ width: '1px', height: '24px', backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : '#cbd5e1' }}></div>
-                    <button
-                        type="button"
-                        onClick={toggleAsientoCentralFondo}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: isDark ? '#f8fafc' : '#475569', backgroundColor: 'transparent', border: 'none', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Activa silla central exclusiva en la última fila">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>weekend</span> +Fondo
-                    </button>
-                </div>
-
-                {/* GRUPO 2: Modos de Herramientas */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', backgroundColor: isDark ? '#27272a' : '#e2e8f0', padding: '6px', borderRadius: '12px', gap: '8px', border: isDark ? '1px solid rgba(255,255,255,0.1)' : 'none' }}>
-                    <button
-                        type="button"
-                        onClick={() => setModo(modo === 'poltrona' ? 'normal' : 'poltrona')}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: modo === 'poltrona' ? (isDark ? '#fbbf24' : '#d97706') : (isDark ? '#f8fafc' : '#475569'), backgroundColor: modo === 'poltrona' ? (isDark ? 'rgba(245, 158, 11, 0.25)' : '#fffbeb') : 'transparent', border: modo === 'poltrona' ? (isDark ? '1px solid #f59e0b' : '1px solid #fde68a') : '1px solid transparent', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Marca asientos como poltrona (asientos premium)">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>airline_seat_recline_extra</span> Poltrona
-                    </button>
-                    <div style={{ width: '1px', height: '24px', backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : '#cbd5e1' }}></div>
-                    <button
-                        type="button"
-                        onClick={() => setModo(modo === 'editar' ? 'normal' : 'editar')}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: modo === 'editar' ? (isDark ? '#60a5fa' : '#1d4ed8') : (isDark ? '#f8fafc' : '#475569'), backgroundColor: modo === 'editar' ? (isDark ? 'rgba(59, 130, 246, 0.25)' : '#ffffff') : 'transparent', border: modo === 'editar' ? (isDark ? '1px solid #3b82f6' : '1px solid #bfdbfe') : '1px solid transparent', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Modifica numeración">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>edit_document</span> Editar
-                    </button>
-                    <div style={{ width: '1px', height: '24px', backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : '#cbd5e1' }}></div>
-                    <button
-                        type="button"
-                        onClick={() => setModo(modo === 'vaciar' ? 'normal' : 'vaciar')}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: modo === 'vaciar' ? (isDark ? '#f87171' : '#b91c1c') : (isDark ? '#f8fafc' : '#475569'), backgroundColor: modo === 'vaciar' ? (isDark ? 'rgba(239, 68, 68, 0.25)' : '#fef2f2') : 'transparent', border: modo === 'vaciar' ? (isDark ? '1px solid #ef4444' : '1px solid #fecaca') : '1px solid transparent', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Activa modo borrador de asientos">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>ink_eraser</span> Vaciar
-                    </button>
-                    <div style={{ width: '1px', height: '24px', backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : '#cbd5e1' }}></div>
-                    <button
-                        type="button"
-                        onClick={() => setModo(modo === 'baño' ? 'normal' : 'baño')}
-                        style={{ cursor: 'pointer', display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', padding: '10px 16px', fontSize: '14px', fontWeight: 'bold', color: modo === 'baño' ? (isDark ? '#c084fc' : '#7e22ce') : (isDark ? '#f8fafc' : '#475569'), backgroundColor: modo === 'baño' ? (isDark ? 'rgba(168, 85, 247, 0.25)' : '#faf5ff') : 'transparent', border: modo === 'baño' ? (isDark ? '1px solid #a855f7' : '1px solid #e9d5ff') : '1px solid transparent', borderRadius: '8px', transition: 'all 0.2s', minWidth: 'max-content' }}
-                        title="Asignar baño a una posición">
-                        <span className="material-symbols-outlined" style={{ fontSize: '20px', marginRight: '8px' }}>wc</span> Baño
-                    </button>
-                </div>
+            {/* Parte trasera con luces rojas */}
+            <div
+              className="mt-3 pt-2.5 flex items-center justify-between gap-2"
+              style={{ borderTop: isDark ? '1px solid #27272a' : '1px solid #e2e8f0' }}
+            >
+              <span className="w-7 h-1.5 rounded-full bg-red-500/80" />
+              <span className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-slate-400">
+                Parte trasera
+              </span>
+              <span className="w-7 h-1.5 rounded-full bg-red-500/80" />
             </div>
-            )}
+          </div>
         </div>
+      </div>
 
-        {/* ÁREA DE DISEÑO RESPONSIVA */}
-        <div style={{ flex: 1, position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', overflowY: 'auto', minHeight: '500px', padding: '40px 24px', backgroundImage: isDark ? 'radial-gradient(#27272a 1px, transparent 1px)' : 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '24px 24px', backgroundColor: isDark ? '#09090b' : '#f8fafc' }}>
-            
-            {/* CARROCERÍA DEL BUS */}
-            <div style={{ position: 'relative', width: '100%', maxWidth: '360px', backgroundColor: isDark ? '#121215' : '#ffffff', borderRadius: '48px', padding: '24px 20px 28px 20px', boxShadow: isDark ? '0 20px 50px -12px rgba(0,0,0,0.6)' : '0 20px 50px -12px rgba(0,0,0,0.15)', border: isDark ? '8px solid #27272a' : '8px solid #f1f5f9' }}>
-                
-                {/* Sombra de Toldo / Parabrisas */}
-                <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '180px', height: '40px', background: isDark ? 'linear-gradient(to bottom, rgba(39, 39, 42, 0.8), transparent)' : 'linear-gradient(to bottom, rgba(226, 232, 240, 0.6), transparent)', borderBottomLeftRadius: '32px', borderBottomRightRadius: '32px' }}></div>
-                
-                {/* Zona de Cabina */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '32px', marginTop: '12px', paddingBottom: '20px', borderBottom: isDark ? '2px dashed #27272a' : '2px dashed #e2e8f0', position: 'relative' }}>
-                    <div style={{ width: '56px', height: '56px', background: 'linear-gradient(135deg, #334155, #0f172a)', color: '#ffffff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', transform: 'rotate(-12deg)', border: isDark ? '4px solid #18181b' : '4px solid #f8fafc' }}>
-                        <span className="material-symbols-outlined" style={{ fontSize: '28px' }}>steering_wheel_heat</span>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', opacity: 0.6 }}>
-                        <span style={{ fontSize: '12px', fontWeight: 900, color: isDark ? '#cbd5e1' : '#64748b', letterSpacing: '0.25em' }}>FRENTE</span>
-                        <div style={{ width: '40px', height: '6px', backgroundColor: isDark ? '#3f3f46' : '#cbd5e1', borderRadius: '9999px', marginTop: '6px' }}></div>
-                    </div>
-                </div>
+      {/* ── DERECHA: Panel de Herramientas de Configuración (oculto en soloLectura) ── */}
+      {!soloLectura && (
+        <div
+          style={{
+            backgroundColor: isDark ? '#141418' : '#ffffff',
+            border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #e2e8f0',
+            borderRadius: '22px',
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '18px',
+          }}
+        >
+          <div>
+            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: isDark ? '#f8fafc' : '#0f172a' }}>
+              Herramientas de Configuración
+            </h4>
+            <p style={{ margin: '4px 0 0', fontSize: '12px', color: isDark ? '#94a3b8' : '#64748b' }}>
+              {herramientaActiva?.desc}
+            </p>
+          </div>
 
-                {/* GRID DE ASIENTOS CON GRID NATIVO */}
-                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columnas}, 1fr)`, rowGap: '12px', columnGap: '8px', paddingBottom: '12px' }}>
-                    {asientos.map((asiento, idx) => {
-                        const esAsientoReal = !asiento.esPasillo && !asiento.vacio && !asiento.esBano;
-                        const esBaño = asiento.esBano;
-                        const col = idx % 5;
-                        
-                        // Lógica de detección de par para span 2
-                        const esParteIzquierda = esBaño && (col === 0 || col === 3) && asientos[idx + 1]?.esBano;
-                        const esParteDerecha = esBaño && (col === 1 || col === 4) && asientos[idx - 1]?.esBano;
-
-                        // Si es la parte derecha de un baño doble, no lo renderizamos (el span 2 del anterior ocupará su lugar)
-                        if (esParteDerecha) return null;
-
-                        const bgColor = esBaño
-                           ? (isDark ? 'rgba(168, 85, 247, 0.25)' : '#faf5ff')
-                           : asiento.esPasillo 
-                               ? (modo === 'vaciar' ? (isDark ? 'rgba(239, 68, 68, 0.3)' : 'rgba(254, 226, 226, 0.8)') : 'transparent')
-                                : (asiento.vacio ? (isDark ? '#18181b' : '#f8fafc') : (asiento.esPoltrona ? (isDark ? 'linear-gradient(to bottom, #78350f, #451a03)' : 'linear-gradient(to bottom, #fef3c7, #fde68a)') : (isDark ? 'linear-gradient(to bottom, #27272a, #18181b)' : 'linear-gradient(to bottom, #ffffff, #f1f5f9)')));
-                        
-                        const borderColor = esBaño
-                           ? (isDark ? '2px solid #a855f7' : '2px solid #d8b4fe')
-                           : asiento.esPasillo
-                               ? (modo === 'vaciar' ? (isDark ? '2px dashed #ef4444' : '2px dashed #fca5a5') : '1px solid transparent')
-                               : (asiento.vacio ? (isDark ? '2px dashed #3f3f46' : '2px dashed #cbd5e1') : (asiento.esPoltrona ? '2px solid #f59e0b' : (isDark ? '1px solid #3f3f46' : '1px solid #cbd5e1')));
-
-                        const colorTxt = esBaño ? (isDark ? '#d8b4fe' : '#7e22ce') : (asiento.esPasillo ? 'transparent' : (asiento.vacio ? (isDark ? '#71717a' : '#94a3b8') : (asiento.esPoltrona ? (isDark ? '#fef08a' : '#92400e') : (isDark ? '#ffffff' : '#0f172a'))));
-
-                        return (
-                            <div
-                                key={asiento.id}
-                                onClick={(e) => interactuarAsiento(asiento.id, e)}
-                                draggable={!soloLectura && modo === 'normal'}
-                                onDragStart={(e) => handleDragStart(e, asiento.id)}
-                                onDragOver={(e) => e.preventDefault()}
-                                onDrop={(e) => handleDrop(e, asiento.id)}
-                                onMouseEnter={(e) => {
-                                    if (soloLectura) return;
-                                    if (modo !== 'editar' && !asiento.esPasillo) {
-                                        gsap.to(e.currentTarget, { 
-                                            y: -4, 
-                                            scale: 1.05,
-                                            duration: 0.2, 
-                                            ease: 'power2.out' 
-                                        });
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    if (soloLectura) return;
-                                    if (modo !== 'editar') {
-                                        gsap.to(e.currentTarget, { 
-                                            y: 0, 
-                                            scale: 1,
-                                            duration: 0.2 
-                                        });
-                                    }
-                                }}
-                                className="group transition-all duration-200"
-                                style={{
-                                    position: 'relative',
-                                    aspectRatio: esParteIzquierda ? 'auto' : '1',
-                                    gridColumn: esParteIzquierda ? 'span 2' : 'auto',
-                                    borderRadius: '10px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '14px',
-                                    fontWeight: 900,
-                                    userSelect: 'none',
-                                    background: bgColor,
-                                    border: borderColor,
-                                    boxSizing: 'border-box',
-                                    color: `${colorTxt} !important`,
-                                    boxShadow: (esAsientoReal || esBaño) ? (isDark ? '0 2px 6px rgba(0,0,0,0.5)' : '0 2px 4px rgba(0,0,0,0.1), 0 1px 1px rgba(0,0,0,0.05)') : 'none',
-                                    transform: 'translateY(0)',
-                                    cursor: soloLectura ? 'default' : ((modo === 'editar' || modo === 'baño' || modo === 'vaciar' || modo === 'poltrona') ? 'pointer' : (modo === 'insertar' ? 'copy' : 'grab')),
-                                    padding: '0 8px',
-                                    minHeight: '40px',
-                                    width: '100%',
-                                    outline: 'none',
-                                    overflow: 'visible'
-                                }}
-                            >
-                                {/* ICONO DE BAÑO */}
-                                {esBaño ? (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: isDark ? '#d8b4fe' : '#7e22ce' }}>
-                                        <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>wc</span>
-                                        {esParteIzquierda && <span style={{ fontSize: '12px', fontWeight: 'bold', letterSpacing: '1px' }}>BAÑO</span>}
-                                    </div>
-                                ) : (
-                                    /* INPUT INLINE EN TIEMPO REAL */
-                                    modo === 'editar' && !asiento.esPasillo ? (
-                                        <input 
-                                            type="text" 
-                                            value={asiento.numero || ''}
-                                            onChange={(e) => cambiarNumeroEnVivo(asiento.id, e.target.value)}
-                                            onClick={(e) => e.stopPropagation()}
-                                            style={{ 
-                                                width: '85%', height: '85%', textAlign: 'center', 
-                                                background: isDark ? '#1e3a8a' : '#e0e7ff', border: '1px solid #6366f1', 
-                                                borderRadius: '6px', fontSize: '13px', fontWeight: 'bold', 
-                                                color: isDark ? '#ffffff' : '#1e3a8a', padding: '0', margin: 0, outline: 'none' 
-                                            }}
-                                            autoFocus
-                                        />
-                                    ) : (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: colorTxt }}>
-                                            <span style={{ color: colorTxt, fontWeight: 900 }}>
-                                              {!asiento.esPasillo && (asiento.vacio ? 'X' : asiento.numero)}
-                                            </span>
-                                            {asiento.esPoltrona && !asiento.vacio && !asiento.esPasillo && (
-                                                <span className="material-symbols-outlined" style={{ fontSize: '14px', color: '#f59e0b' }}>star</span>
-                                            )}
-                                        </div>
-                                    )
-                                )}
-                                
-                                {/* Indicador de inserción */}
-                                {modo === 'insertar' && !soloLectura && (
-                                    <div style={{ 
-                                        position: 'absolute', 
-                                        top: '-8px', 
-                                        left: '50%', 
-                                        transform: 'translateX(-50%)', 
-                                        width: '0', 
-                                        height: '0', 
-                                        borderLeft: '6px solid transparent', 
-                                        borderRight: '6px solid transparent', 
-                                        borderTop: '8px solid #22c55e',
-                                        pointerEvents: 'none',
-                                        opacity: 0.8
-                                    }}></div>
-                                )}
-                                
-                                {/* Reflexión 3D superior del asiento */}
-                                {(esAsientoReal || esBaño) && modo === 'normal' && !soloLectura && (
-                                    <div style={{ position: 'absolute', top: '2px', width: '70%', height: '3px', backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: '9999px', pointerEvents: 'none' }}></div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
+          <div>
+            <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+              Modo de edición
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {herramientas.map((h) => {
+                const activo = modo === h.id;
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => setModo(activo && h.id !== 'normal' ? 'normal' : h.id)}
+                    className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      activo
+                        ? h.activeClass
+                        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#0D3B8E]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]">{h.icono}</span>
+                    <span className="truncate">{h.label}</span>
+                  </button>
+                );
+              })}
             </div>
+          </div>
+
+          <div>
+            <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+              Estructura del bus
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={toggleAsientoCentralFondo}
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#0D3B8E] transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[17px] text-[#0D3B8E] dark:text-blue-400">weekend</span>
+                +Silla fondo
+              </button>
+              <button
+                type="button"
+                onClick={eliminarUltimo}
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-rose-600 dark:text-rose-400 hover:border-rose-400 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[17px]">remove_circle</span>
+                Quitar último
+              </button>
+            </div>
+          </div>
+
+          <div
+            style={{
+              borderRadius: '16px',
+              padding: '14px',
+              backgroundColor: isDark ? '#1b1b22' : '#f8fafc',
+              border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid #e2e8f0',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '8px',
+              textAlign: 'center',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: isDark ? '#f8fafc' : '#0D3B8E' }}>
+                {totalSillas}
+              </div>
+              <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                Sillas
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: '#d97706' }}>
+                {totalPoltronas}
+              </div>
+              <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                Poltronas
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 800, color: isDark ? '#c084fc' : '#7e22ce' }}>
+                {totalBanos > 0 ? totalBanos : totalFilas}
+              </div>
+              <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                {totalBanos > 0 ? 'Baños WC' : 'Filas'}
+              </div>
+            </div>
+          </div>
         </div>
-        {/* PIE DE PÁGINA (ESTADÍSTICAS) */}
-        <div style={{ backgroundColor: '#ffffff', borderTop: '1px solid #f1f5f9', padding: '16px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
-            <div style={{ fontSize: '14px', color: '#64748b', fontWeight: 600 }}>
-                Visualización de Asignación
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '16px', height: '16px', borderRadius: '4px', background: 'linear-gradient(to bottom, #ffffff, #f1f5f9)', border: '1px solid #cbd5e1', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', position: 'relative' }}>
-                        <div style={{ position: 'absolute', top: '1px', left: '50%', transform: 'translateX(-50%)', width: '60%', height: '2px', backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: '9999px' }}></div>
-                    </div>
-                    <span style={{ fontSize: '14px', color: '#475569', fontWeight: 600 }}>
-                        Disponibles: <span style={{ color: '#0f172a' }}>{asientos.filter(a => !a.esPasillo && !a.vacio && !a.esBano).length}</span>
-                    </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '16px', height: '16px', borderRadius: '4px', background: 'linear-gradient(to bottom, #fef3c7, #fde68a)', border: '1px solid #f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                         <span className="material-symbols-outlined" style={{ fontSize: '10px', color: '#92400e' }}>star</span>
-                    </div>
-                    <span style={{ fontSize: '14px', color: '#475569', fontWeight: 600 }}>
-                        Poltronas: <span style={{ color: '#0f172a' }}>{asientos.filter(a => a.esPoltrona && !a.vacio && !a.esPasillo && !a.esBano).length}</span>
-                    </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '16px', height: '16px', borderRadius: '4px', backgroundColor: '#faf5ff', border: '1px solid #d8b4fe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                         <span className="material-symbols-outlined" style={{ fontSize: '10px', color: '#7e22ce' }}>wc</span>
-                    </div>
-                    <span style={{ fontSize: '14px', color: '#64748b', fontWeight: 600 }}>
-                        Baños: {asientos.filter((a, idx) => a.esBano && (idx % 5 === 0 || idx % 5 === 3)).length}
-                    </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '16px', height: '16px', borderRadius: '4px', backgroundColor: '#f8fafc', border: '2px dashed #cbd5e1' }}></div>
-                    <span style={{ fontSize: '14px', color: '#64748b', fontWeight: 600 }}>
-                        Ocultos: {asientos.filter(a => !a.esPasillo && a.vacio && !a.esBano).length}
-                    </span>
-                </div>
-            </div>
-        </div>
+      )}
     </div>
   );
 }
