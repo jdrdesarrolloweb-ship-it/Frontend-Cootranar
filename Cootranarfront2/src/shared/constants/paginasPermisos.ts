@@ -102,16 +102,14 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', seccion: 'Contabilidad', icono: 'account_tree' },
   { ruta: ROUTES.CONT_TERCEROS, label: 'Terceros', seccion: 'Contabilidad', icono: 'groups' },
   { ruta: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', seccion: 'Contabilidad', icono: 'settings' },
-
-  // Extractos de buses
-  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Extractos de buses', icono: 'request_quote' },
-  { ruta: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', seccion: 'Extractos de buses', icono: 'receipt_long' },
-  { ruta: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', seccion: 'Extractos de buses', icono: 'airport_shuttle' },
-  { ruta: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', seccion: 'Extractos de buses', icono: 'swap_horiz' },
-  { ruta: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', seccion: 'Extractos de buses', icono: 'storefront' },
-  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Extractos de buses', icono: 'contact_page' },
-  { ruta: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', seccion: 'Extractos de buses', icono: 'directions_bus' },
-  { ruta: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', seccion: 'Extractos de buses', icono: 'tune' },
+  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Contabilidad', icono: 'request_quote' },
+  { ruta: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', seccion: 'Contabilidad', icono: 'receipt_long' },
+  { ruta: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', seccion: 'Contabilidad', icono: 'airport_shuttle' },
+  { ruta: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', seccion: 'Contabilidad', icono: 'swap_horiz' },
+  { ruta: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', seccion: 'Contabilidad', icono: 'storefront' },
+  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Contabilidad', icono: 'contact_page' },
+  { ruta: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', seccion: 'Contabilidad', icono: 'directions_bus' },
+  { ruta: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', seccion: 'Contabilidad', icono: 'tune' },
 
   // Fidelización y Web
   { ruta: ROUTES.CONFIGURACION_MILLAS, label: 'Programa de Millas', seccion: 'Fidelización y Web', icono: 'loyalty' },

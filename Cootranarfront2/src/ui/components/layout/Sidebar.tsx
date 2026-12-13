@@ -173,13 +173,6 @@ const sections: NavSection[] = [
       { path: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', icon: 'account_tree', descripcion: 'PUC, cuentas por operación, centros de costo y niveles.' },
       { path: ROUTES.CONT_TERCEROS, label: 'Terceros', icon: 'groups', descripcion: 'Clientes, proveedores y empleados con NIT/DV.' },
       { path: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', icon: 'settings', descripcion: 'Períodos, cierre anual, excedentes, parámetros, resoluciones DIAN y auditoría.' },
-    ],
-  },
-  {
-    id: 'extractos',
-    title: 'Extractos de buses',
-    icon: 'directions_bus',
-    items: [
       { path: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', icon: 'request_quote', descripcion: 'Liquidación mensual de cada bus de socio: ingresos, descuentos, cargos, neto y pago.' },
       { path: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', icon: 'receipt_long', descripcion: 'Combustible, conduces, taller, anticipos, almacén y nómina del conductor.' },
       { path: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', icon: 'airport_shuttle', descripcion: 'Servicios especiales contratados (VH10).' },
