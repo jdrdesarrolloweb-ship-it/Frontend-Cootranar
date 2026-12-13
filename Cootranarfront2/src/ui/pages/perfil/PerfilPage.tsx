@@ -88,7 +88,12 @@ export const PerfilPage: React.FC = () => {
         if (data.documento) setDocumento(data.documento);
         if (data.tipodocumento) setTipoDocumento(data.tipodocumento);
         if (data.nombrerol) setCargo(data.nombrerol);
-        if (data.fotoperfil) setFotoUrl(data.fotoperfil);
+        if (data.fotoperfil) {
+          setFotoUrl(data.fotoperfil);
+          if (user && user.fotoperfil !== data.fotoperfil) {
+            setUser({ ...user, fotoperfil: data.fotoperfil });
+          }
+        }
       }
     } catch (err) {
       console.warn('Cargando perfil desde sesión local:', err);
@@ -135,6 +140,33 @@ export const PerfilPage: React.FC = () => {
     setMensajeExito('Foto de perfil eliminada y restablecida.');
   };
 
+  /** Comprime una imagen a máx. 640x640 JPEG (~50-90 KB) para respaldo directo en BD sin perder nitidez. */
+  const comprimirImagenBase64 = (dataUrl: string): Promise<string> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 640;
+        let { width, height } = img;
+        if (width > MAX || height > MAX) {
+          const ratio = Math.min(MAX / width, MAX / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+
   const handleGuardarPerfil = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -144,7 +176,7 @@ export const PerfilPage: React.FC = () => {
     try {
       let nuevaFotoUrl = fotoUrl;
 
-      // 1. Si hay archivo físico seleccionado, enviarlo como multipart a la BD / backend
+      // 1. Subir la foto al servidor (multipart primero; si falla, respaldo comprimido directo a BD)
       const archivoFisico = fileInputRef.current?.files?.[0];
       if (archivoFisico) {
         const formData = new FormData();
@@ -155,21 +187,25 @@ export const PerfilPage: React.FC = () => {
             nuevaFotoUrl = res.urlFoto || res.fotoperfil;
           }
         } catch (backendErr) {
-          console.warn('Error al subir multipart, guardando directamente en BD:', backendErr);
+          console.warn('Error al subir multipart, intentando guardado directo comprimido en BD:', backendErr);
           if (fotoUrl) {
-            await perfilApi.actualizarFotoDirecta(fotoUrl).catch(() => {});
+            const comprimida = fotoUrl.startsWith('data:image')
+              ? await comprimirImagenBase64(fotoUrl)
+              : fotoUrl;
+            const resDirecta = await perfilApi.actualizarFotoDirecta(comprimida);
+            nuevaFotoUrl = resDirecta?.urlFoto || resDirecta?.fotoperfil || comprimida;
           }
         }
       } else if (fotoUrl) {
-        // Guardar la foto en base de datos
-        try {
-          await perfilApi.actualizarFotoDirecta(fotoUrl);
-        } catch (backendErr) {
-          console.warn('Error al guardar foto directa en BD:', backendErr);
-        }
+        const valorEnviar = fotoUrl.startsWith('data:image')
+          ? await comprimirImagenBase64(fotoUrl)
+          : fotoUrl;
+        const resDirecta = await perfilApi.actualizarFotoDirecta(valorEnviar);
+        nuevaFotoUrl = resDirecta?.urlFoto || resDirecta?.fotoperfil || valorEnviar;
       }
 
-      // 2. Actualizar estado del usuario en sesión
+      // 2. Actualizar estado del usuario en sesión con la URL confirmada por el servidor
+      setFotoUrl(nuevaFotoUrl);
       if (user) {
         const usuarioActualizado = {
           ...user,
@@ -180,9 +216,12 @@ export const PerfilPage: React.FC = () => {
         setUser(usuarioActualizado);
       }
 
-      setMensajeExito('¡Perfil y foto de perfil guardados en la base de datos!');
-    } catch (err) {
-      setMensajeError('No se pudieron guardar los cambios. Intenta nuevamente.');
+      setMensajeExito('¡Perfil y foto guardados en la base de datos! Ya se sincronizarán en todos tus dispositivos.');
+    } catch (err: any) {
+      const detalle = err?.response?.data?.message || err?.message || '';
+      setMensajeError(
+        `No se pudo guardar la foto en el servidor${detalle ? ` (${detalle})` : ''}. Intenta nuevamente.`
+      );
     } finally {
       setSaving(false);
     }

@@ -31,14 +31,19 @@ export const perfilApi = {
   actualizarFotoPerfil: async (formData: FormData) => {
     const res = await httpClient.put('/usuarios/foto-perfil', formData, {
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'Content-Type': undefined,
       },
+      timeout: 30000,
     });
     return res.data?.data || res.data;
   },
 
   actualizarFotoDirecta: async (fotoperfil: string | null) => {
-    const res = await httpClient.put('/usuarios/foto-perfil', { fotoperfil, eliminar: fotoperfil === null });
+    const res = await httpClient.put(
+      '/usuarios/foto-perfil',
+      { fotoperfil, eliminar: fotoperfil === null },
+      { timeout: 30000 }
+    );
     return res.data?.data || res.data;
   },
 
