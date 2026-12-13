@@ -1123,67 +1123,94 @@ export function SeleccionAsientosPage() {
       )}
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pb-28 lg:pb-10 space-y-4">
-        {/* ── 1. Barra Horizontal Compacta de Detalles del Viaje ── */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={imagenDestino}
-              alt={`Ciudad de ${state.destino}`}
-              className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl object-cover shrink-0 border border-slate-200/70 dark:border-slate-700"
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 leading-tight">
-                  <span>{state.origen}</span>
-                  <span className="material-symbols-outlined text-[#0e3a8c] dark:text-blue-400 text-base">arrow_forward</span>
-                  <span>{state.destino}</span>
-                </h2>
-                {detalle?.tipoBus.nombre && (
-                  <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200">
-                    {detalle.tipoBus.nombre}
-                  </span>
-                )}
+        {/* ── 1. Barra Horizontal Premium de Detalles del Viaje (estilo pase de abordar) ── */}
+        <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#0e3a8c] via-blue-500 to-amber-400"
+          />
+          <div className="pl-5 pr-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              {/* Miniatura del bus con marco elevado */}
+              <div className="relative w-16 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs bg-slate-100 dark:bg-slate-900">
+                <img
+                  src={imagenDestino}
+                  alt={`Ciudad de ${state.destino}`}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                <span className="inline-flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">schedule</span>
-                  {state.fecha} · {state.hora}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">directions_bus</span>
-                  {s.movil} {detalle?.vehiculo.numeromovil ?? state.movil} ({detalle?.vehiculo.placa ?? state.placa})
-                </span>
-                {detalle?.tipoServicio?.nombre && (
-                  <span className="hidden md:inline-flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">confirmation_number</span>
-                    {detalle.tipoServicio.nombre}
+
+              {/* Ruta + metadatos estructurados */}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 tracking-tight leading-tight">
+                    <span>{state.origen}</span>
+                    <span className="inline-flex items-center gap-1 text-[#0e3a8c] dark:text-blue-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0e3a8c] dark:bg-blue-400" />
+                      <span className="w-5 sm:w-7 h-[2px] rounded-full bg-gradient-to-r from-[#0e3a8c] to-amber-500 dark:from-blue-400 dark:to-amber-400" />
+                      <span className="material-symbols-outlined text-base -ml-1">arrow_forward</span>
+                    </span>
+                    <span>{state.destino}</span>
+                  </h2>
+
+                  {detalle?.tipoBus.nombre && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-50 dark:bg-blue-900/40 text-[#0e3a8c] dark:text-blue-300 border border-blue-200/70 dark:border-blue-700/50">
+                      <span className="material-symbols-outlined text-[13px]">workspace_premium</span>
+                      {detalle.tipoBus.nombre}
+                    </span>
+                  )}
+                </div>
+
+                {/* Chips informativos limpios */}
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 text-[11.5px] font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">calendar_month</span>
+                    {state.fecha}
+                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{state.hora}</span>
                   </span>
-                )}
+
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 text-[11.5px] font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="material-symbols-outlined text-[14px] text-[#0e3a8c] dark:text-blue-400">directions_bus</span>
+                    <span>{s.movil} {detalle?.vehiculo.numeromovil ?? state.movil}</span>
+                    <span className="text-[10.5px] font-mono px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                      {detalle?.vehiculo.placa ?? state.placa}
+                    </span>
+                  </span>
+
+                  {detalle?.tipoServicio?.nombre && (
+                    <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 text-[11.5px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span className="material-symbols-outlined text-[14px] text-amber-500">airline_seat_recline_extra</span>
+                      {detalle.tipoServicio.nombre}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 ml-auto">
-            {misAsientosComprados.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-xs font-bold">
-                <span className="text-amber-500 font-black">★</span>
-                {misAsientosComprados.length === 1 ? s.yaTienesAsiento : s.yaTienesAsientos} #{misAsientosComprados.join(', #')}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
+              {misAsientosComprados.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-xs font-bold shadow-2xs">
+                  <span className="text-amber-500 font-black">★</span>
+                  {misAsientosComprados.length === 1 ? s.yaTienesAsiento : s.yaTienesAsientos} #{misAsientosComprados.join(', #')}
+                </span>
+              )}
 
-            {segundosRestantes !== null && (
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold border ${
-                  segundosRestantes < 60
-                    ? 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800'
-                    : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                }`}
-                title={`${s.timerMsg} ${formatCountdown(segundosRestantes)} ${s.timerConfirma}`}
-              >
-                <span className="material-symbols-outlined text-sm">timer</span>
-                {formatCountdown(segundosRestantes)}
-              </span>
-            )}
+              {segundosRestantes !== null && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border shadow-2xs ${
+                    segundosRestantes < 60
+                      ? 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800'
+                      : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                  }`}
+                  title={`${s.timerMsg} ${formatCountdown(segundosRestantes)} ${s.timerConfirma}`}
+                >
+                  <span className="material-symbols-outlined text-sm">timer</span>
+                  {formatCountdown(segundosRestantes)}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

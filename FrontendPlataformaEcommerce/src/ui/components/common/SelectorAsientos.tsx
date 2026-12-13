@@ -182,11 +182,11 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
             </svg>
           </div>
 
-          {/* ── Cabina del Conductor (izquierda) + Frente + Entrada (derecha) ── */}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-3 mb-3 border-b-2 border-dashed border-slate-200/90 dark:border-slate-700/80">
+          {/* ── Cabina del Conductor (izquierda) + Frente + Puerta de Entrada (derecha) ── */}
+          <div className="relative flex items-stretch justify-between gap-2 pb-3 mb-3 border-b-2 border-dashed border-slate-200/90 dark:border-slate-700/80">
             {/* Cabina del conductor con timón y silla */}
-            <div className="flex items-center gap-2 bg-slate-200/65 dark:bg-slate-800/85 border border-slate-300/70 dark:border-slate-700 rounded-2xl px-2.5 py-2">
-              <svg aria-hidden="true" viewBox="0 0 42 46" className="w-9 h-10 shrink-0">
+            <div className="flex-1 min-w-0 flex items-center gap-2 bg-slate-100/90 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700 rounded-2xl px-2.5 py-2">
+              <svg aria-hidden="true" viewBox="0 0 42 46" className="w-8 h-9 shrink-0">
                 {/* Timón */}
                 <circle cx="21" cy="11" r="8.5" fill="none" stroke="#334155" strokeWidth="2.8" className="dark:stroke-slate-300" />
                 <line x1="13.5" y1="12" x2="28.5" y2="12" stroke="#475569" strokeWidth="2" className="dark:stroke-slate-400" />
@@ -200,39 +200,46 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
                 <rect x="33" y="23" width="3" height="11" rx="1.5" fill="#334155" className="dark:fill-slate-400" />
               </svg>
               <div className="min-w-0">
-                <span className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">
+                <span className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 leading-tight truncate">
                   Conductor
                 </span>
-                <span className="block text-[8.5px] font-semibold text-slate-400 dark:text-slate-500">
+                <span className="block text-[8px] font-semibold text-slate-400 dark:text-slate-500">
                   Cabina
                 </span>
               </div>
             </div>
 
             {/* Indicador central Frente / TV */}
-            <div className="flex flex-col items-center justify-center px-1 text-slate-400 dark:text-slate-500">
-              <span className="material-symbols-outlined text-base leading-none">tv</span>
-              <span className="text-[8px] font-extrabold uppercase tracking-widest mt-0.5">
+            <div className="flex flex-col items-center justify-center px-1 shrink-0 text-slate-400 dark:text-slate-500">
+              <span className="material-symbols-outlined text-[17px] leading-none">tv</span>
+              <span className="text-[7.5px] font-extrabold uppercase tracking-wider mt-0.5 whitespace-nowrap">
                 Frente
               </span>
             </div>
 
-            {/* Puerta de entrada + escalones a la derecha */}
-            <div className="relative flex items-center justify-end gap-2 bg-slate-200/55 dark:bg-slate-800/75 border border-slate-300/70 dark:border-slate-700 rounded-2xl px-2.5 py-2 overflow-hidden">
-              <div className="text-right">
-                <span className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 leading-tight">
+            {/* Zona de Entrada / Escalera de abordaje realista a la derecha */}
+            <div className="relative flex-1 min-w-0 flex items-center justify-between gap-1.5 bg-gradient-to-r from-emerald-50/70 via-slate-50 to-emerald-50/90 dark:from-emerald-950/25 dark:via-slate-800/80 dark:to-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl pl-2.5 pr-2 py-2">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 leading-tight">
+                  <span className="material-symbols-outlined text-[12px] leading-none">west</span>
                   Entrada
                 </span>
-                <span className="block text-[8.5px] font-semibold text-slate-400 dark:text-slate-500">
-                  Puerta →
+                <span className="block text-[8px] font-semibold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                  Abordaje
                 </span>
               </div>
-              {/* Escalones de acceso */}
-              <div aria-hidden="true" className="flex flex-col gap-1 shrink-0">
-                <span className="w-5 h-1.5 rounded-sm bg-slate-300 dark:bg-slate-600 block" />
-                <span className="w-5 h-1.5 rounded-sm bg-slate-300/80 dark:bg-slate-600/80 block" />
-                <span className="w-5 h-1.5 rounded-sm bg-slate-300/60 dark:bg-slate-600/60 block" />
-              </div>
+
+              {/* Escalones metálicos de acceso (vista superior arquitectónica) */}
+              <svg aria-hidden="true" viewBox="0 0 28 34" className="w-7 h-8 shrink-0">
+                <rect x="2" y="2" width="24" height="30" rx="4" fill="rgba(148,163,184,0.16)" stroke="rgba(100,116,139,0.35)" strokeWidth="1" />
+                {/* 3 escalones con franja antideslizante */}
+                <rect x="5" y="5" width="18" height="6" rx="1.5" fill="rgba(148,163,184,0.42)" />
+                <line x1="7" y1="8" x2="21" y2="8" stroke="rgba(15,23,42,0.28)" strokeWidth="1" strokeDasharray="2 1.5" />
+                <rect x="5" y="14" width="18" height="6" rx="1.5" fill="rgba(148,163,184,0.58)" />
+                <line x1="7" y1="17" x2="21" y2="17" stroke="rgba(15,23,42,0.3)" strokeWidth="1" strokeDasharray="2 1.5" />
+                <rect x="5" y="23" width="18" height="6" rx="1.5" fill="rgba(16,185,129,0.38)" />
+                <line x1="7" y1="26" x2="21" y2="26" stroke="rgba(5,150,105,0.65)" strokeWidth="1.2" />
+              </svg>
             </div>
           </div>
 
