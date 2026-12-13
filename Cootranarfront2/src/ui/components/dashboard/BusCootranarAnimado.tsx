@@ -39,9 +39,9 @@ const KEYFRAMES = `
 
 @keyframes cootranarWheelSpin {
   0%   { transform: translate(-50%, -50%) rotate(0deg); }
-  82%  { transform: translate(-50%, -50%) rotate(-1118deg); }
-  92%  { transform: translate(-50%, -50%) rotate(-1106deg); }
-  100% { transform: translate(-50%, -50%) rotate(-1110deg); }
+  82%  { transform: translate(-50%, -50%) rotate(-1088deg); }
+  92%  { transform: translate(-50%, -50%) rotate(-1077deg); }
+  100% { transform: translate(-50%, -50%) rotate(-1080deg); }
 }
 
 @keyframes cootranarBrakeLight {
@@ -197,7 +197,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 }}
               />
 
-              {/* Rueda delantera girando en sincronía exacta con el desplazamiento */}
+              {/* Rin delantero girando en sincronía exacta (centrado en el cubo azul, sin tocar la carrocería) */}
               <img
                 src={wheelFront}
                 alt=""
@@ -205,17 +205,17 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 className="cootranar-wheel-spin"
                 style={{
                   position: 'absolute',
-                  left: '25.28%',
-                  top: '81.30%',
-                  width: '8.81%',
-                  height: '24.35%',
+                  left: '24.211%',
+                  top: '83.804%',
+                  width: '5.346%',
+                  height: '14.783%',
                   pointerEvents: 'none',
                   willChange: 'transform',
                   animation: 'cootranarWheelSpin 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
                 }}
               />
 
-              {/* Rueda trasera girando en sincronía exacta con el desplazamiento */}
+              {/* Rin trasero girando en sincronía exacta (centrado en el cubo azul, sin tocar la carrocería) */}
               <img
                 src={wheelRear}
                 alt=""
@@ -223,10 +223,10 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 className="cootranar-wheel-spin"
                 style={{
                   position: 'absolute',
-                  left: '74.45%',
-                  top: '81.30%',
-                  width: '8.81%',
-                  height: '24.35%',
+                  left: '74.765%',
+                  top: '82.923%',
+                  width: '5.189%',
+                  height: '14.348%',
                   pointerEvents: 'none',
                   willChange: 'transform',
                   animation: 'cootranarWheelSpin 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
