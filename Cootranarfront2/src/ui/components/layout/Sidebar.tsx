@@ -239,6 +239,55 @@ const sections: NavSection[] = [
   },
 ];
 
+interface RailGroup {
+  id: string;
+  label: string;
+  icon: string;
+  sectionIds?: string[];
+}
+
+const RAIL_GROUPS: RailGroup[] = [
+  { id: 'todos', label: 'Todos los módulos', icon: 'home' },
+  {
+    id: 'operacion',
+    label: 'Operación y Flota',
+    icon: 'directions_bus',
+    sectionIds: ['taquilla', 'gestion-base', 'operaciones', 'encomiendas'],
+  },
+  {
+    id: 'talento',
+    label: 'Talento y Personal',
+    icon: 'groups',
+    sectionIds: ['gestion-humana', 'empleados', 'recursos-legal'],
+  },
+  {
+    id: 'almacen',
+    label: 'Almacén',
+    icon: 'warehouse',
+    sectionIds: ['almacen'],
+  },
+  {
+    id: 'finanzas',
+    label: 'Contabilidad y Finanzas',
+    icon: 'pie_chart',
+    sectionIds: [
+      'analisis',
+      'contabilidad-diaria',
+      'contabilidad-tesoreria',
+      'contabilidad-informes',
+      'contabilidad-gestion',
+      'contabilidad-config',
+      'extractos',
+    ],
+  },
+  {
+    id: 'sistema',
+    label: 'Web y Sistema',
+    icon: 'settings',
+    sectionIds: ['fidelizacion-web', 'sistema'],
+  },
+];
+
 interface SidebarProps {
   isLoading?: boolean;
 }
@@ -260,6 +309,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
   const [scrollActual, setScrollActual] = useState<number>(ultimoScrollSidebar);
   const [busquedaMenu, setBusquedaMenu] = useState<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [railActivo, setRailActivo] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('cootranar_sidebar_rail') || 'todos';
+    } catch {
+      return 'todos';
+    }
+  });
 
   const guardarScrollSidebar = (valor: number) => {
     ultimoScrollSidebar = valor;
@@ -390,11 +446,60 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
     })
     .filter((section) => section.items.length > 0);
 
+  // Filtrado por rail izquierdo (cuando no hay búsqueda activa)
+  const railGroupsVisibles = RAIL_GROUPS.filter((g) => {
+    if (g.id === 'todos') return true;
+    return filteredSections.some((sec) => g.sectionIds?.includes(sec.id));
+  });
+
+  const railEfectivo = railGroupsVisibles.some((g) => g.id === railActivo) ? railActivo : 'todos';
+
+  const seleccionarRail = (id: string) => {
+    const siguiente = id === railEfectivo && id !== 'todos' ? 'todos' : id;
+    setRailActivo(siguiente);
+    try {
+      sessionStorage.setItem('cootranar_sidebar_rail', siguiente);
+    } catch {
+      /* sin storage */
+    }
+    if (siguiente !== 'todos') {
+      const grupo = RAIL_GROUPS.find((g) => g.id === siguiente);
+      const seccionesGrupo = filteredSections.filter((sec) => grupo?.sectionIds?.includes(sec.id));
+      if (seccionesGrupo.length > 0) {
+        setSeccionesAbiertas((prev) => {
+          const next = { ...prev };
+          seccionesGrupo.forEach((s, idx) => {
+            if (idx === 0 || s.items.some((it) => isActive(it.path))) {
+              next[s.id] = true;
+            }
+          });
+          try {
+            sessionStorage.setItem('cootranar_sidebar_secciones', JSON.stringify(next));
+          } catch {
+            /* sin storage */
+          }
+          return next;
+        });
+      }
+    }
+    if (navRef.current) {
+      navRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    guardarScrollSidebar(0);
+  };
+
   // Filtrado por buscador del menú lateral (sin tildes, busca en sección, nombre y descripción)
   const normalizarTexto = (s: string) =>
     s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const terminoBusqueda = normalizarTexto(busquedaMenu.trim());
   const hayBusqueda = terminoBusqueda.length > 0;
+
+  const sectionsPorRail =
+    railEfectivo === 'todos'
+      ? filteredSections
+      : filteredSections.filter((sec) =>
+          RAIL_GROUPS.find((g) => g.id === railEfectivo)?.sectionIds?.includes(sec.id)
+        );
 
   const visibleSections = hayBusqueda
     ? filteredSections
@@ -409,20 +514,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           return { ...section, items };
         })
         .filter((section) => section.items.length > 0)
-    : filteredSections;
+    : sectionsPorRail;
 
   // Paleta de colores dinámica según el tema
   const colors = isDark
     ? {
+      shellBg: '#16161a',
       bg: '#0f0f11',
       border: 'rgba(255, 255, 255, 0.08)',
       shadow: '0 20px 40px -8px rgba(0,0,0,0.7), 0 4px 12px rgba(0,0,0,0.5)',
       text: '#ffffff',
       textMuted: '#94a3b8',
       divider: 'rgba(255, 255, 255, 0.07)',
-      itemActiveBg: '#27272a',
-      itemActiveText: '#ffffff',
+      itemActiveBg: 'rgba(59, 130, 246, 0.16)',
+      itemActiveText: '#93c5fd',
       itemHoverBg: 'rgba(255, 255, 255, 0.06)',
+      railTileBg: '#1b1b20',
+      railTileHoverBg: '#25252c',
+      railTileActiveBg: 'rgba(59, 130, 246, 0.2)',
+      railTileActiveText: '#60a5fa',
       themeToggleBg: '#1e1e22',
       themeTogglePill: '#2e2e33',
       themeToggleActiveText: '#ffffff',
@@ -431,15 +541,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
       dropdownBg: '#18181b',
     }
     : {
+      shellBg: '#f2f4f8',
       bg: '#ffffff',
-      border: 'rgba(0, 0, 0, 0.06)',
-      shadow: '0 12px 36px -4px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.03)',
+      border: 'rgba(15, 23, 42, 0.06)',
+      shadow: '0 14px 38px -6px rgba(15, 23, 42, 0.09), 0 4px 12px -2px rgba(15, 23, 42, 0.04)',
       text: '#0f172a',
       textMuted: '#64748b',
-      divider: 'rgba(0, 0, 0, 0.06)',
-      itemActiveBg: '#f1f5f9',
-      itemActiveText: '#0f172a',
-      itemHoverBg: 'rgba(0, 0, 0, 0.03)',
+      divider: 'rgba(15, 23, 42, 0.06)',
+      itemActiveBg: '#eef2ff',
+      itemActiveText: '#0D3B8E',
+      itemHoverBg: 'rgba(15, 23, 42, 0.035)',
+      railTileBg: '#f4f5f8',
+      railTileHoverBg: '#ebedf3',
+      railTileActiveBg: '#eef2ff',
+      railTileActiveText: '#0D3B8E',
       themeToggleBg: '#f1f5f9',
       themeTogglePill: '#ffffff',
       themeToggleActiveText: '#0f172a',
@@ -449,7 +564,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
     };
 
   const estaColapsado = collapsed && !isMobile;
-  const ancho = isMobile ? 260 : (collapsed ? 74 : 260);
+  const ancho = isMobile ? 312 : (collapsed ? 74 : 318);
 
   return (
     <>
@@ -474,13 +589,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           top: '12px',
           left: '12px',
           bottom: '12px',
-          width: `${ancho}px`,
-          backgroundColor: colors.bg,
+          width: isMobile ? `min(${ancho}px, calc(100vw - 24px))` : `${ancho}px`,
+          backgroundColor: estaColapsado ? colors.bg : colors.shellBg,
           border: `1px solid ${colors.border}`,
-          borderRadius: '26px',
+          borderRadius: estaColapsado ? '26px' : '28px',
           boxShadow: colors.shadow,
+          padding: estaColapsado ? '0px' : '7px',
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: estaColapsado ? 'column' : 'row',
+          gap: estaColapsado ? '0px' : '7px',
           zIndex: isMobile ? 100 : 50,
           transform: isMobile ? (mobileOpen ? 'translateX(0)' : 'translateX(-130%)') : 'none',
           transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease, border-color 0.2s ease',
@@ -488,6 +605,160 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
           overflow: 'visible',
         }}
       >
+        {/* ── Rail izquierdo de íconos rápidos (estilo dual-panel) ── */}
+        {!estaColapsado && (
+          <div
+            aria-label="Categorías de módulos"
+            style={{
+              width: '54px',
+              flexShrink: 0,
+              backgroundColor: colors.bg,
+              border: `1px solid ${colors.border}`,
+              borderRadius: '21px',
+              padding: '10px 6px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              boxShadow: isDark
+                ? '0 2px 10px rgba(0,0,0,0.35)'
+                : '0 2px 10px rgba(15, 23, 42, 0.03)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '8px',
+                width: '100%',
+                overflowY: 'auto',
+                scrollbarWidth: 'none',
+                paddingBottom: '4px',
+              }}
+            >
+              {railGroupsVisibles.map((grupo) => {
+                const seleccionado = !hayBusqueda && railEfectivo === grupo.id;
+                const contieneRutaActual =
+                  grupo.id !== 'todos' &&
+                  filteredSections.some(
+                    (sec) =>
+                      grupo.sectionIds?.includes(sec.id) &&
+                      sec.items.some((it) => isActive(it.path))
+                  );
+                const totalSecciones =
+                  grupo.id === 'todos'
+                    ? filteredSections.length
+                    : filteredSections.filter((sec) => grupo.sectionIds?.includes(sec.id)).length;
+
+                return (
+                  <button
+                    key={grupo.id}
+                    type="button"
+                    onClick={() => seleccionarRail(grupo.id)}
+                    title={`${grupo.label}${grupo.id !== 'todos' ? ` (${totalSecciones})` : ''}`}
+                    aria-label={grupo.label}
+                    aria-pressed={seleccionado}
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '14px',
+                      border: seleccionado
+                        ? `1px solid ${isDark ? 'rgba(96, 165, 250, 0.35)' : 'rgba(13, 59, 142, 0.16)'}`
+                        : '1px solid transparent',
+                      backgroundColor: seleccionado ? colors.railTileActiveBg : colors.railTileBg,
+                      color: seleccionado ? colors.railTileActiveText : colors.text,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      position: 'relative',
+                      flexShrink: 0,
+                      transition: 'all 0.16s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!seleccionado) {
+                        e.currentTarget.style.backgroundColor = colors.railTileHoverBg;
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!seleccionado) {
+                        e.currentTarget.style.backgroundColor = colors.railTileBg;
+                      }
+                    }}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      style={{
+                        fontSize: '20px',
+                        fontVariationSettings: seleccionado ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 350",
+                      }}
+                    >
+                      {grupo.icon}
+                    </span>
+
+                    {contieneRutaActual && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '5px',
+                          right: '5px',
+                          width: '8px',
+                          height: '8px',
+                          borderRadius: '50%',
+                          backgroundColor: '#22c55e',
+                          border: `2px solid ${seleccionado ? colors.railTileActiveBg : colors.railTileBg}`,
+                        }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Indicador inferior sutil del rail */}
+            <div
+              aria-hidden="true"
+              style={{
+                width: '4px',
+                height: '28px',
+                borderRadius: '999px',
+                backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)',
+                flexShrink: 0,
+              }}
+            />
+          </div>
+        )}
+
+        {/* ── Panel principal del sidebar (conservando el diseño actual) ── */}
+        <div
+          style={
+            estaColapsado
+              ? {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  flex: 1,
+                  minWidth: 0,
+                  height: '100%',
+                  overflow: 'visible',
+                }
+              : {
+                  flex: 1,
+                  minWidth: 0,
+                  height: '100%',
+                  backgroundColor: colors.bg,
+                  border: `1px solid ${colors.border}`,
+                  borderRadius: '21px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'visible',
+                  boxShadow: isDark
+                    ? '0 2px 10px rgba(0,0,0,0.35)'
+                    : '0 2px 10px rgba(15, 23, 42, 0.03)',
+                }
+          }
+        >
         {/* ── 1. Top Window Dots (macOS style) ── */}
         <div
           style={{
@@ -553,8 +824,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
                   src={logoCootranar}
                   alt="Cootranar"
                   style={{
-                    height: '55px',
-                    maxWidth: '175px',
+                    height: '48px',
+                    maxWidth: '150px',
                     objectFit: 'contain',
                     display: 'block',
                     filter: isDark
@@ -825,6 +1096,47 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
             gap: '2px',
           }}
         >
+          {!estaColapsado && !hayBusqueda && railEfectivo !== 'todos' && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '4px 10px 6px',
+                gap: '8px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: colors.textMuted,
+                  letterSpacing: '0.02em',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {RAIL_GROUPS.find((g) => g.id === railEfectivo)?.label}
+              </span>
+              <button
+                type="button"
+                onClick={() => seleccionarRail('todos')}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  padding: '2px 4px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: colors.railTileActiveText,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                Ver todos
+              </button>
+            </div>
+          )}
           {visibleSections.length === 0 && hayBusqueda && (
             <div
               style={{
@@ -1570,6 +1882,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isLoading = false }) => {
               </button>
             </div>
           )}
+        </div>
         </div>
       </aside>
 

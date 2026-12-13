@@ -17,7 +17,7 @@ interface LayoutProps {
 export const Layout = ({ children, hideHeader, isLoading = false }: LayoutProps) => {
   const { collapsed, isMobile, theme } = useSidebar();
   const { user, setUser } = useAuth();
-  const ml = isMobile ? 0 : (collapsed ? 98 : 284);
+  const ml = isMobile ? 0 : (collapsed ? 98 : 342);
   const isDark = theme === 'dark';
 
   useEffect(() => {
