@@ -24,6 +24,7 @@ import { getAuthUser } from '../../../shared/utils/authUtils';
 import { DashboardPorRolView } from '../../components/dashboard/DashboardPorRolView';
 import { usePermisos } from '../../context/PermisosContext';
 import { useSidebar } from '../../context/SidebarContext';
+import { BusCootranarAnimado } from '../../components/dashboard/BusCootranarAnimado';
 import busCootranarSide from '../../../assets/bus-cootranar-side.png';
 
 const BLUE = '#0D3B8E';
@@ -57,6 +58,7 @@ const DashboardAdminContent = () => {
   const [filtros, setFiltros] = useState<Filtros>({ ...rangoMesActual() });
   const [busSeleccionadoId, setBusSeleccionadoId] = useState<number | null>(null);
   const [zoomBus, setZoomBus] = useState<number>(1);
+  const [replayBus, setReplayBus] = useState<number>(0);
   const [mostrarFiltros, setMostrarFiltros] = useState<boolean>(false);
   const [diaHover, setDiaHover] = useState<string | null>(null);
 
@@ -616,6 +618,26 @@ const DashboardAdminContent = () => {
                       >
                         <button
                           type="button"
+                          onClick={() => setReplayBus((n) => n + 1)}
+                          title="Repetir llegada del bus"
+                          style={{
+                            width: '30px',
+                            height: '30px',
+                            borderRadius: '50%',
+                            border: `1px solid ${ui.border}`,
+                            background: ui.surface,
+                            color: ui.text,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: ui.shadow,
+                          }}
+                        >
+                          <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>replay</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setZoomBus((z) => Math.min(1.12, +(z + 0.06).toFixed(2)))}
                           title="Acercar bus"
                           style={{
@@ -705,24 +727,12 @@ const DashboardAdminContent = () => {
                       )}
                     </div>
 
-                    {/* Bus lateral Cootranar 5775 */}
-                    <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                      <img
-                        src={busCootranarSide}
-                        alt="Bus Cootranar Aerocondor 5775"
-                        style={{
-                          width: '100%',
-                          maxWidth: '720px',
-                          height: 'auto',
-                          display: 'block',
-                          transform: `scale(${zoomBus})`,
-                          transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                          filter: isDark
-                            ? 'drop-shadow(0 18px 28px rgba(0,0,0,0.65))'
-                            : 'drop-shadow(0 14px 20px rgba(15,23,42,0.12))',
-                        }}
-                      />
-                    </div>
+                    {/* Bus lateral Cootranar 5775 con animación realista de conducción y frenado */}
+                    <BusCootranarAnimado
+                      triggerKey={`${busSeleccionadoId ?? 'all'}-${replayBus}`}
+                      zoom={zoomBus}
+                      isDark={isDark}
+                    />
 
                     {/* Grilla compacta de telemetría/métricas del bus (como los módulos sobre el bus) */}
                     <div
