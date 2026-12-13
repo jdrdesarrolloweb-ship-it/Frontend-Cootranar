@@ -153,7 +153,7 @@ const sections: NavSection[] = [
     ],
   },
   {
-    id: 'contabilidad-diaria',
+    id: 'contabilidad',
     title: 'Contabilidad',
     icon: 'account_balance',
     items: [
@@ -161,43 +161,15 @@ const sections: NavSection[] = [
       { path: ROUTES.CONT_COMPROBANTES, label: 'Comprobantes', icon: 'receipt_long', descripcion: 'Comprobantes manuales, borradores, reversos y plantillas automáticas.' },
       { path: ROUTES.CONT_FACTURAS, label: 'Facturación electrónica', icon: 'receipt', descripcion: 'Tiquetes, encomiendas, almacén y nómina: CUFE, PDF y reenvío DIAN.' },
       { path: ROUTES.CONT_INTEGRACIONES, label: 'Integraciones', icon: 'sync', descripcion: 'Contabilización automática desde módulos y conciliaciones.' },
-    ],
-  },
-  {
-    id: 'contabilidad-tesoreria',
-    title: 'Tesorería y Cartera',
-    icon: 'account_balance_wallet',
-    items: [
       { path: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', icon: 'account_balance_wallet', descripcion: 'Cuentas bancarias, transferencias, conciliación bancaria y cuentas por pagar.' },
       { path: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', icon: 'payments', descripcion: 'Caja menor, cartera 30/60/90/180, deterioro NIIF, planes de pago y sucursales.' },
-    ],
-  },
-  {
-    id: 'contabilidad-informes',
-    title: 'Libros e Impuestos',
-    icon: 'menu_book',
-    items: [
       { path: ROUTES.CONT_LIBROS, label: 'Libros contables', icon: 'menu_book', descripcion: 'Balance de prueba, libro diario, libro mayor y auxiliar por tercero.' },
       { path: ROUTES.CONT_ESTADOS, label: 'Estados financieros', icon: 'account_balance', descripcion: 'Situación financiera, resultados, flujo de efectivo, patrimonio y comparativos.' },
       { path: ROUTES.CONT_IMPUESTOS, label: 'Impuestos y UVT', icon: 'percent', descripcion: 'IVA, retenciones, certificados, exógena, ICA, renta RTE y UVT.' },
-    ],
-  },
-  {
-    id: 'contabilidad-gestion',
-    title: 'Nómina y Gestión',
-    icon: 'badge',
-    items: [
       { path: ROUTES.CONT_NOMINA, label: 'Nómina, PILA y DIAN', icon: 'badge', descripcion: 'Empleados, nómina mensual, novedades, prestaciones, PILA, Bancolombia y DIAN.' },
       { path: ROUTES.CONT_ACTIVOS, label: 'Activos fijos y diferidos', icon: 'inventory_2', descripcion: 'Activos fijos, depreciación mensual, bajas y amortización de diferidos.' },
       { path: ROUTES.CONT_PRESUPUESTOS, label: 'Presupuestos', icon: 'savings', descripcion: 'Presupuesto vs ejecutado por cuenta y centro de costo.' },
       { path: ROUTES.CONT_FLOTA, label: 'Mantenimiento y rodamiento', icon: 'build', descripcion: 'Rutinas, mantenimientos, alertas de documentos y plan de rodamiento.' },
-    ],
-  },
-  {
-    id: 'contabilidad-config',
-    title: 'Catálogos y Cierre',
-    icon: 'settings',
-    items: [
       { path: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', icon: 'account_tree', descripcion: 'PUC, cuentas por operación, centros de costo y niveles.' },
       { path: ROUTES.CONT_TERCEROS, label: 'Terceros', icon: 'groups', descripcion: 'Clientes, proveedores y empleados con NIT/DV.' },
       { path: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', icon: 'settings', descripcion: 'Períodos, cierre anual, excedentes, parámetros, resoluciones DIAN y auditoría.' },
