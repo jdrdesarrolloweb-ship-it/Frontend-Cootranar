@@ -88,8 +88,6 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.CAJA, label: 'Caja (turnos X/Z)', seccion: 'Tesorería', icono: 'point_of_sale' },
   { ruta: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', seccion: 'Tesorería', icono: 'payments' },
   { ruta: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', seccion: 'Tesorería', icono: 'timeline' },
-  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Tesorería', icono: 'request_quote' },
-  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Tesorería', icono: 'contact_page' },
 
   // Contabilidad
   { ruta: ROUTES.CONT, label: 'Dashboard contable', seccion: 'Contabilidad', icono: 'monitoring' },
@@ -106,10 +104,12 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', seccion: 'Contabilidad', icono: 'account_tree' },
   { ruta: ROUTES.CONT_TERCEROS, label: 'Terceros', seccion: 'Contabilidad', icono: 'groups' },
   { ruta: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', seccion: 'Contabilidad', icono: 'settings' },
+  { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Contabilidad', icono: 'request_quote' },
   { ruta: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', seccion: 'Contabilidad', icono: 'receipt_long' },
   { ruta: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', seccion: 'Contabilidad', icono: 'airport_shuttle' },
   { ruta: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', seccion: 'Contabilidad', icono: 'swap_horiz' },
   { ruta: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', seccion: 'Contabilidad', icono: 'storefront' },
+  { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Contabilidad', icono: 'contact_page' },
   { ruta: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', seccion: 'Contabilidad', icono: 'directions_bus' },
   { ruta: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', seccion: 'Contabilidad', icono: 'tune' },
 
@@ -186,8 +186,6 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.TRAZABILIDAD_PAGOS,
       ROUTES.CONT_TESORERIA,
       ROUTES.CONT_CAJA_MENOR_NIIF,
-      ROUTES.CONT_LIQUIDACIONES,
-      ROUTES.CONT_EXT_SOCIOS,
       ROUTES.CONT_FACTURAS,
       ROUTES.CONT_ESTADOS,
     ];
