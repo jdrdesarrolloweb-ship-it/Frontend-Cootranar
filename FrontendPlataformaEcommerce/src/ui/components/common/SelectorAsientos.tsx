@@ -108,14 +108,14 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
   }
 
   return (
-    <div className="w-full py-2 px-1 sm:px-3 flex justify-center overflow-x-auto">
+    <div className="w-full py-1.5 sm:py-2 px-0 sm:px-3 flex justify-center">
       {/* Contenedor exterior con espacio para retrovisores laterales */}
-      <div className="relative inline-flex items-stretch px-5 sm:px-7">
+      <div className="relative inline-flex items-stretch max-w-full px-3 sm:px-7">
         {/* Retrovisor lateral izquierdo (Marcopolo G7) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 28 56"
-          className="absolute left-0 top-12 w-5 sm:w-6 h-12 text-slate-300 dark:text-slate-600 drop-shadow-sm pointer-events-none"
+          className="absolute left-0 top-11 sm:top-12 w-3.5 sm:w-6 h-9 sm:h-12 text-slate-300 dark:text-slate-600 drop-shadow-sm pointer-events-none"
         >
           <path
             d="M27 14 C18 14, 14 16, 11 23 L8 42 C7 47, 12 50, 15 47 L19 31 C20 26, 23 23, 27 22 Z"
@@ -130,7 +130,7 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
         <svg
           aria-hidden="true"
           viewBox="0 0 28 56"
-          className="absolute right-0 top-12 w-5 sm:w-6 h-12 text-slate-300 dark:text-slate-600 drop-shadow-sm pointer-events-none"
+          className="absolute right-0 top-11 sm:top-12 w-3.5 sm:w-6 h-9 sm:h-12 text-slate-300 dark:text-slate-600 drop-shadow-sm pointer-events-none"
         >
           <path
             d="M1 14 C10 14, 14 16, 17 23 L20 42 C21 47, 16 50, 13 47 L9 31 C8 26, 5 23, 1 22 Z"
@@ -142,13 +142,13 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
         </svg>
 
         {/* ── Carrocería del Bus Marcopolo G7 (vista cenital realista) ── */}
-        <div className="relative rounded-t-[44px] rounded-b-[28px] bg-gradient-to-b from-white via-[#f8fafc] to-slate-100 dark:from-slate-800 dark:via-slate-900 dark:to-slate-900 border-[3px] border-slate-300/90 dark:border-slate-600/90 shadow-[0_18px_42px_-12px_rgba(15,23,42,0.22),inset_0_0_0_2px_rgba(255,255,255,0.85)] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.65)] px-3.5 sm:px-5 pt-3 pb-4 min-w-[270px]">
+        <div className="relative w-full max-w-full rounded-t-[36px] sm:rounded-t-[44px] rounded-b-[24px] sm:rounded-b-[28px] bg-gradient-to-b from-white via-[#f8fafc] to-slate-100 dark:from-slate-800 dark:via-slate-900 dark:to-slate-900 border-[2.5px] sm:border-[3px] border-slate-300/90 dark:border-slate-600/90 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.22),inset_0_0_0_2px_rgba(255,255,255,0.85)] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.65)] px-2.5 sm:px-5 pt-2.5 sm:pt-3 pb-3.5 sm:pb-4 sm:min-w-[290px]">
           {/* Parabrisas panorámico delantero curvo */}
-          <div className="relative mb-3">
+          <div className="relative mb-2.5 sm:mb-3">
             <svg
               aria-hidden="true"
               viewBox="0 0 260 44"
-              className="w-full h-9 sm:h-10 block"
+              className="w-full h-8 sm:h-10 block"
               preserveAspectRatio="none"
             >
               <defs>
@@ -183,10 +183,10 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
           </div>
 
           {/* ── Cabina del Conductor (izquierda) + Frente + Puerta de Entrada (derecha) ── */}
-          <div className="relative flex items-stretch justify-between gap-2 pb-3 mb-3 border-b-2 border-dashed border-slate-200/90 dark:border-slate-700/80">
+          <div className="relative flex items-stretch justify-between gap-1 sm:gap-2 pb-2.5 sm:pb-3 mb-2.5 sm:mb-3 border-b-2 border-dashed border-slate-200/90 dark:border-slate-700/80">
             {/* Cabina del conductor con timón y silla */}
-            <div className="flex-1 min-w-0 flex items-center gap-2 bg-slate-100/90 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700 rounded-2xl px-2.5 py-2">
-              <svg aria-hidden="true" viewBox="0 0 42 46" className="w-8 h-9 shrink-0">
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 bg-slate-100/90 dark:bg-slate-800/85 border border-slate-200/90 dark:border-slate-700 rounded-xl sm:rounded-2xl px-1.5 sm:px-2.5 py-1.5 sm:py-2">
+              <svg aria-hidden="true" viewBox="0 0 42 46" className="w-6 h-7 sm:w-8 sm:h-9 shrink-0">
                 {/* Timón */}
                 <circle cx="21" cy="11" r="8.5" fill="none" stroke="#334155" strokeWidth="2.8" className="dark:stroke-slate-300" />
                 <line x1="13.5" y1="12" x2="28.5" y2="12" stroke="#475569" strokeWidth="2" className="dark:stroke-slate-400" />
@@ -200,37 +200,37 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
                 <rect x="33" y="23" width="3" height="11" rx="1.5" fill="#334155" className="dark:fill-slate-400" />
               </svg>
               <div className="min-w-0">
-                <span className="block text-[9px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 leading-tight truncate">
+                <span className="block text-[8px] sm:text-[9px] font-extrabold uppercase tracking-normal sm:tracking-wider text-slate-600 dark:text-slate-300 leading-tight whitespace-nowrap">
                   Conductor
                 </span>
-                <span className="block text-[8px] font-semibold text-slate-400 dark:text-slate-500">
+                <span className="block text-[7.5px] sm:text-[8px] font-semibold text-slate-400 dark:text-slate-500 leading-tight">
                   Cabina
                 </span>
               </div>
             </div>
 
             {/* Indicador central Frente / TV */}
-            <div className="flex flex-col items-center justify-center px-1 shrink-0 text-slate-400 dark:text-slate-500">
-              <span className="material-symbols-outlined text-[17px] leading-none">tv</span>
-              <span className="text-[7.5px] font-extrabold uppercase tracking-wider mt-0.5 whitespace-nowrap">
+            <div className="flex flex-col items-center justify-center px-0.5 sm:px-1 shrink-0 text-slate-400 dark:text-slate-500">
+              <span className="material-symbols-outlined text-[15px] sm:text-[17px] leading-none">tv</span>
+              <span className="text-[6.5px] sm:text-[7.5px] font-extrabold uppercase tracking-normal sm:tracking-wider mt-0.5 whitespace-nowrap">
                 Frente
               </span>
             </div>
 
             {/* Zona de Entrada / Escalera de abordaje realista a la derecha */}
-            <div className="relative flex-1 min-w-0 flex items-center justify-between gap-1.5 bg-gradient-to-r from-emerald-50/70 via-slate-50 to-emerald-50/90 dark:from-emerald-950/25 dark:via-slate-800/80 dark:to-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/50 rounded-2xl pl-2.5 pr-2 py-2">
+            <div className="relative flex-1 min-w-0 flex items-center justify-between gap-1 sm:gap-1.5 bg-gradient-to-r from-emerald-50/70 via-slate-50 to-emerald-50/90 dark:from-emerald-950/25 dark:via-slate-800/80 dark:to-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/50 rounded-xl sm:rounded-2xl pl-1.5 pr-1 sm:pl-2.5 sm:pr-2 py-1.5 sm:py-2">
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 leading-tight">
-                  <span className="material-symbols-outlined text-[12px] leading-none">west</span>
+                <span className="inline-flex items-center gap-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase tracking-normal sm:tracking-wider text-emerald-700 dark:text-emerald-400 leading-tight whitespace-nowrap">
+                  <span className="material-symbols-outlined text-[11px] sm:text-[12px] leading-none">west</span>
                   Entrada
                 </span>
-                <span className="block text-[8px] font-semibold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                <span className="block text-[7.5px] sm:text-[8px] font-semibold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                   Abordaje
                 </span>
               </div>
 
               {/* Escalones metálicos de acceso (vista superior arquitectónica) */}
-              <svg aria-hidden="true" viewBox="0 0 28 34" className="w-7 h-8 shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 28 34" className="w-5 h-6 sm:w-7 sm:h-8 shrink-0">
                 <rect x="2" y="2" width="24" height="30" rx="4" fill="rgba(148,163,184,0.16)" stroke="rgba(100,116,139,0.35)" strokeWidth="1" />
                 {/* 3 escalones con franja antideslizante */}
                 <rect x="5" y="5" width="18" height="6" rx="1.5" fill="rgba(148,163,184,0.42)" />
@@ -244,9 +244,9 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
           </div>
 
           {/* ── Cabina de Pasajeros (Filas y Asientos Reclinables Realistas) ── */}
-          <div className="relative space-y-2.5 py-1">
+          <div className="relative space-y-2 sm:space-y-2.5 py-1">
             {filas.map((fila, fi) => (
-              <div key={fi} className="flex items-center justify-center gap-1.5 sm:gap-2">
+              <div key={fi} className="flex items-center justify-center gap-1 sm:gap-2">
                 {fila.map((celda, ci) => {
                   // Baño (WC)
                   if (celda.esBano) {
@@ -254,10 +254,10 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
                       <div
                         key={celda.id}
                         title="Baño / WC"
-                        className="w-10 h-11 sm:w-11 sm:h-12 shrink-0 rounded-xl bg-slate-200/75 dark:bg-slate-800 border border-slate-300/80 dark:border-slate-600 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400"
+                        className="w-9 h-10 sm:w-11 sm:h-12 shrink-0 rounded-xl bg-slate-200/75 dark:bg-slate-800 border border-slate-300/80 dark:border-slate-600 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400"
                       >
-                        <span className="material-symbols-outlined text-base leading-none">wc</span>
-                        <span className="text-[7.5px] font-extrabold uppercase tracking-wider mt-0.5">WC</span>
+                        <span className="material-symbols-outlined text-sm sm:text-base leading-none">wc</span>
+                        <span className="text-[7px] sm:text-[7.5px] font-extrabold uppercase tracking-wider mt-0.5">WC</span>
                       </div>
                     );
                   }
@@ -269,12 +269,12 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
                       <div
                         key={celda.id}
                         aria-hidden="true"
-                        className={`shrink-0 h-11 sm:h-12 flex items-center justify-center ${
-                          esColumnaPasillo ? 'w-5 sm:w-7' : 'w-10 sm:w-11'
+                        className={`shrink-0 h-10 sm:h-12 flex items-center justify-center ${
+                          esColumnaPasillo ? 'w-4 sm:w-7' : 'w-9 sm:w-11'
                         }`}
                       >
                         {esColumnaPasillo && fi === Math.floor(filas.length / 2) && (
-                          <span className="text-[7.5px] font-bold uppercase tracking-[0.25em] text-slate-300 dark:text-slate-600 [writing-mode:vertical-rl] rotate-180 select-none">
+                          <span className="text-[7px] sm:text-[7.5px] font-bold uppercase tracking-[0.22em] text-slate-300 dark:text-slate-600 [writing-mode:vertical-rl] rotate-180 select-none">
                             Pasillo
                           </span>
                         )}
@@ -288,7 +288,7 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
                     return (
                       <div
                         key={celda.id}
-                        className="w-10 h-11 sm:w-11 sm:h-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] font-bold text-slate-400"
+                        className="w-9 h-10 sm:w-11 sm:h-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[10.5px] sm:text-[11px] font-bold text-slate-400"
                       >
                         {celda.numero != null ? formatNum(celda.numero) : ''}
                       </div>
@@ -315,7 +315,7 @@ export function SelectorAsientos({ distribucion, asientos, onSeleccionar }: Prop
                           ? `Asiento ${asiento.numeroasiento}, tu asiento comprado`
                           : `Asiento ${asiento.numeroasiento}, ${asiento.estado.toLowerCase()}`
                       }
-                      className={`group relative w-10 h-11 sm:w-11 sm:h-12 shrink-0 transition-all duration-150 focus:outline-none ${visual.extra}`}
+                      className={`group relative w-9 h-10 sm:w-11 sm:h-12 shrink-0 transition-all duration-150 focus:outline-none ${visual.extra}`}
                     >
                       {/* Apoyabrazos izquierdo y derecho */}
                       <span

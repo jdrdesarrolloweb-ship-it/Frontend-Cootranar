@@ -1099,7 +1099,7 @@ export function SeleccionAsientosPage() {
       />
 
       {/* Breadcrumb */}
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-3 pb-2">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-3 pb-2">
         <nav className="flex items-center gap-2 text-xs sm:text-sm text-slate-400 dark:text-slate-500">
           <button onClick={() => navigate(ROUTES.HOME)} className="hover:text-[#0e3a8c] dark:hover:text-blue-400 transition-colors cursor-pointer">{s.inicio}</button>
           <span className="material-symbols-outlined text-sm">chevron_right</span>
@@ -1110,8 +1110,8 @@ export function SeleccionAsientosPage() {
       </div>
 
       {!estaAutenticado && (
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 mb-3">
-          <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-[#e8f0fe] dark:bg-white/5 dark:border-white/10 px-4 py-2.5 text-xs sm:text-sm text-[#0e3a8c] dark:text-blue-200">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-6 mb-3">
+          <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-[#e8f0fe] dark:bg-white/5 dark:border-white/10 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm text-[#0e3a8c] dark:text-blue-200">
             <span className="material-symbols-outlined text-lg shrink-0">info</span>
             <p>
               {idioma === 'es'
@@ -1122,17 +1122,17 @@ export function SeleccionAsientosPage() {
         </div>
       )}
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pb-28 lg:pb-10 space-y-4">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 pb-28 lg:pb-10 space-y-3 sm:space-y-4">
         {/* ── 1. Barra Horizontal Premium de Detalles del Viaje (estilo pase de abordar) ── */}
         <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 overflow-hidden">
           <div
             aria-hidden="true"
             className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#0e3a8c] via-blue-500 to-amber-400"
           />
-          <div className="pl-5 pr-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="pl-4 pr-3 sm:pl-5 sm:pr-4 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
               {/* Miniatura del bus con marco elevado */}
-              <div className="relative w-16 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs bg-slate-100 dark:bg-slate-900">
+              <div className="relative w-14 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs bg-slate-100 dark:bg-slate-900">
                 <img
                   src={imagenDestino}
                   alt={`Ciudad de ${state.destino}`}
@@ -1255,7 +1255,7 @@ export function SeleccionAsientosPage() {
           {/* COLUMNA IZQUIERDA: Mapa realista del bus (siempre visible en desktop; paso 1 en móvil) */}
           <div
             id="mapa-asientos"
-            className={`${pasoMovilEfectivo === 'asientos' ? 'block' : 'hidden lg:block'} bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-4 sm:p-5 lg:sticky lg:top-20`}
+            className={`${pasoMovilEfectivo === 'asientos' ? 'block' : 'hidden lg:block'} bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-3 sm:p-5 lg:sticky lg:top-20`}
           >
             <div className="flex flex-col gap-2.5 mb-3">
               <div className="flex items-center justify-between gap-2">
