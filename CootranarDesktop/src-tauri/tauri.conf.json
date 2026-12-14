@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "identifier": "co.com.cootranar.desktop",
   "build": {
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "pnpm --dir ../Cootranarfront2 dev",
     "devUrl": "http://localhost:5174",
-    "beforeBuildCommand": "pnpm build",
-    "frontendDist": "../dist"
+    "beforeBuildCommand": "pnpm --dir ../Cootranarfront2 build",
+    "frontendDist": "../../Cootranarfront2/dist"
   },
   "app": {
     "windows": [

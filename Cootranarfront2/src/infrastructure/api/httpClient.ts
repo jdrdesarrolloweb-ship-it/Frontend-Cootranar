@@ -1,10 +1,17 @@
 import axios from 'axios';
 import { descifrarDataRecursivo } from '../../shared/utils/cryptoRsa';
 import { isTokenExpired, clearAuthStorage } from '../../shared/utils/authUtils';
+import {
+  construirClaveCache,
+  enqueueOfflineOperation,
+  getHttpCache,
+  saveHttpCache,
+} from '../offline/offlineBridge';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
     _retriedRemote?: boolean;
+    _isSyncReplay?: boolean;
   }
 }
 
@@ -73,6 +80,11 @@ httpClient.interceptors.response.use(
     if (response.data) {
       response.data = await descifrarDataRecursivo(response.data);
     }
+    const method = (response.config?.method || 'get').toLowerCase();
+    if (method === 'get' && response.config?.url) {
+      const cacheKey = construirClaveCache(response.config.url, response.config.params);
+      saveHttpCache(cacheKey, response.config.url, response.data).catch(() => {});
+    }
     return response;
   },
   async (error) => {
@@ -85,6 +97,60 @@ httpClient.interceptors.response.use(
       error.config._retriedRemote = true;
       error.config.baseURL = REMOTE_API_URL;
       return httpClient.request(error.config);
+    }
+
+    // Manejo Offline-First (en Desktop usa SQLite/Rust; en Web usa caché local solo si se pierde conexión)
+    const sinRed = !error.response || (typeof navigator !== 'undefined' && !navigator.onLine);
+    if (sinRed && error.config && !error.config._isSyncReplay) {
+      const method = (error.config.method || 'get').toLowerCase();
+      const reqUrl = error.config.url || '';
+
+      if (method === 'get' && reqUrl) {
+        const cacheKey = construirClaveCache(reqUrl, error.config.params);
+        const cached = await getHttpCache(cacheKey);
+        if (cached) {
+          console.info(`[Offline] Sirviendo desde caché local: ${cacheKey}`);
+          return {
+            data: cached.data,
+            status: 200,
+            statusText: 'OK (Offline Cache)',
+            headers: { 'x-offline-cache': '1', 'x-offline-updated-at': cached.updatedAt },
+            config: error.config,
+          };
+        }
+      }
+
+      const esAuthPublico = reqUrl.includes('/auth/login') || reqUrl.includes('/login');
+      const esFormData = typeof FormData !== 'undefined' && error.config.data instanceof FormData;
+      if (['post', 'put', 'patch', 'delete'].includes(method) && !esAuthPublico && !esFormData && reqUrl) {
+        let payload: unknown = error.config.data;
+        if (typeof payload === 'string') {
+          try {
+            payload = JSON.parse(payload);
+          } catch {
+            // dejar como string
+          }
+        }
+        const op = await enqueueOfflineOperation({
+          method,
+          url: reqUrl,
+          payload,
+          description: `${method.toUpperCase()} ${reqUrl}`,
+        });
+        return {
+          data: {
+            success: true,
+            offlineQueued: true,
+            offlineOperationId: op.id,
+            message: 'Guardado localmente. Se sincronizará automáticamente al recuperar internet.',
+            data: payload ?? {},
+          },
+          status: 202,
+          statusText: 'Accepted (Offline Queue)',
+          headers: { 'x-offline-queued': '1' },
+          config: error.config,
+        };
+      }
     }
 
     const status = error.response?.status;
