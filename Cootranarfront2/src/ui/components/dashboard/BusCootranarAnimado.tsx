@@ -236,7 +236,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 }}
               />
 
-              {/* Rin delantero girando (coordenadas top-left exactas sin translate, 100% compatible con iOS Safari) */}
+              {/* Rin delantero girando (recorte circular centrado exacto en 307, 381.5) */}
               <img
                 src={wheelFront}
                 alt=""
@@ -244,10 +244,10 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 className="cootranar-wheel-spin"
                 style={{
                   position: 'absolute',
-                  left: '21.539%',
-                  top: '76.413%',
-                  width: '5.346%',
-                  height: '14.783%',
+                  left: '21.5409%',
+                  top: '75.7609%',
+                  width: '5.1887%',
+                  height: '14.3478%',
                   display: 'block',
                   transformOrigin: '50% 50%',
                   pointerEvents: 'none',
@@ -256,7 +256,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 }}
               />
 
-              {/* Rin trasero girando (coordenadas top-left exactas sin translate, 100% compatible con iOS Safari) */}
+              {/* Rin trasero girando (recorte circular centrado exacto en 951, 381.5) */}
               <img
                 src={wheelRear}
                 alt=""
@@ -264,10 +264,10 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 className="cootranar-wheel-spin"
                 style={{
                   position: 'absolute',
-                  left: '72.171%',
-                  top: '75.748%',
-                  width: '5.189%',
-                  height: '14.348%',
+                  left: '72.2484%',
+                  top: '75.9783%',
+                  width: '5.0314%',
+                  height: '13.913%',
                   display: 'block',
                   transformOrigin: '50% 50%',
                   pointerEvents: 'none',
