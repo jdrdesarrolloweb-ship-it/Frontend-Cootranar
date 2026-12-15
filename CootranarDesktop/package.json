@@ -1,7 +1,7 @@
 {
   "name": "cootranar-desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Empaquetador nativo Tauri 2 (Rust + SQLite) que usa el código compartido de ../Cootranarfront2",
   "scripts": {
     "tauri": "tauri",
