@@ -163,6 +163,9 @@ export function HorasRecargos() {
 
 // ── Cumplimiento: programado vs. marcaciones ────────────────────────────
 export function CumplimientoTurnos() {
+  const puede = usePuedeGestionar();
+  const qc = useQueryClient();
+  const m = useMensaje();
   const areas = useAreas();
   const hoy = hoyCO();
   const [desde, setDesde] = useState(sumarDiasISO(hoy, -6));
@@ -172,6 +175,15 @@ export function CumplimientoTurnos() {
   const q = useQuery({
     queryKey: ['gh', 'turnos', 'cumplimiento', desde, hasta, idarea], enabled: !!desde && !!hasta,
     queryFn: () => gh.get<Cumplimiento>('/turnos/cumplimiento', { desde, hasta, idarea }),
+  });
+  const aprobarExtras = useMutation({
+    mutationFn: ({ id, aprobar, finreal }: { id: number; aprobar: boolean; finreal?: string | null }) =>
+      gh.post(`/turnos/programacion/${id}/aprobar-extras`, { aprobar, finreal }),
+    onSuccess: (_r, vars) => {
+      m.ok(vars.aprobar ? 'Horas extra del reloj aprobadas para nómina' : 'Aprobación de horas extra revocada');
+      qc.invalidateQueries({ queryKey: ['gh', 'turnos'] });
+    },
+    onError: (e) => m.err(e),
   });
   const d = q.data;
   const filas = (d?.items ?? []).filter((x) => !estado || x.estado === estado);
@@ -196,6 +208,7 @@ export function CumplimientoTurnos() {
         <div style={{ width: 190 }}><Select value={estado} onChange={setEstado} vacio="Todos los estados" opciones={['CUMPLIDO', 'RETARDO', 'SALIDA_ANTICIPADA', 'INCOMPLETO', 'AUSENTE', 'JUSTIFICADO']} /></div>
         <span style={{ fontSize: 12, color: '#64748b' }}>Máximo 31 días.</span>
       </div>
+      {m.msg && <Alerta msg={m.msg} onClose={m.cerrar} />}
       {q.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(q.error) }} />}
       {d && !d.disponible ? (
         <p style={{ fontSize: 13, color: '#64748b' }}>El control de marcaciones de la nómina (Contabilidad → Nómina) no está instalado: no hay con qué comparar.</p>
@@ -222,6 +235,41 @@ export function CumplimientoTurnos() {
               { label: 'Retardo', align: 'right', render: (x) => (x.retardo ? `${x.retardo} min` : '—') },
               { label: 'Sale antes', align: 'right', render: (x) => (x.salidaAnticipada ? `${x.salidaAnticipada} min` : '—') },
               { label: 'Horas reales', align: 'right', render: (x) => (x.horasReales != null ? hh(x.horasReales) : '—') },
+              {
+                label: 'Extras reloj',
+                render: (x) => {
+                  const minExtra = x.extrasRelojMin ?? 0;
+                  if (x.horasrealesaprobadas) {
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Badge tone="green">Aprobadas ({x.finrealaprobado?.slice(11) ?? '—'})</Badge>
+                        {puede && (
+                          <Btn small variant="ghost" disabled={aprobarExtras.isPending}
+                            onClick={() => aprobarExtras.mutate({ id: x.idprogramacion, aprobar: false })}>
+                            Revocar
+                          </Btn>
+                        )}
+                      </div>
+                    );
+                  }
+                  if (minExtra > 0 && x.salida) {
+                    const hExtra = Math.round((minExtra / 60) * 100) / 100;
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Badge tone="amber">+{hh(hExtra)}</Badge>
+                        {puede && (
+                          <Btn small variant="secondary" icon="check" disabled={aprobarExtras.isPending}
+                            title="Aprobar salida real del reloj para que entre a nómina (modelo híbrido)"
+                            onClick={() => aprobarExtras.mutate({ id: x.idprogramacion, aprobar: true, finreal: x.salida })}>
+                            Aprobar
+                          </Btn>
+                        )}
+                      </div>
+                    );
+                  }
+                  return <span style={{ color: '#94a3b8' }}>—</span>;
+                },
+              },
               { label: 'Estado', render: (x) => <><Estado v={x.estado} />{x.ausencia && <div style={{ fontSize: 11.5, color: '#64748b' }}>{x.ausencia}</div>}</> },
             ]} />
           <p style={{ fontSize: 12, color: '#64748b', marginBottom: 0 }}>

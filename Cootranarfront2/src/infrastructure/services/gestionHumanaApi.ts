@@ -125,6 +125,7 @@ export interface Cumplimiento {
     idprogramacion: number; idempleado: number; fecha: string; tipo: string; inicio: string; fin: string; turno: string | null;
     empleado: string; documento: string; area: string | null; entrada: string | null; salida: string | null; retardo: number | null;
     salidaAnticipada: number | null; estado: EstadoCumplimiento; ausencia: string | null; horasReales: number | null;
+    extrasRelojMin?: number; horasrealesaprobadas?: boolean; finrealaprobado?: string | null; observacionextras?: string | null;
   }[];
   resumen: null | { total: number; cumplidos?: number; retardos?: number; salidasAnticipadas?: number; incompletos?: number; ausentes?: number; justificados?: number; porcentaje?: number | null };
 }

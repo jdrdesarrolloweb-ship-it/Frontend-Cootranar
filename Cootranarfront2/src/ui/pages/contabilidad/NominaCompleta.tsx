@@ -80,6 +80,18 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
     },
     onError: err,
   });
+  const turnosGh = useMutation({
+    mutationFn: () => cont.post(`/nominas/${nomina.idnomina}/novedades/turnos`),
+    onSuccess: (r: any) => {
+      const aprob = r.turnosConExtrasAprobadas ? ` (${r.turnosConExtrasAprobadas} turno(s) con extras reloj aprobadas)` : '';
+      const omit = (r.omitidos ?? []).length ? ` · ${r.omitidos.length} omitido(s)` : '';
+      ok(r.agregadas.length
+        ? `${r.agregadas.length} novedad(es) de turnos GH agregadas por ${money(r.total)}${aprob}${omit}`
+        : `Sin recargos ni extras en la malla de turnos del período (${r.turnosEvaluados ?? 0} turnos evaluados)${omit}`);
+      refrescar();
+    },
+    onError: err,
+  });
   const horas = useMutation({ mutationFn: () => cont.post(`/nominas/${nomina.idnomina}/novedades/marcaciones`, {}), onSuccess: (r: any) => { ok(`${r.agregadas.length} novedad(es) de horas por ${money(r.total)}${r.omitidos.length ? ` · revisar: ${r.omitidos.map((o: any) => `${o.empleado} (${o.motivo})`).join('; ')}` : ''}`); refrescar(); }, onError: err });
 
   const imprimirDesprendibles = async (idtercero?: number) => {
@@ -152,6 +164,8 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
           <Btn small variant="secondary" icon="request_quote" disabled={cuotas.isPending} onClick={() => cuotas.mutate()}>Traer cuotas de préstamos</Btn>
           <Btn small variant="secondary" icon="event_busy" disabled={ausencias.isPending} title="Vacaciones, licencias e incapacidades aprobadas en Gestión Humana (reemplaza las traídas antes)"
             onClick={() => ausencias.mutate()}>{ausencias.isPending ? 'Trayendo…' : 'Traer ausencias de Gestión Humana'}</Btn>
+          <Btn small variant="secondary" icon="calendar_view_week" disabled={turnosGh.isPending} title="Modelo híbrido: recargos y extras de la malla programada + extras reales del reloj aprobadas por Gestión Humana"
+            onClick={() => turnosGh.mutate()}>{turnosGh.isPending ? 'Trayendo…' : 'Traer turnos (GH híbrido)'}</Btn>
           <Btn small variant="secondary" icon="fingerprint" disabled={horas.isPending} onClick={() => horas.mutate()}>Horas desde marcaciones</Btn>
         </>}
         <Btn small variant="secondary" icon="receipt_long" onClick={() => imprimirDesprendibles()}>Desprendibles</Btn>
