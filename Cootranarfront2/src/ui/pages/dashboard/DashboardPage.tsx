@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
 import {
@@ -25,6 +25,8 @@ import { DashboardPorRolView } from '../../components/dashboard/DashboardPorRolV
 import { usePermisos } from '../../context/PermisosContext';
 import { useSidebar } from '../../context/SidebarContext';
 import { BusCootranarAnimado } from '../../components/dashboard/BusCootranarAnimado';
+import type { ParteBus } from '../../components/dashboard/BusCootranarAnimado';
+import { ContadorAnimado } from '../../components/dashboard/ContadorAnimado';
 import busCootranarSide from '../../../assets/bus-cootranar-side.png';
 
 const BLUE = '#0D3B8E';
@@ -59,6 +61,10 @@ const DashboardAdminContent = () => {
   const [busSeleccionadoId, setBusSeleccionadoId] = useState<number | null>(null);
   const [zoomBus, setZoomBus] = useState<number>(1);
   const [replayBus, setReplayBus] = useState<number>(0);
+  const [parteResaltada, setParteResaltada] = useState<ParteBus | null>(null);
+  // Sube cada vez que el bus termina de frenar: re-dispara tarjetas escalonadas y contadores
+  const [tarjetasVersion, setTarjetasVersion] = useState<number>(0);
+  const handleBusEstacionado = useCallback(() => setTarjetasVersion((v) => v + 1), []);
   const [mostrarFiltros, setMostrarFiltros] = useState<boolean>(false);
   const [diaHover, setDiaHover] = useState<string | null>(null);
 
@@ -165,22 +171,33 @@ const DashboardAdminContent = () => {
   );
 
   // Celdas informativas superpuestas al bus (datos reales del bus seleccionado o consolidado)
-  const slotsBus = busActivo
+  type SlotBus = {
+    titulo: string;
+    valor: string;
+    sub: string | undefined;
+    destacado?: boolean;
+    /** Valor numérico para el contador animado (si aplica). */
+    num?: number;
+    fmt?: (n: number) => string;
+    /** Parte del bus que se resalta al pasar el mouse por la tarjeta. */
+    parte: ParteBus;
+  };
+  const slotsBus: SlotBus[] = busActivo
     ? [
-        { titulo: 'Móvil', valor: busActivo.numeromovil || '—', sub: busActivo.placa, destacado: true },
-        { titulo: 'Recaudo', valor: formatPeso(busActivo.totalingresos), sub: 'COP periodo' },
-        { titulo: 'Tiquetes', valor: formatNumero(busActivo.tiquetesvendidos), sub: `Prom. ${formatPeso(busActivo.promediotiquete)}` },
-        { titulo: 'Viajes', valor: formatNumero(busActivo.totalviajes), sub: busActivo.nombretiposervicio || 'Operación' },
-        { titulo: 'Capacidad', valor: busActivo.capacidad ? `${busActivo.capacidad} sillas` : '—', sub: busActivo.nombretipobus || 'Flota' },
-        { titulo: 'Propietario', valor: busActivo.nombrepropietario ? busActivo.nombrepropietario.split(' ').slice(0, 2).join(' ') : 'Cootranar', sub: 'Vinculado' },
+        { titulo: 'Móvil', valor: busActivo.numeromovil || '—', sub: busActivo.placa, destacado: true, parte: 'faros' },
+        { titulo: 'Recaudo', valor: formatPeso(busActivo.totalingresos), sub: 'COP periodo', num: busActivo.totalingresos, fmt: formatPeso, parte: 'brillo' },
+        { titulo: 'Tiquetes', valor: formatNumero(busActivo.tiquetesvendidos), sub: `Prom. ${formatPeso(busActivo.promediotiquete)}`, num: busActivo.tiquetesvendidos, fmt: formatNumero, parte: 'brillo' },
+        { titulo: 'Viajes', valor: formatNumero(busActivo.totalviajes), sub: busActivo.nombretiposervicio || 'Operación', num: busActivo.totalviajes, fmt: formatNumero, parte: 'ruedas' },
+        { titulo: 'Capacidad', valor: busActivo.capacidad ? `${busActivo.capacidad} sillas` : '—', sub: busActivo.nombretipobus || 'Flota', parte: 'silueta' },
+        { titulo: 'Propietario', valor: busActivo.nombrepropietario ? busActivo.nombrepropietario.split(' ').slice(0, 2).join(' ') : 'Cootranar', sub: 'Vinculado', parte: 'silueta' },
       ]
     : [
-        { titulo: 'Recaudo Total', valor: formatPeso(totales?.totalingresos), sub: 'Periodo activo', destacado: true },
-        { titulo: 'Tiquetes', valor: formatNumero(totales?.tiquetesvendidos), sub: 'Emitidos' },
-        { titulo: 'Ticket Prom.', valor: formatPeso(totales?.promediotiquete), sub: 'Por pasajero' },
-        { titulo: 'Buses Activos', valor: formatNumero(totales?.totalvehiculos), sub: 'Con recaudo' },
-        { titulo: 'Viajes', valor: formatNumero(totales?.totalviajes), sub: 'Despachados' },
-        { titulo: 'Oficinas', valor: formatNumero(totales?.totaloficinas), sub: 'Puntos venta' },
+        { titulo: 'Recaudo Total', valor: formatPeso(totales?.totalingresos), sub: 'Periodo activo', destacado: true, num: totales?.totalingresos, fmt: formatPeso, parte: 'brillo' },
+        { titulo: 'Tiquetes', valor: formatNumero(totales?.tiquetesvendidos), sub: 'Emitidos', num: totales?.tiquetesvendidos, fmt: formatNumero, parte: 'brillo' },
+        { titulo: 'Ticket Prom.', valor: formatPeso(totales?.promediotiquete), sub: 'Por pasajero', num: totales?.promediotiquete, fmt: formatPeso, parte: 'brillo' },
+        { titulo: 'Buses Activos', valor: formatNumero(totales?.totalvehiculos), sub: 'Con recaudo', num: totales?.totalvehiculos, fmt: formatNumero, parte: 'faros' },
+        { titulo: 'Viajes', valor: formatNumero(totales?.totalviajes), sub: 'Despachados', num: totales?.totalviajes, fmt: formatNumero, parte: 'ruedas' },
+        { titulo: 'Oficinas', valor: formatNumero(totales?.totaloficinas), sub: 'Puntos venta', num: totales?.totaloficinas, fmt: formatNumero, parte: 'silueta' },
       ];
 
   const thStyle = (align: 'left' | 'center' | 'right'): React.CSSProperties => ({
@@ -613,6 +630,7 @@ const DashboardAdminContent = () => {
                           type="button"
                           onClick={() => setReplayBus((n) => n + 1)}
                           title="Repetir llegada del bus"
+                          aria-label="Repetir llegada del bus"
                           style={{
                             width: '30px',
                             height: '30px',
@@ -720,11 +738,13 @@ const DashboardAdminContent = () => {
                       )}
                     </div>
 
-                    {/* Bus lateral Cootranar 5775 con animación realista de conducción y frenado */}
+                    {/* Bus lateral Cootranar 5775: llega una vez; al cambiar periodo, filtros o bus sale y vuelve a entrar */}
                     <BusCootranarAnimado
-                      triggerKey={`${busSeleccionadoId ?? 'all'}-${replayBus}`}
+                      triggerKey={`${busSeleccionadoId ?? 'all'}-${replayBus}-${JSON.stringify(filtros)}`}
                       zoom={zoomBus}
                       isDark={isDark}
+                      resaltar={parteResaltada}
+                      onEstacionado={handleBusEstacionado}
                     />
 
                     {/* Grilla compacta de telemetría/métricas del bus (como los módulos sobre el bus) */}
@@ -741,10 +761,18 @@ const DashboardAdminContent = () => {
                         border: `1px solid ${ui.border}`,
                       }}
                     >
-                      {slotsBus.map((slot) => (
+                      {slotsBus.map((slot, i) => (
                         <div
-                          key={slot.titulo}
+                          key={`${slot.titulo}-${tarjetasVersion}`}
+                          className={tarjetasVersion > 0 ? 'cootranar-slot-in' : undefined}
+                          onMouseEnter={() => setParteResaltada(slot.parte)}
+                          onMouseLeave={() => setParteResaltada(null)}
                           style={{
+                            opacity: tarjetasVersion > 0 ? undefined : 0,
+                            animation: tarjetasVersion > 0
+                              ? `cootranarSlotIn 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) ${i * 70}ms both`
+                              : undefined,
+                            cursor: 'default',
                             padding: '9px 12px',
                             borderRadius: '12px',
                             background: slot.destacado ? ui.slotActiveBg : ui.slotBg,
@@ -779,7 +807,11 @@ const DashboardAdminContent = () => {
                               textOverflow: 'ellipsis',
                             }}
                           >
-                            {slot.valor}
+                            {slot.fmt && slot.num != null && Number.isFinite(Number(slot.num)) ? (
+                              <ContadorAnimado valor={Number(slot.num)} formato={slot.fmt} reinicio={tarjetasVersion} />
+                            ) : (
+                              slot.valor
+                            )}
                           </div>
                           <div
                             style={{
