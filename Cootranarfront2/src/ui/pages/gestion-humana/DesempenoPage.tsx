@@ -143,6 +143,7 @@ function CicloDetalleModal({ idciclo, onClose, onOk }: { idciclo: number; onClos
   const c = q.data;
   const [evalSel, setEvalSel] = useState<number | null>(null);
   const [avisos, setAvisos] = useState<string[]>([]);
+  const [cambiarEval, setCambiarEval] = useState<EvaluacionDesempeno | null>(null);
 
   const abrir = useMutation({
     mutationFn: () => gh.patch(`/desempeno/ciclos/${idciclo}/abrir`),
@@ -182,7 +183,16 @@ function CicloDetalleModal({ idciclo, onClose, onOk }: { idciclo: number; onClos
           <Tabla filas={c.evaluaciones ?? []} clave={(e) => e.idevaluacion} onFila={(e) => setEvalSel(e.idevaluacion)} vacio={c.estado === 'BORRADOR' ? 'Abra el ciclo para generar las evaluaciones de los empleados activos.' : 'Sin evaluaciones'}
             columnas={[
               { label: 'Empleado', render: (e) => <><b>{e.empleado}</b><div style={{ fontSize: 11.5, color: '#64748b' }}>{e.cargo ?? '—'} · {e.area ?? '—'}</div></> },
-              { label: 'Evaluador', render: (e) => e.evaluador ?? 'Sin asignar' },
+              { label: 'Evaluador', render: (e) => (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {e.evaluador ?? 'Sin asignar'}
+                  {puede && e.estado !== 'FINALIZADA' && c.estado !== 'CERRADO' && (
+                    <span onClick={(x) => x.stopPropagation()}>
+                      <Btn small variant="ghost" icon="swap_horiz" title="Cambiar evaluador" onClick={() => setCambiarEval(e)} />
+                    </span>
+                  )}
+                </span>
+              ) },
               { label: 'Resultado', align: 'right', render: (e) => e.resultado != null ? <b>{e.resultado}</b> : '—' },
               { label: 'Nivel', render: (e) => e.nivel ? <Estado v={e.nivel} /> : '—' },
               { label: 'Conocida', render: (e) => e.fechaconocimiento ? <Badge tone="green">Sí</Badge> : '—' },
@@ -190,6 +200,8 @@ function CicloDetalleModal({ idciclo, onClose, onOk }: { idciclo: number; onClos
             ]} />
         </div>
       )}
+      {cambiarEval && <CambiarEvaluadorModal ev={cambiarEval} onClose={() => setCambiarEval(null)}
+        onOk={(t) => { setCambiarEval(null); qc.invalidateQueries({ queryKey: ['gh', 'desempeno'] }); onOk(t); }} />}
       {evalSel && <CalificarModal idevaluacion={evalSel} onClose={() => setEvalSel(null)} onOk={(t) => { setEvalSel(null); qc.invalidateQueries({ queryKey: ['gh', 'desempeno'] }); onOk(t); }} />}
     </Modal>
   );
@@ -425,5 +437,30 @@ function TabPlanFormacion() {
           { label: 'Cumplimiento', align: 'right', render: (r: any) => r.cumplimiento != null ? `${r.cumplimiento} %` : '—' },
         ]} />
     </Card>
+  );
+}
+
+/** Asigna o cambia el evaluador (jefe inmediato u otro empleado activo) de una evaluación no finalizada. */
+function CambiarEvaluadorModal({ ev, onClose, onOk }: { ev: EvaluacionDesempeno; onClose: () => void; onOk: (t: string) => void }) {
+  const [sel, setSel] = useState<{ idempleado: number; nombrecompleto: string } | null>(null);
+  const mut = useMutation({
+    mutationFn: (idevaluador: number | null) => gh.patch(`/desempeno/evaluaciones/${ev.idevaluacion}/evaluador`, { idevaluador }),
+    onSuccess: (_r, idevaluador) => onOk(idevaluador ? `Evaluador de ${ev.empleado}: ${sel?.nombrecompleto}` : `${ev.empleado} quedó sin evaluador`),
+  });
+  return (
+    <Modal titulo={`Evaluador de ${ev.empleado}`} onClose={onClose} ancho={520}>
+      {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
+      <p style={{ fontSize: 13, color: '#475569', marginTop: 0 }}>Actual: <b>{ev.evaluador ?? 'Sin asignar'}</b>. El nuevo evaluador debe ser un empleado activo distinto del evaluado; recibirá una notificación.</p>
+      <Field label="Nuevo evaluador">
+        <EmpleadoPicker value={sel} onChange={(x) => setSel(x)} estado="ACTIVO" />
+      </Field>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 16 }}>
+        <Btn variant="ghost" disabled={mut.isPending || !ev.evaluador} onClick={() => mut.mutate(null)}>Quitar evaluador</Btn>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+          <Btn icon="save" disabled={mut.isPending || !sel} onClick={() => sel && mut.mutate(sel.idempleado)}>Asignar</Btn>
+        </div>
+      </div>
+    </Modal>
   );
 }

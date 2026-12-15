@@ -67,6 +67,7 @@ function MallaSemanal() {
   const [celda, setCelda] = useState<{ emp: Empleado; fecha: string } | null>(null);
   const [masivo, setMasivo] = useState(false);
   const [copiar, setCopiar] = useState(false);
+  const [borrar, setBorrar] = useState(false);
   const [avisos, setAvisos] = useState<string[]>([]);
   const domingo = sumarDiasISO(lunes, 6);
   const dias = Array.from({ length: 7 }, (_, i) => sumarDiasISO(lunes, i));
@@ -111,6 +112,7 @@ function MallaSemanal() {
           {puede && <>
             <Btn small icon="playlist_add" onClick={() => setMasivo(true)} disabled={!empleados.length}>Asignar en bloque</Btn>
             <Btn small variant="secondary" icon="content_copy" onClick={() => setCopiar(true)}>Copiar semana</Btn>
+            <Btn small variant="danger" icon="delete_sweep" onClick={() => setBorrar(true)} disabled={!empleados.length}>Borrar en bloque</Btn>
           </>}
         </CardHeader>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
@@ -184,6 +186,8 @@ function MallaSemanal() {
       )}
       {masivo && <MasivoModal empleados={empleados} dias={dias} onClose={() => setMasivo(false)}
         onOk={(r) => { setMasivo(false); resultado(r, '{n} asignaciones guardadas'); }} />}
+      {borrar && <BorrarBloqueModal empleados={empleados} dias={dias.filter((f) => f >= hoy)} items={items}
+        onClose={() => setBorrar(false)} onOk={(n) => { setBorrar(false); setAvisos([]); m.ok(`${n} programaciones eliminadas`); }} />}
       {copiar && <CopiarSemanaModal origen={lunes} idempleados={idarea || soloConductores || texto ? empleados.map((e) => e.idempleado) : undefined}
         onClose={() => setCopiar(false)} onOk={(r, destino) => { setCopiar(false); setLunes(destino); resultado(r, '{n} turnos y descansos copiados'); }} />}
     </>
@@ -425,3 +429,59 @@ function CopiarSemanaModal({ origen, idempleados, onClose, onOk }: {
   );
 }
 
+
+/**
+ * Elimina en bloque la programación de los empleados visibles (respeta los filtros) en los días
+ * elegidos. Solo días de hoy en adelante: los pasados son la base del control de cumplimiento.
+ */
+function BorrarBloqueModal({ empleados, dias, items, onClose, onOk }: {
+  empleados: Empleado[]; dias: string[]; items: Map<string, Programacion[]>; onClose: () => void; onOk: (n: number) => void;
+}) {
+  const qc = useQueryClient();
+  const [sel, setSel] = useState<string[]>(dias);
+  const [tipos, setTipos] = useState<Record<string, boolean>>({ TURNO: true, DESCANSO: true, VIAJE: false });
+  const ids = useMemo(() => {
+    const out: number[] = [];
+    for (const e of empleados) for (const f of sel) for (const x of items.get(`${e.idempleado}|${f}`) ?? []) if (tipos[x.tipo]) out.push(x.idprogramacion);
+    return out;
+  }, [empleados, sel, tipos, items]);
+  const mut = useMutation({
+    mutationFn: async () => {
+      let n = 0;
+      // El backend acepta lotes limitados: se envían en grupos de 200.
+      for (let i = 0; i < ids.length; i += 200) n += (await gh.post<{ eliminadas: number }>('/turnos/programacion/eliminar', { ids: ids.slice(i, i + 200) })).eliminadas;
+      return n;
+    },
+    onSuccess: (n) => { qc.invalidateQueries({ queryKey: ['gh', 'malla'] }); onOk(n); },
+  });
+  return (
+    <Modal titulo="Borrar programación en bloque" onClose={onClose} ancho={560}>
+      {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
+      {!dias.length ? <p>Esta semana ya pasó: no se puede borrar programación de días pasados.</p> : <>
+        <p style={{ fontSize: 13, color: '#475569', marginTop: 0 }}>
+          Aplica a los <b>{empleados.length}</b> empleados que se ven con el filtro actual. Los días pasados no se borran.
+        </p>
+        <Field label="Días">
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            {dias.map((f) => (
+              <Check key={f} label={`${DIAS_SEMANA[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7]} ${Number(f.slice(8))}`} checked={sel.includes(f)}
+                onChange={(v) => setSel(v ? [...sel, f] : sel.filter((z) => z !== f))} />
+            ))}
+          </div>
+        </Field>
+        <Field label="Qué borrar">
+          <div style={{ display: 'flex', gap: 14 }}>
+            {(['TURNO', 'DESCANSO', 'VIAJE'] as const).map((t) => (
+              <Check key={t} label={etiqueta(t)} checked={!!tipos[t]} onChange={(v) => setTipos({ ...tipos, [t]: v })} />
+            ))}
+          </div>
+        </Field>
+        <p style={{ fontSize: 13 }}>Se eliminarán <b>{ids.length}</b> programaciones.</p>
+      </>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn variant="danger" icon="delete_sweep" disabled={mut.isPending || !ids.length} onClick={() => mut.mutate()}>Borrar {ids.length || ''}</Btn>
+      </div>
+    </Modal>
+  );
+}

@@ -117,3 +117,15 @@ Este documento resume qué hace cada sección del módulo de **Contabilidad** y 
 * **Extractos de socios:** Saldos consolidados a favor y a cargo por asociado con impresión masiva.
 * **Vehículos propios y de socios:** Clasificación de la flota (propia vs. vinculada) y control de lo pendiente por liquidar.
 * **Descuentos y cargos:** Parametrización de porcentajes de seguro, administración, fondos y conceptos de cargo.
+
+---
+
+## 7. Pantallas agregadas el 15-dic-2026 (endpoints que ya existían)
+
+* **Mi perfil › Mi nómina:** cada empleado ve e imprime sus desprendibles de las nóminas causadas y genera su certificado de ingresos y retenciones (`/mi/nomina/*`). Requiere que su usuario esté vinculado a la hoja de vida en Gestión Humana.
+* **Caja › Arqueo y cierre:** opción *Contar por billetes y monedas*; el total se calcula solo y el conteo queda guardado en el historial del turno (`/caja/denominaciones`).
+* **Nómina › Novedades:** al registrar vacaciones disfrutadas se muestra el saldo de días pendientes del empleado y avisa si se están anticipando (`/nominas/personal/:id/vacaciones`).
+* **Configuración › Resoluciones DIAN:** para nómina y notas de ajuste, botón *Traer rangos de nómina desde Factus* que llena el id y el prefijo (`/nominas/electronica/rangos`).
+* **Nómina electrónica:** muestra la resolución vigente de nómina (prefijo, números disponibles, vencimiento y alertas) (`/resoluciones/vigente`).
+* **Comprobantes › detalle:** selector de sucursal para corregir la agencia del comprobante (`PUT /comprobantes/:id/agencia`).
+* **Liquidación a propietarios › Descuentos:** cuentas sugeridas de un clic para el concepto (`/transporte/cuentas-sugeridas`).

@@ -32,6 +32,35 @@ export function descargarTexto(nombre: string, contenido: string) {
   a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/** HTML imprimible de los desprendibles de pago (respuesta de /nominas/:id/desprendibles o /mi/nomina/desprendibles/:id). */
+export function htmlDesprendibles(d: any): string {
+  return d.empleados.map((e: any) => `
+        <div style="page-break-after:always">
+          <h1>${escHtml(d.empresa.nombre)} · NIT ${escHtml(d.empresa.nit)}</h1>
+          <div class="muted">Comprobante de pago de nómina · ${escHtml(d.nomina.periodo)} · ${escHtml(d.nomina.descripcion)} · pago ${escHtml(d.nomina.fechapago)}</div>
+          <h2>${escHtml(e.nombre)} · CC ${escHtml(e.documento)}</h2>
+          <div class="muted">${[e.cargo, e.departamento, e.centro, e.eps && `EPS ${e.eps}`, e.afp && `AFP ${e.afp}`].filter(Boolean).map(escHtml).join(' · ')}</div>
+          <div class="muted">Salario básico ${money(e.salariobase)} · IBC ${money(e.ibc)}${e.banco ? ` · ${escHtml(e.banco)} ${escHtml(e.cuenta ?? '')}` : ''}</div>
+          <h2>Devengos</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Cant.', r: true }, { t: 'Valor', r: true }], e.devengos.map((x: any) => [x.concepto, x.cantidad ?? '', money(x.valor)]), ['Total devengado', '', money(e.totalDevengado)])}
+          <h2>Deducciones</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], e.deducciones.map((x: any) => [x.concepto, money(x.valor)]), ['Total deducciones', money(e.totalDeducciones)])}
+          <h2 style="text-align:right">Neto a pagar: ${money(e.neto)}</h2>
+          <p class="muted" style="margin-top:40px">Recibí conforme: ______________________________</p>
+        </div>`).join('');
+}
+
+/** HTML imprimible del certificado de ingresos y retenciones (formulario 220). */
+export function htmlCertificado220(c: any): string {
+  return `
+        <h1>Certificado de ingresos y retenciones por rentas de trabajo · Año gravable ${c.anio}</h1>
+        <div class="muted">Formulario 220 — información para diligenciar en el formato prescrito por la DIAN</div>
+        <h2>Retenedor</h2><p>${escHtml(c.retenedor.razonsocial)} · NIT ${escHtml(c.retenedor.nit)}${c.retenedor.dv !== '' ? `-${escHtml(c.retenedor.dv)}` : ''}</p>
+        <h2>Trabajador</h2><p>${escHtml(c.empleado.tipodocumento)} ${escHtml(c.empleado.documento)} · ${escHtml(c.empleado.nombre)}</p>
+        <h2>Concepto de los ingresos</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], c.ingresos.map((x: any) => [x.concepto, money(x.valor)]))}
+        <h2>Concepto de los aportes y retención</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], c.aportes.map((x: any) => [x.concepto, money(x.valor)]))}
+        ${c.nota ? `<p class="muted">${escHtml(c.nota)}</p>` : ''}
+        <p style="margin-top:50px">Firma del retenedor: ______________________________</p>`;
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // Herramientas dentro del detalle de una nómina
 // ════════════════════════════════════════════════════════════════════════════
@@ -56,18 +85,7 @@ export function HerramientasNomina({ nomina, ok, err, onCambio }: { nomina: any;
   const imprimirDesprendibles = async (idtercero?: number) => {
     try {
       const d: any = await cont.get(`/nominas/${nomina.idnomina}/desprendibles`, { idtercero });
-      const cuerpo = d.empleados.map((e: any) => `
-        <div style="page-break-after:always">
-          <h1>${escHtml(d.empresa.nombre)} · NIT ${escHtml(d.empresa.nit)}</h1>
-          <div class="muted">Comprobante de pago de nómina · ${escHtml(d.nomina.periodo)} · ${escHtml(d.nomina.descripcion)} · pago ${escHtml(d.nomina.fechapago)}</div>
-          <h2>${escHtml(e.nombre)} · CC ${escHtml(e.documento)}</h2>
-          <div class="muted">${[e.cargo, e.departamento, e.centro, e.eps && `EPS ${e.eps}`, e.afp && `AFP ${e.afp}`].filter(Boolean).map(escHtml).join(' · ')}</div>
-          <div class="muted">Salario básico ${money(e.salariobase)} · IBC ${money(e.ibc)}${e.banco ? ` · ${escHtml(e.banco)} ${escHtml(e.cuenta ?? '')}` : ''}</div>
-          <h2>Devengos</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Cant.', r: true }, { t: 'Valor', r: true }], e.devengos.map((x: any) => [x.concepto, x.cantidad ?? '', money(x.valor)]), ['Total devengado', '', money(e.totalDevengado)])}
-          <h2>Deducciones</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], e.deducciones.map((x: any) => [x.concepto, money(x.valor)]), ['Total deducciones', money(e.totalDeducciones)])}
-          <h2 style="text-align:right">Neto a pagar: ${money(e.neto)}</h2>
-          <p class="muted" style="margin-top:40px">Recibí conforme: ______________________________</p>
-        </div>`).join('');
+      const cuerpo = htmlDesprendibles(d);
       imprimirDocumento(`Desprendibles ${d.nomina.periodo}`, cuerpo);
     } catch (e) { err(e); }
   };
@@ -174,6 +192,14 @@ function EditorNovedades({ nomina, tipos, estado, onClose, ok, err, onGuardado }
   });
   const set = (i: number, c: any) => setFilas(filas.map((f, j) => (j === i ? { ...f, ...c } : f)));
   const grupos = [['DEVENGO', 'Devengos'], ['DEDUCCION', 'Deducciones']] as const;
+  // Saldo de vacaciones del empleado (a hoy), visible cuando se registran vacaciones disfrutadas.
+  const conVacaciones = filas.some((f) => f.tipo === 'VACACIONES');
+  const vac = useQuery({
+    queryKey: ['cont', 'nomina', 'vacaciones', estado.empleado.idtercero],
+    queryFn: () => cont.get<any>(`/nominas/personal/${estado.empleado.idtercero}/vacaciones`),
+    enabled: conVacaciones, staleTime: 60_000,
+  });
+  const diasVacaciones = filas.filter((f) => f.tipo === 'VACACIONES').reduce((a, f) => a + (Number(f.cantidad) || 0), 0);
   return (
     <Modal titulo={`Novedades · ${estado.empleado.nombre}`} onClose={onClose} ancho={900}>
       <p style={{ fontSize: 12, color: '#64748b', marginTop: 0 }}>Horas extras y recargos se valorizan con el salario base y la jornada vigente; incapacidades y licencias por días (la general: 2 días a cargo de la empresa y desde el 3.º al 66,67 % sin bajar del mínimo). Si hay ausencias, ajusta los días trabajados y el salario del empleado en la nómina.</p>
@@ -202,6 +228,16 @@ function EditorNovedades({ nomina, tipos, estado, onClose, ok, err, onGuardado }
           })}
         </tbody>
       </table>
+      {conVacaciones && (
+        <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, fontSize: 12.5, background: vac.data && diasVacaciones > vac.data.pendientes ? '#fef2f2' : '#f0f9ff', color: '#334155' }}>
+          {vac.isLoading && 'Consultando vacaciones pendientes…'}
+          {vac.isError && <span style={{ color: '#b91c1c' }}>No se pudo consultar el saldo de vacaciones: {(vac.error as Error)?.message}</span>}
+          {vac.data && <>
+            Vacaciones a hoy: <b>{vac.data.pendientes} día(s) pendientes</b> · {vac.data.causados} causados, {vac.data.disfrutados} disfrutados, {vac.data.liquidados} pagados en dinero.
+            {diasVacaciones > vac.data.pendientes && <div style={{ color: '#b91c1c', marginTop: 4 }}>Está registrando {diasVacaciones} día(s), más de los pendientes: serían vacaciones anticipadas.</div>}
+          </>}
+        </div>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
         <Btn variant="secondary" icon="add" onClick={() => setFilas([...filas, { tipo: '', cantidad: '', valor: '', descripcion: '' }])}>Novedad</Btn>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -234,15 +270,7 @@ export function EmpleadosNominaPanel() {
     if (!anio) return;
     try {
       const c: any = await cont.get(`/nominas/personal/${e.idtercero}/certificado/${anio}`);
-      imprimirDocumento(`Certificado de ingresos y retenciones ${anio}`, `
-        <h1>Certificado de ingresos y retenciones por rentas de trabajo · Año gravable ${c.anio}</h1>
-        <div class="muted">Formulario 220 — información para diligenciar en el formato prescrito por la DIAN</div>
-        <h2>Retenedor</h2><p>${escHtml(c.retenedor.razonsocial)} · NIT ${escHtml(c.retenedor.nit)}${c.retenedor.dv !== '' ? `-${escHtml(c.retenedor.dv)}` : ''}</p>
-        <h2>Trabajador</h2><p>${escHtml(c.empleado.tipodocumento)} ${escHtml(c.empleado.documento)} · ${escHtml(c.empleado.nombre)}</p>
-        <h2>Concepto de los ingresos</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], c.ingresos.map((x: any) => [x.concepto, money(x.valor)]))}
-        <h2>Concepto de los aportes y retención</h2>${tablaHtml([{ t: 'Concepto' }, { t: 'Valor', r: true }], c.aportes.map((x: any) => [x.concepto, money(x.valor)]))}
-        ${c.nota ? `<p class="muted">${escHtml(c.nota)}</p>` : ''}
-        <p style="margin-top:50px">Firma del retenedor: ______________________________</p>`);
+      imprimirDocumento(`Certificado de ingresos y retenciones ${anio}`, htmlCertificado220(c));
     } catch (er) { m.err(er); }
   };
   return (

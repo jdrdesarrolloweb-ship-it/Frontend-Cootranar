@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { Badge, Btn, Field, Grid, Modal, Tabla, inputStyle } from './contUi';
+import { ResolucionVigente } from './HerramientasContables';
 
 /**
  * Nómina electrónica DIAN (Factus): estado por empleado, transmisión, reintentos,
@@ -160,6 +161,7 @@ export function NominaElectronicaPanel({ idnomina, estadoNomina, ok, err }: {
           <h3 style={{ margin: 0, fontSize: 15, color: '#0D3B8E', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span className="material-symbols-outlined" style={{ fontSize: 20 }}>verified</span>Nómina electrónica DIAN
           </h3>
+          <ResolucionVigente tipo="NOMINA" modulo="CONTABILIDAD" />
           {r && <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b' }}>
             {r.validadas}/{r.empleados} validadas{r.rechazadas ? ` · ${r.rechazadas} rechazadas` : ''}{r.errores ? ` · ${r.errores} con error` : ''}
             {r.anuladas ? ` · ${r.anuladas} anuladas` : ''}{r.incompletos ? ` · ${r.incompletos} sin datos completos` : ''}

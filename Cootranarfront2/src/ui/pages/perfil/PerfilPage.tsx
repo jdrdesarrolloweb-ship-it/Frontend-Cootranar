@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
 import { MiGestionHumana } from '../gestion-humana/MiGestionHumana';
 import { MisAccesos } from './MisAccesos';
+import { MiNomina } from '../contabilidad/MiNomina';
 import { useAuth } from '../../hooks/useAuth';
 import { useSidebar } from '../../context/SidebarContext';
 import { perfilApi } from '../../../infrastructure/services/perfilApi';
@@ -15,9 +16,9 @@ export const PerfilPage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'perfil' | 'seguridad' | 'permisos' | 'notificaciones' | 'vacaciones'>(() => {
+  const [activeTab, setActiveTab] = useState<'perfil' | 'seguridad' | 'permisos' | 'notificaciones' | 'vacaciones' | 'nomina'>(() => {
     const t = searchParams.get('tab');
-    if (t === 'seguridad' || t === 'permisos' || t === 'notificaciones') return t;
+    if (t === 'seguridad' || t === 'permisos' || t === 'notificaciones' || t === 'nomina') return t;
     if (t === 'vacaciones' || t === 'desempeno' || t === 'evaluaciones' || t === 'procesos') return 'vacaciones';
     return 'perfil';
   });
@@ -539,6 +540,30 @@ export const PerfilPage: React.FC = () => {
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>beach_access</span>
                 Vacaciones y permisos
+              </button>
+
+              <button
+                onClick={() => setActiveTab('nomina')}
+                style={{
+                  textAlign: 'left',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  backgroundColor: activeTab === 'nomina' ? colors.navActiveBg : 'transparent',
+                  color: activeTab === 'nomina' ? colors.navActiveText : colors.navInactiveText,
+                  fontWeight: activeTab === 'nomina' ? 700 : 500,
+                  fontSize: '13.5px',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: isMobile ? '6px' : '10px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>payments</span>
+                Mi nómina
               </button>
             </nav>
           </div>
@@ -1318,6 +1343,7 @@ export const PerfilPage: React.FC = () => {
 
             {/* 4. TAB: NOTIFICACIONES */}
             {activeTab === 'vacaciones' && <MiGestionHumana />}
+            {activeTab === 'nomina' && <MiNomina />}
 
             {activeTab === 'notificaciones' && (
               <div>

@@ -32,6 +32,13 @@ export const ComprobantesPage = () => {
   const q = useQuery({ queryKey: ['cont', 'comprobantes', filtros], queryFn: () => cont.get('/comprobantes', filtros) });
   const det = useQuery({ queryKey: ['cont', 'comprobante', ver], queryFn: () => cont.get(`/comprobantes/${ver}`), enabled: !!ver });
   const invalidar = () => qc.invalidateQueries({ queryKey: ['cont'] });
+  // Sucursal (agencia) del comprobante: se puede corregir para los informes por sede.
+  const agencias = useQuery({ queryKey: ['cont', 'agencias'], queryFn: () => cont.get<any[]>('/agencias'), staleTime: 300_000, enabled: !!ver });
+  const cambiarAgencia = useMutation({
+    mutationFn: ({ id, idagencia }: { id: number; idagencia: number | null }) => cont.put(`/comprobantes/${id}/agencia`, { idagencia }),
+    onSuccess: () => { m.ok('Sucursal del comprobante actualizada'); det.refetch(); qc.invalidateQueries({ queryKey: ['cont', 'agencias'] }); },
+    onError: (e) => m.err(e),
+  });
 
   const accion = useMutation({
     mutationFn: ({ id, que, motivo }: { id: number; que: 'contabilizar' | 'anular' | 'reversar'; motivo?: string }) =>
@@ -112,6 +119,15 @@ export const ComprobantesPage = () => {
             <>
               <div style={{ fontSize: 13, color: '#475569', marginBottom: 10 }}>
                 {String(det.data.fecha).slice(0, 10)} · <Badge tone={tonoEstado[det.data.estado]}>{det.data.estado}</Badge> · {det.data.descripcion}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0' }}>
+                  <span>Sucursal:</span>
+                  <select value={det.data.idagencia ?? ''} disabled={det.data.estado === 'ANULADO' || cambiarAgencia.isPending}
+                    onChange={(e) => cambiarAgencia.mutate({ id: det.data.idcomprobante, idagencia: e.target.value ? Number(e.target.value) : null })}
+                    style={{ ...inputStyle, width: 260 }} aria-label="Sucursal del comprobante">
+                    <option value="">Sin agencia (administración)</option>
+                    {(agencias.data ?? []).filter((a) => a.activo || a.idagencia === det.data.idagencia).map((a) => <option key={a.idagencia} value={a.idagencia}>{a.nombre}</option>)}
+                  </select>
+                </div>
                 {det.data.evento && <div>Documento origen: <b>{det.data.evento.origen} · {det.data.evento.tipoevento} #{det.data.evento.idorigen}</b></div>}
                 {det.data.tiporeversado && <div>Reversa el comprobante <b>{det.data.tiporeversado}-{det.data.numeroreversado}</b></div>}
                 {det.data.reverso && <div>Reversado por el comprobante <b>RV-{det.data.reverso.numero}</b>{det.data.motivo ? ` · ${det.data.motivo}` : ''}</div>}

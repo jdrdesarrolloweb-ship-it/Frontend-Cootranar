@@ -92,6 +92,7 @@ export function ResolucionesPanel() {
             <Field label="Vigente hasta" required><input type="date" value={form.vigenciahasta} onChange={(e) => setForm({ ...form, vigenciahasta: e.target.value })} style={inputStyle} /></Field>
             <Field label="Id del rango en Factus"><input value={form.idrangofactus ?? ''} onChange={(e) => setForm({ ...form, idrangofactus: e.target.value })} style={inputStyle} /></Field>
           </Grid>
+          {(form.tipodocumento === 'NOMINA' || form.tipodocumento === 'NOTA_AJUSTE_NOMINA') && <RangosNominaFactus form={form} setForm={setForm} />}
           <Field label="Observación" style={{ marginTop: 12 }}><input value={form.observacion ?? ''} onChange={(e) => setForm({ ...form, observacion: e.target.value })} style={inputStyle} /></Field>
           <label style={{ display: 'flex', gap: 6, marginTop: 12, fontSize: 13 }}><input type="checkbox" checked={form.activa} onChange={(e) => setForm({ ...form, activa: e.target.checked })} /> Activa</label>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
@@ -314,5 +315,67 @@ export function NivelesPucPanel() {
         </div>
       </Card>
     </>
+  );
+}
+
+/** Rangos de numeración de nómina electrónica habilitados en Factus: llenan el id y el prefijo de la resolución. */
+function RangosNominaFactus({ form, setForm }: { form: any; setForm: (f: any) => void }) {
+  const [ver, setVer] = useState(false);
+  const q = useQuery({ queryKey: ['cont', 'nomina', 'factus', 'rangos'], queryFn: () => cont.get<any[]>('/nominas/electronica/rangos'), enabled: ver, staleTime: 300_000, retry: false });
+  const ajuste = form.tipodocumento === 'NOTA_AJUSTE_NOMINA';
+  const rangos = (q.data ?? []).filter((r) => (ajuste ? /ajuste/i.test(r.documento ?? '') : !/ajuste/i.test(r.documento ?? '')));
+  return (
+    <div style={{ marginTop: 12, padding: '10px 12px', border: '1px dashed #cbd5e1', borderRadius: 8 }}>
+      {!ver ? (
+        <Btn small variant="secondary" icon="cloud_download" onClick={() => setVer(true)}>Traer rangos de nómina desde Factus</Btn>
+      ) : q.isLoading ? <span style={{ fontSize: 12.5, color: '#94a3b8' }}>Consultando Factus…</span>
+        : q.isError ? <span style={{ fontSize: 12.5, color: '#b91c1c' }}>No se pudo consultar Factus: {(q.error as Error)?.message}</span>
+        : !rangos.length ? <span style={{ fontSize: 12.5, color: '#b45309' }}>Factus no tiene rangos habilitados de {ajuste ? 'nota de ajuste de nómina' : 'nómina electrónica'}.</span>
+        : (
+          <>
+            <div style={{ fontSize: 12, color: '#64748b', marginBottom: 6 }}>Rangos habilitados en Factus ({ajuste ? 'notas de ajuste' : 'nómina'}). Escoja uno para usar su id y prefijo:</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {rangos.map((r) => (
+                <Btn key={r.id} small variant={String(form.idrangofactus) === String(r.id) ? 'primary' : 'ghost'}
+                  onClick={() => setForm({ ...form, idrangofactus: String(r.id), prefijo: form.prefijo || (r.prefijo ?? '').toUpperCase() })}>
+                  {r.prefijo ?? 's/p'} · id {r.id} · va en {r.actual ?? '—'}{r.activo ? '' : ' (inactivo)'}
+                </Btn>
+              ))}
+            </div>
+          </>
+        )}
+    </div>
+  );
+}
+
+/**
+ * Resolución DIAN vigente para un tipo de documento (y módulo): prefijo, números disponibles y vencimiento.
+ * Sin resolución registrada avisa que se usará el rango configurado en Factus.
+ */
+export function ResolucionVigente({ tipo, modulo = 'GENERAL' }: { tipo: string; modulo?: string }) {
+  const q = useQuery({
+    queryKey: ['cont', 'resoluciones', 'vigente', tipo, modulo],
+    queryFn: () => cont.get<any>('/resoluciones/vigente', { tipo, modulo }),
+    staleTime: 120_000, retry: false,
+  });
+  const r = q.data;
+  const estilo = { fontSize: 12, margin: '2px 0 0', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' as const };
+  if (q.isLoading) return null;
+  if (!r) {
+    return (
+      <p style={{ ...estilo, color: '#b45309' }}>
+        <span className="material-symbols-outlined" style={{ fontSize: 16 }}>warning</span>
+        Sin resolución vigente de {TIPOS_DOC[tipo]?.toLowerCase() ?? tipo} en Configuración › Resoluciones DIAN: se usará el rango configurado en Factus.
+      </p>
+    );
+  }
+  return (
+    <p style={{ ...estilo, color: '#64748b' }}>
+      <Badge tone={TONO_RES[r.estado] ?? 'gray'}>{r.estado === 'ALERTA' ? 'Por vencer o agotar' : 'Vigente'}</Badge>
+      Resolución {r.numero ?? 's/n'} · {r.prefijo ?? ''} {num(r.desde)}–{num(r.hasta)}
+      {r.disponibles !== null && r.disponibles !== undefined && <> · quedan {num(r.disponibles)}</>}
+      {' · vence '}{String(r.vigenciahasta).slice(0, 10)}{r.modulo !== modulo && ` (${MODULOS[r.modulo] ?? r.modulo})`}
+      {r.alertas?.length ? <b style={{ color: '#b45309' }}> · {r.alertas.join(' · ')}</b> : null}
+    </p>
   );
 }

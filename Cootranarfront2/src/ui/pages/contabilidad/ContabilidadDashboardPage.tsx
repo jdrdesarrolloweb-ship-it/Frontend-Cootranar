@@ -29,6 +29,8 @@ const ACCESOS: AccesoRapido[] = [
   { titulo: 'Cartera 30/60/90/180 y deterioro', detalle: 'Edades de cartera, deterioro NIIF y planes de pago', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=cartera`, icon: 'hourglass_bottom', grupo: 'Tesorería y cartera', palabras: 'cartera edades mora deterioro niif plan pagos cuotas financiacion' },
   { titulo: 'Sucursales (agencias)', detalle: 'Asignar agencia a cada caja y resultados por sede', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=sucursales`, icon: 'store', grupo: 'Tesorería y cartera', palabras: 'sucursal agencia sede caja asignar' },
 
+  { titulo: 'Aportes sociales', detalle: 'Capital social por asociado, aportes, devoluciones y revalorización', to: `${ROUTES.CONT_EXT_SOCIOS}?tab=aportes`, icon: 'savings', grupo: 'Tesorería y cartera', palabras: 'aportes sociales capital asociado socio revalorizacion devolucion retiro ipc' },
+
   // Nómina y gestión
   { titulo: 'Nómina, PILA y Bancolombia', detalle: 'Causar nómina, novedades, archivo PAB, PILA y transmisión DIAN', to: ROUTES.CONT_NOMINA, icon: 'badge', grupo: 'Nómina y gestión', palabras: 'nomina pila pab bancolombia salario auxilio transporte dian empleado' },
   { titulo: 'Empleados y códigos PILA', detalle: 'EPS, pensión, caja de compensación y datos laborales DIAN', to: `${ROUTES.CONT_NOMINA}?tab=empleados`, icon: 'groups', grupo: 'Nómina y gestión', palabras: 'empleado eps pension arl caja compensacion contrato' },

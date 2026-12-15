@@ -57,6 +57,26 @@ const ETIQUETAS: Record<string, string> = {
   PROGRAMADA: 'Programada', REALIZADA: 'Realizada', SEGURIDAD_VIAL: 'Seguridad vial', SST: 'SG-SST', INDUCCION: 'Inducción', FORMACION: 'Formación',
   // Trámites
   RETIRO: 'Retiro',
+  // Comités y convivencia
+  CONVIVENCIA: 'Convivencia laboral', COPASST: 'COPASST', VIGIA_SST: 'Vigía de SST', EMPLEADOR: 'Empleador', TRABAJADORES: 'Trabajadores',
+  PRINCIPAL: 'Principal', SUPLENTE: 'Suplente', PRESIDENTE: 'Presidente', SECRETARIO: 'Secretario', ORDINARIA: 'Ordinaria', EXTRAORDINARIA: 'Extraordinaria',
+  PERSECUCION: 'Persecución', DISCRIMINACION: 'Discriminación', ENTORPECIMIENTO: 'Entorpecimiento', INEQUIDAD: 'Inequidad', DESPROTECCION: 'Desprotección',
+  ACOSO_SEXUAL: 'Acoso sexual', EN_EXAMEN: 'En examen', ESCUCHA: 'Escucha de las partes', PLAN_MEJORA: 'Plan de mejora',
+  ACUERDO_CUMPLIDO: 'Acuerdo cumplido', SIN_ACUERDO: 'Sin acuerdo', INCUMPLIMIENTO: 'Incumplimiento', DESISTIMIENTO: 'Desistimiento',
+  NO_COMPETENCIA: 'No competencia (remitida)', NO_ACOSO: 'No constituye acoso', CUMPLIDO: 'Cumplido', INCUMPLIDO: 'Incumplido', CANCELADO: 'Cancelado',
+  SIN_COMITE: 'Sin comité', PERIODO_VENCIDO: 'Período vencido', PERIODO_POR_VENCER: 'Período por vencer', SIN_REUNION: 'Sin reunión',
+  COMPROMISO_VENCIDO: 'Compromiso vencido', QUEJA_REMITIR: 'Remitir queja', QUEJA_VENCIDA: 'Queja vencida', QUEJA_ETAPA: 'Etapa vencida',
+  // Planeación SST
+  PLANEAR: 'Planear', HACER: 'Hacer', VERIFICAR: 'Verificar', ACTUAR: 'Actuar', EJECUTADA: 'Ejecutada', REPROGRAMADA: 'Reprogramada',
+  BIOLOGICO: 'Biológico', FISICO: 'Físico', QUIMICO: 'Químico', PSICOSOCIAL: 'Psicosocial', BIOMECANICO: 'Biomecánico',
+  CONDICIONES_SEGURIDAD: 'Condiciones de seguridad', FENOMENOS_NATURALES: 'Fenómenos naturales',
+  NO_ACEPTABLE: 'No aceptable', NO_ACEPTABLE_CONTROL: 'No aceptable o con control', MEJORABLE: 'Mejorable', ACEPTABLE: 'Aceptable',
+  CUMPLE: 'Cumple', NO_CUMPLE: 'No cumple', CRITICO: 'Crítico', MODERADAMENTE_ACEPTABLE: 'Moderadamente aceptable',
+  // Bienestar
+  RECREACION: 'Recreación', DEPORTE: 'Deporte', CULTURA: 'Cultura', SALUD: 'Salud', FAMILIA: 'Familia', RECONOCIMIENTO: 'Reconocimiento',
+  CELEBRACION: 'Celebración', CONDICIONES: 'Condiciones de trabajo', LIDERAZGO: 'Liderazgo', COMUNICACION: 'Comunicación',
+  TRABAJO_EN_EQUIPO: 'Trabajo en equipo', SEGURIDAD: 'Seguridad', COMPENSACION: 'Compensación', PERTENENCIA: 'Pertenencia',
+  COMENTARIOS: 'Comentarios', DESARROLLO: 'Desarrollo',
 };
 
 const TONO: Record<string, 'green' | 'red' | 'blue' | 'amber' | 'gray'> = {
@@ -76,6 +96,9 @@ const TONO: Record<string, 'green' | 'red' | 'blue' | 'amber' | 'gray'> = {
   BORRADOR: 'gray', FINALIZADA: 'green',
   SOBRESALIENTE: 'green', SATISFACTORIO: 'blue', POR_MEJORAR: 'amber', INSUFICIENTE: 'red',
   PROGRAMADA: 'blue', REALIZADA: 'green',
+  EJECUTADA: 'green', REPROGRAMADA: 'amber', INCUMPLIDO: 'red', CANCELADO: 'gray',
+  CUMPLE: 'green', NO_CUMPLE: 'red', CRITICO: 'red', MODERADAMENTE_ACEPTABLE: 'amber', ACEPTABLE: 'green',
+  ORDINARIA: 'blue', EXTRAORDINARIA: 'amber',
 };
 export function Estado({ v }: { v: string | null | undefined }) {
   return <Badge tone={TONO[String(v)] ?? 'gray'}>{etiqueta(v)}</Badge>;

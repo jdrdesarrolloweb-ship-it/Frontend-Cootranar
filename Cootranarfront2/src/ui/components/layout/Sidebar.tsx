@@ -82,7 +82,9 @@ const sections: NavSection[] = [
       { path: ROUTES.GH_AUSENTISMO, label: 'Ausentismo', icon: 'event_busy', descripcion: 'Vacaciones, permisos, licencias e incapacidades con aprobación.' },
       { path: ROUTES.GH_TURNOS, label: 'Turnos', icon: 'calendar_view_week', descripcion: 'Malla de turnos, viajes y descansos; horas extra, recargos y cumplimiento.' },
       { path: ROUTES.GH_PESV, label: 'PESV conductores', icon: 'health_and_safety', descripcion: 'Habilitación de conductores, exámenes, pruebas, capacitación, comparendos y siniestros.' },
-      { path: ROUTES.GH_SST, label: 'SG-SST', icon: 'medical_services', descripcion: 'Exámenes médicos, accidentes de trabajo, EPP, dotación e indicadores Res. 0312.' },
+      { path: ROUTES.GH_SST, label: 'SG-SST', icon: 'medical_services', descripcion: 'Plan anual, matriz de peligros, exámenes, accidentes, EPP, dotación, indicadores y estándares Res. 0312.' },
+      { path: ROUTES.GH_COMITES, label: 'Comités', icon: 'groups', descripcion: 'Convivencia laboral y COPASST: integrantes, elecciones, actas, compromisos y quejas de acoso laboral.' },
+      { path: ROUTES.GH_BIENESTAR, label: 'Bienestar y clima', icon: 'volunteer_activism', descripcion: 'Programa de bienestar y encuestas de clima laboral anónimas.' },
       { path: ROUTES.GH_SELECCION, label: 'Selección', icon: 'person_search', descripcion: 'Vacantes, candidatos, entrevistas, pruebas y contratación.' },
       { path: ROUTES.GH_TRAMITES, label: 'Ingreso y retiro', icon: 'fact_check', descripcion: 'Paz y salvo por área para ingresos y retiros con verificación automática.' },
       { path: ROUTES.GH_DISCIPLINARIO, label: 'Disciplinario', icon: 'gavel', descripcion: 'Procesos disciplinarios con debido proceso, descargos, decisión e impugnación.' },
@@ -93,10 +95,10 @@ const sections: NavSection[] = [
   },
   {
     id: 'empleados',
-    title: 'Gestión Empleados',
+    title: 'Usuarios por rol',
     icon: 'assignment_ind',
     items: [
-      { path: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', icon: 'groups', descripcion: 'Centro unificado para gestionar cada rol operativo.' },
+      { path: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', icon: 'groups', descripcion: 'Cuentas de acceso al sistema por rol. La hoja de vida y el contrato se gestionan en Gestión Humana.' },
       { path: ROUTES.EMPLEADOS_ADMINISTRADORES, label: 'Administradores', icon: 'admin_panel_settings', descripcion: 'Gestión exclusiva de usuarios con rol Administrador.' },
       { path: ROUTES.EMPLEADOS_ALMACEN, label: 'Almacenistas', icon: 'warehouse', descripcion: 'Personal de los puntos de almacén de repuestos y lubricantes.' },
       { path: ROUTES.CONDUCTORES, label: 'Conductores', icon: 'badge', descripcion: 'Hojas de vida, licencias de conducción y control de conductores.' },

@@ -84,6 +84,8 @@ export interface Catalogos {
   motivosEntrega?: string[]; etapasSeleccion?: string[]; fuentesCandidato?: string[]; tiposActividad?: string[];
   decisionesDisciplinarias?: string[]; resultadosImpugnacion?: string[]; tiposTramite?: string[];
   nivelesDesempeno?: string[];
+  tiposComite?: string[]; modalidadesAcoso?: string[]; estadosQueja?: string[]; resultadosQueja?: string[]; estadosCompromiso?: string[];
+  ciclosPhva?: string[]; estadosActividadSst?: string[]; clasificacionesPeligro?: string[]; categoriasBienestar?: string[]; estadosBienestar?: string[];
 }
 
 // ── Módulo 5: Turnos ────────────────────────────────────────────────────

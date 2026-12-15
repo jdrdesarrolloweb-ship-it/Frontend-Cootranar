@@ -16,6 +16,8 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.GH_TURNOS, label: 'Turnos', seccion: 'Gestión Humana', icono: 'calendar_view_week' },
   { ruta: ROUTES.GH_PESV, label: 'PESV conductores', seccion: 'Gestión Humana', icono: 'health_and_safety' },
   { ruta: ROUTES.GH_SST, label: 'SG-SST', seccion: 'Gestión Humana', icono: 'medical_services' },
+  { ruta: ROUTES.GH_COMITES, label: 'Comités', seccion: 'Gestión Humana', icono: 'groups' },
+  { ruta: ROUTES.GH_BIENESTAR, label: 'Bienestar y clima', seccion: 'Gestión Humana', icono: 'volunteer_activism' },
   { ruta: ROUTES.GH_SELECCION, label: 'Selección', seccion: 'Gestión Humana', icono: 'person_search' },
   { ruta: ROUTES.GH_TRAMITES, label: 'Ingreso y retiro', seccion: 'Gestión Humana', icono: 'fact_check' },
   { ruta: ROUTES.GH_DISCIPLINARIO, label: 'Disciplinario', seccion: 'Gestión Humana', icono: 'gavel' },
@@ -44,22 +46,22 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.VIAJES, label: 'Viajes', seccion: 'Operaciones', icono: 'schedule' },
   { ruta: ROUTES.BUSES_SEMILLA, label: 'Buses Semilla', seccion: 'Operaciones', icono: 'airport_shuttle' },
 
-  // Gestión Empleados
-  { ruta: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', seccion: 'Gestión Empleados', icono: 'groups' },
-  { ruta: ROUTES.EMPLEADOS_ADMINISTRADORES, label: 'Administradores', seccion: 'Gestión Empleados', icono: 'admin_panel_settings' },
-  { ruta: ROUTES.EMPLEADOS_ALMACEN, label: 'Almacenistas', seccion: 'Gestión Empleados', icono: 'warehouse' },
-  { ruta: ROUTES.CONDUCTORES, label: 'Conductores', seccion: 'Gestión Empleados', icono: 'badge' },
-  { ruta: ROUTES.EMPLEADOS_CONTADORES, label: 'Contadores', seccion: 'Gestión Empleados', icono: 'account_balance' },
-  { ruta: ROUTES.EMPLEADOS_AUXILIAR_CONTABLE, label: 'Auxiliar Contable', seccion: 'Gestión Empleados', icono: 'calculate' },
-  { ruta: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Encomiendas (Personal)', seccion: 'Gestión Empleados', icono: 'person_pin' },
-  { ruta: ROUTES.EMPLEADOS_GESTION_HUMANA, label: 'Gestión Humana', seccion: 'Gestión Empleados', icono: 'diversity_3' },
-  { ruta: ROUTES.EMPLEADOS_REVISOR_FISCAL, label: 'Revisor Fiscal', seccion: 'Gestión Empleados', icono: 'fact_check' },
-  { ruta: ROUTES.EMPLEADOS_AUXILIAR_ADMINISTRATIVA, label: 'Auxiliar Administrativa', seccion: 'Gestión Empleados', icono: 'support_agent' },
-  { ruta: ROUTES.TAQUILLEROS, label: 'Taquilleros', seccion: 'Gestión Empleados', icono: 'assignment_ind' },
-  { ruta: ROUTES.EMPLEADOS_TESORERA, label: 'Tesorera', seccion: 'Gestión Empleados', icono: 'account_balance_wallet' },
-  { ruta: ROUTES.EMPLEADOS_TESORERIA, label: 'Tesorería', seccion: 'Gestión Empleados', icono: 'savings' },
-  { ruta: ROUTES.EMPLEADOS_PROPIETARIOS, label: 'Propietarios', seccion: 'Gestión Empleados', icono: 'key' },
-  { ruta: ROUTES.EMPLEADOS_CLIENTES, label: 'Clientes', seccion: 'Gestión Empleados', icono: 'shopping_bag' },
+  // Usuarios por rol (cuentas de acceso; la hoja de vida está en Gestión Humana)
+  { ruta: ROUTES.GESTION_EMPLEADOS, label: 'Panel por Rol', seccion: 'Usuarios por rol', icono: 'groups' },
+  { ruta: ROUTES.EMPLEADOS_ADMINISTRADORES, label: 'Administradores', seccion: 'Usuarios por rol', icono: 'admin_panel_settings' },
+  { ruta: ROUTES.EMPLEADOS_ALMACEN, label: 'Almacenistas', seccion: 'Usuarios por rol', icono: 'warehouse' },
+  { ruta: ROUTES.CONDUCTORES, label: 'Conductores', seccion: 'Usuarios por rol', icono: 'badge' },
+  { ruta: ROUTES.EMPLEADOS_CONTADORES, label: 'Contadores', seccion: 'Usuarios por rol', icono: 'account_balance' },
+  { ruta: ROUTES.EMPLEADOS_AUXILIAR_CONTABLE, label: 'Auxiliar Contable', seccion: 'Usuarios por rol', icono: 'calculate' },
+  { ruta: ROUTES.EMPLEADOS_ENCOMIENDAS, label: 'Encomiendas (Personal)', seccion: 'Usuarios por rol', icono: 'person_pin' },
+  { ruta: ROUTES.EMPLEADOS_GESTION_HUMANA, label: 'Gestión Humana', seccion: 'Usuarios por rol', icono: 'diversity_3' },
+  { ruta: ROUTES.EMPLEADOS_REVISOR_FISCAL, label: 'Revisor Fiscal', seccion: 'Usuarios por rol', icono: 'fact_check' },
+  { ruta: ROUTES.EMPLEADOS_AUXILIAR_ADMINISTRATIVA, label: 'Auxiliar Administrativa', seccion: 'Usuarios por rol', icono: 'support_agent' },
+  { ruta: ROUTES.TAQUILLEROS, label: 'Taquilleros', seccion: 'Usuarios por rol', icono: 'assignment_ind' },
+  { ruta: ROUTES.EMPLEADOS_TESORERA, label: 'Tesorera', seccion: 'Usuarios por rol', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.EMPLEADOS_TESORERIA, label: 'Tesorería', seccion: 'Usuarios por rol', icono: 'savings' },
+  { ruta: ROUTES.EMPLEADOS_PROPIETARIOS, label: 'Propietarios', seccion: 'Usuarios por rol', icono: 'key' },
+  { ruta: ROUTES.EMPLEADOS_CLIENTES, label: 'Clientes', seccion: 'Usuarios por rol', icono: 'shopping_bag' },
 
   // Seguros y Legal
   { ruta: ROUTES.ASEGURADORAS, label: 'Aseguradoras', seccion: 'Seguros y Legal', icono: 'health_and_safety' },
@@ -130,6 +132,7 @@ const RUTAS_GESTION_HUMANA = [
   ROUTES.GH, ROUTES.GH_EMPLEADOS, ROUTES.GH_CONTRATOS, ROUTES.GH_AUSENTISMO,
   ROUTES.GH_TURNOS, ROUTES.GH_PESV, ROUTES.GH_SST, ROUTES.GH_SELECCION,
   ROUTES.GH_TRAMITES, ROUTES.GH_DESEMPENO, ROUTES.GH_INDICADORES, ROUTES.GH_ESTRUCTURA,
+  ROUTES.GH_COMITES, ROUTES.GH_BIENESTAR,
 ];
 
 /**

@@ -60,11 +60,14 @@ import { AusentismoPage } from '../pages/gestion-humana/AusentismoPage';
 import { TurnosPage } from '../pages/gestion-humana/TurnosPage';
 import { PesvPage } from '../pages/gestion-humana/PesvPage';
 import { SstPage } from '../pages/gestion-humana/SstPage';
+import { ComitesPage } from '../pages/gestion-humana/ComitesPage';
+import { BienestarPage } from '../pages/gestion-humana/BienestarPage';
 import { SeleccionPage } from '../pages/gestion-humana/SeleccionPage';
 import { TramitesPage } from '../pages/gestion-humana/TramitesPage';
 import { DisciplinarioPage } from '../pages/gestion-humana/DisciplinarioPage';
 import { DesempenoPage } from '../pages/gestion-humana/DesempenoPage';
 import { IndicadoresGhPage } from '../pages/gestion-humana/IndicadoresGhPage';
+import { VerificarCertificadoPage } from '../pages/gestion-humana/VerificarCertificadoPage';
 import { AlmacenDashboardPage } from '../pages/almacen/AlmacenDashboardPage';
 import { PuntoVentaPage } from '../pages/almacen/PuntoVentaPage';
 import { VentasAlmacenPage } from '../pages/almacen/VentasAlmacenPage';
@@ -90,6 +93,8 @@ export const AppRouter = () => {
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
           {/* Enlace del correo de recuperación de contraseña */}
           <Route path={ROUTES.NUEVA_PASSWORD} element={<LoginPage modo="restablecer" />} />
+          {/* Pública: verificación de certificados laborales por código */}
+          <Route path={`${ROUTES.VERIFICAR_CERTIFICADO}/:codigo?`} element={<VerificarCertificadoPage />} />
           
           {/* Ruta universal de Perfil y Dashboard adaptable por rol */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL', 'AUXILIAR_ADMINISTRATIVA', 'GESTION_HUMANA', 'OPERADOR']} />}>
@@ -158,6 +163,8 @@ export const AppRouter = () => {
             <Route path={ROUTES.GH_AUSENTISMO} element={<AusentismoPage />} />
             <Route path={ROUTES.GH_TURNOS} element={<TurnosPage />} />
             <Route path={ROUTES.GH_SST} element={<SstPage />} />
+            <Route path={ROUTES.GH_COMITES} element={<ComitesPage />} />
+            <Route path={ROUTES.GH_BIENESTAR} element={<BienestarPage />} />
             <Route path={ROUTES.GH_SELECCION} element={<SeleccionPage />} />
             <Route path={ROUTES.GH_TRAMITES} element={<TramitesPage />} />
             <Route path={ROUTES.GH_DESEMPENO} element={<DesempenoPage />} />

@@ -46,7 +46,7 @@ export function imprimirCertificadoLaboral(c: CertificadoDetalle) {
         </div>
       </div>
       <div style="margin-top:32px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#475569">
-        Código de verificación: <b style="color:#0D3B8E;letter-spacing:0.08em">${escHtml(c.codigo)}</b> · Verificable en el módulo de Gestión Humana.
+        Código de verificación: <b style="color:#0D3B8E;letter-spacing:0.08em">${escHtml(c.codigo)}</b> · Verifíquelo en ${escHtml(`${window.location.origin}/verificar-certificado/${c.codigo}`)}
       </div>
     </div>`;
   imprimirDocumento(`Certificado laboral ${c.codigo}`, html);

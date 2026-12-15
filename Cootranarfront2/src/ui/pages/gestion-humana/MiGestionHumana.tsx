@@ -15,13 +15,15 @@ import {
 import {
   Alerta, Badge, Btn, Card, CardHeader, Check, DIAS_SEMANA, Estado, Field, Input, Modal, SaldoVacacionesView, Tabla,
   Tabs, TextoLargo, VerArchivo, errorMsg, escHtml, etiqueta, fd, hh, imprimirDocumento, MESES, money, useMensaje,
+  Select, useCiudades,
 } from './ghUi';
 import { NuevaAusenciaModal, AusenciaDetalleModal } from './AusenciaModales';
 import { HabilitacionDetalle } from './PesvPage';
 import { CalificarModal } from './DesempenoPage';
 import { imprimirCertificadoLaboral } from './IndicadoresGhPage';
+import { MiParticipacion } from './MiParticipacion';
 
-type SubTab = 'ausencias' | 'documentos' | 'turnos' | 'desempeno' | 'procesos';
+type SubTab = 'ausencias' | 'documentos' | 'turnos' | 'desempeno' | 'procesos' | 'participacion';
 
 /** Autoservicio del empleado: vacaciones/permisos, desprendibles, certificados, turnos, PESV, desempeño, SST y procesos. */
 export function MiGestionHumana() {
@@ -29,6 +31,7 @@ export function MiGestionHumana() {
   const [sub, setSub] = useState<SubTab>('ausencias');
   const [nueva, setNueva] = useState<string | null>(null);
   const [ver, setVer] = useState<Ausencia | null>(null);
+  const [editarDatos, setEditarDatos] = useState(false);
 
   const perfil = useQuery({
     queryKey: ['gh', 'mi', 'perfil'], retry: false,
@@ -56,6 +59,7 @@ export function MiGestionHumana() {
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Card>
         <CardHeader icon="badge" title="Mi vinculación">
+          <Btn small variant="secondary" icon="edit" onClick={() => setEditarDatos(true)}>Actualizar mis datos</Btn>
           {activo && <>
             <Btn small icon="beach_access" onClick={() => setNueva('VACACIONES')}>Solicitar vacaciones</Btn>
             <Btn small variant="secondary" icon="schedule" onClick={() => setNueva('PERMISO')}>Pedir permiso</Btn>
@@ -69,6 +73,11 @@ export function MiGestionHumana() {
           {e.fechafincontrato && <span><b>Vence:</b> {fd(e.fechafincontrato)}</span>}
           <Estado v={e.estado} />
         </div>
+        <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: 13, color: '#475569', marginBottom: 12 }}>
+          <span><b>Teléfono:</b> {e.telefono ?? '—'}</span>
+          <span><b>Correo:</b> {e.correo ?? '—'}</span>
+          <span><b>Dirección:</b> {e.direccion ?? '—'}{e.ciudad ? ` · ${e.ciudad}` : ''}</span>
+        </div>
         <b style={{ fontSize: 13 }}>Saldo de vacaciones (días hábiles)</b>
         <div style={{ marginTop: 6 }}><SaldoVacacionesView s={perfil.data!.vacaciones} /></div>
       </Card>
@@ -79,7 +88,10 @@ export function MiGestionHumana() {
         { id: 'turnos', label: 'Turnos, PESV y SST', icon: 'calendar_view_week' },
         { id: 'desempeno', label: 'Desempeño y formación', icon: 'grading' },
         { id: 'procesos', label: 'Procesos', icon: 'gavel' },
+        { id: 'participacion', label: 'Bienestar, clima y comités', icon: 'volunteer_activism' },
       ]} />
+
+      {sub === 'participacion' && <MiParticipacion onOk={m.ok} />}
 
       {sub === 'ausencias' && (
         <Card>
@@ -97,6 +109,7 @@ export function MiGestionHumana() {
         </Card>
       )}
 
+      {editarDatos && <MisDatosModal e={e} onClose={() => setEditarDatos(false)} onOk={() => { setEditarDatos(false); m.ok('Tus datos de contacto quedaron actualizados'); }} />}
       {sub === 'documentos' && <MisDocumentosYDesprendibles onOk={m.ok} onErr={m.err} />}
       {sub === 'turnos' && (
         <div style={{ display: 'grid', gap: 16 }}>
@@ -344,5 +357,42 @@ function MisProcesos({ onOk }: { onOk: (t: string) => void }) {
         </Modal>
       )}
     </Card>
+  );
+}
+
+/** El empleado actualiza sus datos de contacto (teléfono, correo, dirección y ciudad). */
+function MisDatosModal({ e, onClose, onOk }: { e: any; onClose: () => void; onOk: () => void }) {
+  const qc = useQueryClient();
+  const ciudades = useCiudades();
+  const [f, setF] = useState({
+    telefono: e.telefono ?? '', correo: e.correo ?? '', direccion: e.direccion ?? '', idciudad: e.idciudad ? String(e.idciudad) : '',
+  });
+  const mut = useMutation({
+    mutationFn: () => gh.patch('/mi/datos', {
+      telefono: f.telefono.trim() || null, correo: f.correo.trim() || null, direccion: f.direccion.trim() || null,
+      idciudad: f.idciudad ? Number(f.idciudad) : null,
+    }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'mi', 'perfil'] }); onOk(); },
+  });
+  return (
+    <Modal titulo="Actualizar mis datos de contacto" onClose={onClose} ancho={560}>
+      {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
+      <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>
+        Los demás datos (cuenta de pago, seguridad social, familia) los actualiza Gestión Humana con el soporte.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Teléfono"><Input value={f.telefono} maxLength={30} onChange={(x) => setF({ ...f, telefono: x.target.value })} /></Field>
+        <Field label="Correo"><Input type="email" value={f.correo} onChange={(x) => setF({ ...f, correo: x.target.value })} /></Field>
+        <Field label="Dirección" style={{ gridColumn: '1 / -1' }}><Input value={f.direccion} maxLength={200} onChange={(x) => setF({ ...f, direccion: x.target.value })} /></Field>
+        <Field label="Ciudad">
+          <Select value={f.idciudad} onChange={(v) => setF({ ...f, idciudad: v })} vacio="Sin ciudad"
+            opciones={(ciudades.data ?? []).map((c) => ({ value: String(c.idciudad), label: c.nombre }))} />
+        </Field>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn icon="save" disabled={mut.isPending} onClick={() => mut.mutate()}>Guardar</Btn>
+      </div>
+    </Modal>
   );
 }

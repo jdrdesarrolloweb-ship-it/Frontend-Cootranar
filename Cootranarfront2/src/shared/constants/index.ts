@@ -1,6 +1,7 @@
 export const ROUTES = {
   LOGIN: '/login',
   NUEVA_PASSWORD: '/nueva-password',
+  VERIFICAR_CERTIFICADO: '/verificar-certificado',
   DASHBOARD: '/dashboard',
   TAQUILLA: '/taquilla',
   TIQUETES: '/tiquetes',
@@ -85,6 +86,8 @@ export const ROUTES = {
   GH_DISCIPLINARIO: '/gestion-humana/disciplinario',
   GH_DESEMPENO: '/gestion-humana/desempeno',
   GH_INDICADORES: '/gestion-humana/indicadores',
+  GH_COMITES: '/gestion-humana/comites',
+  GH_BIENESTAR: '/gestion-humana/bienestar',
   ALMACEN: '/almacen',
   ALMACEN_VENTA: '/almacen/venta',
   ALMACEN_VENTAS: '/almacen/ventas',

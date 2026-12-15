@@ -12,9 +12,11 @@ import {
 import { EmpleadoForm } from './EmpleadoForm';
 import { NuevoContratoModal, ContratoDetalleModal } from './ContratoModales';
 import { NuevaAusenciaModal, AusenciaDetalleModal } from './AusenciaModales';
+import { HabilitacionDetalle } from './PesvPage';
+import type { Habilitacion } from '../../../infrastructure/services/gestionHumanaApi';
 
-type Tab = 'datos' | 'familiares' | 'estudios' | 'experiencia' | 'documentos' | 'contratos' | 'ausencias';
-const TABS: readonly Tab[] = ['datos', 'familiares', 'estudios', 'experiencia', 'documentos', 'contratos', 'ausencias'];
+type Tab = 'datos' | 'familiares' | 'estudios' | 'experiencia' | 'documentos' | 'contratos' | 'ausencias' | 'pesv';
+const TABS: readonly Tab[] = ['datos', 'familiares', 'estudios', 'experiencia', 'documentos', 'contratos', 'ausencias', 'pesv'];
 
 /** Hoja de vida completa de un empleado. */
 export const EmpleadoDetallePage = () => {
@@ -47,6 +49,7 @@ export const EmpleadoDetallePage = () => {
           { id: 'documentos', label: `Documentos (${e.documentos.length})`, icon: 'folder_open' },
           { id: 'contratos', label: 'Contratos', icon: 'contract' },
           { id: 'ausencias', label: 'Vacaciones y ausencias', icon: 'event_busy' },
+          { id: 'pesv', label: 'Habilitación PESV', icon: 'health_and_safety' },
         ]} />
         {tab === 'datos' && <DatosPanel e={e} onMsg={m.ok} />}
         {tab === 'familiares' && <SubPanel idempleado={idempleado} seccion="familiares" filas={e.familiares} />}
@@ -55,6 +58,7 @@ export const EmpleadoDetallePage = () => {
         {tab === 'documentos' && <SubPanel idempleado={idempleado} seccion="documentos" filas={e.documentos} />}
         {tab === 'contratos' && <ContratosPanel e={e} />}
         {tab === 'ausencias' && <AusenciasPanel e={e} />}
+        {tab === 'pesv' && <HabilitacionPanel idempleado={idempleado} />}
         {editar && <EmpleadoForm empleado={e} onClose={() => setEditar(false)} onOk={() => { setEditar(false); m.ok('Hoja de vida actualizada'); }} />}
       </>}
     </Layout>
@@ -372,5 +376,27 @@ function AusenciasPanel({ e }: { e: any }) {
       {nueva && <NuevaAusenciaModal empleado={e} onClose={() => setNueva(false)} onOk={() => { setNueva(false); m.ok('Ausencia registrada'); }} />}
       {ver && <AusenciaDetalleModal a={ver} onClose={() => setVer(null)} onCambio={(t) => { setVer(null); m.ok(t); }} />}
     </div>
+  );
+}
+
+/** Habilitación PESV del conductor en una fecha (licencia, exámenes, pruebas, comparendos, capacitación). */
+function HabilitacionPanel({ idempleado }: { idempleado: number }) {
+  const nav = useNavigate();
+  const [fecha, setFecha] = useState(hoyCO());
+  const q = useQuery({
+    queryKey: ['gh', 'pesv', 'habilitacion', idempleado, fecha], retry: false,
+    queryFn: () => gh.get<Habilitacion>(`/pesv/conductores/${idempleado}/habilitacion`, { fecha }),
+  });
+  return (
+    <Card>
+      <CardHeader icon="health_and_safety" title={q.data ? `Habilitación al ${fd(q.data.fecha)}` : 'Habilitación PESV'}>
+        <input type="date" value={fecha} onChange={(x) => x.target.value && setFecha(x.target.value)} title="Evaluar en la fecha"
+          style={{ padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6 }} />
+        <Btn small variant="secondary" icon="open_in_new" onClick={() => nav(`${ROUTES.GH_PESV}?tab=evaluaciones&idempleado=${idempleado}`)}>Registros PESV</Btn>
+      </CardHeader>
+      {q.isLoading ? <p>Cargando…</p>
+        : q.error ? <p style={{ fontSize: 13.5, color: '#475569' }}>{errorMsg(q.error)}</p>
+          : q.data && <><div style={{ marginBottom: 10 }}><Estado v={q.data.estado} /></div><HabilitacionDetalle h={q.data} /></>}
+    </Card>
   );
 }

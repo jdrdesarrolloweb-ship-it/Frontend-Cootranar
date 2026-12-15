@@ -4,9 +4,10 @@ import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import {
   Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Valor,
-  escHtml, exportarExcel, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
+  Tabs, useCuentasMovimiento, useTabUrl, escHtml, exportarExcel, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
 } from './contUi';
 import { CargosSocio, ConceptosCargo, Expresos, ProducidoAgencias, Traslados } from './ExtractoBusesPanels';
+import { AportesSociales } from './AportesSociales';
 
 /**
  * Extracto mensual de los buses de socios (liquidación a propietarios).
@@ -26,7 +27,18 @@ export const CargosSocioPage = () => <Layout><CargosSocio /></Layout>;
 export const ExpresosPage = () => <Layout><Expresos /></Layout>;
 export const TrasladosRecaudoPage = () => <Layout><Traslados /></Layout>;
 export const ProducidoAgenciasPage = () => <Layout><ProducidoAgencias /></Layout>;
-export const ExtractosSociosPage = () => <Layout><Extractos /></Layout>;
+export const ExtractosSociosPage = () => {
+  const [tab, setTab] = useTabUrl<'extractos' | 'aportes'>('extractos', ['extractos', 'aportes']);
+  return (
+    <Layout>
+      <Tabs value={tab} onChange={setTab} tabs={[
+        { id: 'extractos', label: 'Extractos de socios', icon: 'description' },
+        { id: 'aportes', label: 'Aportes sociales', icon: 'savings' },
+      ]} />
+      {tab === 'extractos' ? <Extractos /> : <AportesSociales />}
+    </Layout>
+  );
+};
 export const VehiculosSociosPage = () => <Layout><Vehiculos /></Layout>;
 export const ConceptosExtractoPage = () => <Layout><Conceptos /></Layout>;
 
@@ -780,6 +792,7 @@ function Conceptos() {
           )}
           <Field label="Cuenta contable (ingreso de la cooperativa, fondo o retención)" required style={{ marginTop: 12 }}>
             <CuentaSelect value={form.idcuenta} onChange={(c) => setForm({ ...form, idcuenta: c?.idcuenta ?? null })} />
+            <CuentasSugeridasTransporte value={form.idcuenta} onElegir={(idcuenta) => setForm({ ...form, idcuenta })} />
           </Field>
           <label style={{ display: 'flex', gap: 6, marginTop: 12, fontSize: 13 }}><input type="checkbox" checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} /> Activo</label>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
@@ -790,5 +803,34 @@ function Conceptos() {
       )}
       <ConceptosCargo />
     </>
+  );
+}
+
+const NOMBRE_SUGERIDA: Record<string, string> = {
+  INGRESO_ADMINISTRACION_VEHICULOS: 'Administración de pasajes', INGRESO_ADMINISTRACION_ENCOMIENDAS: 'Administración de encomiendas',
+  INGRESO_ADMINISTRACION_EXPRESOS: 'Administración de expresos', SEGURO_RC_CONTRACTUAL: 'Seguro RC contractual',
+  SEGURO_RC_EXTRACONTRACTUAL: 'Seguro RC extracontractual', FONDO_REPOSICION: 'Fondo de reposición', APORTES_SOCIALES: 'Aporte a capital',
+  FONDO_VEHICULAR: 'Fondo vehicular', FONDO_ACCIDENTES: 'Fondo de accidentes', RETEFUENTE_POR_PAGAR: 'Retención en la fuente',
+  CXC_PROPIETARIOS: 'Cuenta por cobrar a propietarios',
+};
+
+/** Cuentas ya parametrizadas para los conceptos de transporte: un clic las asigna al descuento. */
+function CuentasSugeridasTransporte({ value, onElegir }: { value: number | null; onElegir: (idcuenta: number) => void }) {
+  const sug = useQuery({ queryKey: ['cont', 'transp', 'cuentas-sugeridas'], queryFn: () => cont.get<{ concepto: string; idcuenta: number }[]>('/transporte/cuentas-sugeridas'), staleTime: 300_000 });
+  const cuentas = useCuentasMovimiento();
+  const lista = (sug.data ?? []).map((x) => ({ ...x, cuenta: (cuentas.data ?? []).find((c) => c.idcuenta === x.idcuenta) })).filter((x) => x.idcuenta);
+  if (!lista.length) return null;
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ fontSize: 11.5, color: '#64748b', marginBottom: 4 }}>Cuentas sugeridas:</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {lista.map((x) => (
+          <Btn key={x.concepto} small variant={value === x.idcuenta ? 'primary' : 'ghost'} onClick={() => onElegir(x.idcuenta)}
+            title={x.cuenta ? `${x.cuenta.codigo} · ${x.cuenta.nombre}` : undefined}>
+            {NOMBRE_SUGERIDA[x.concepto] ?? x.concepto}{x.cuenta ? ` · ${x.cuenta.codigo}` : ''}
+          </Btn>
+        ))}
+      </div>
+    </div>
   );
 }

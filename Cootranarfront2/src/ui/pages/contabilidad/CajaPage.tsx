@@ -81,6 +81,10 @@ function MiTurno({ contable }: { contable: boolean }) {
   const [arqueo, setArqueo] = useState<{ cierre: boolean } | null>(null);
   const [efectivo, setEfectivo] = useState('');
   const [justificacion, setJustificacion] = useState('');
+  // Conteo opcional por denominación (billetes y monedas): el total reemplaza el valor digitado.
+  const [porDenominacion, setPorDenominacion] = useState(false);
+  const [conteo, setConteo] = useState<Record<string, string>>({});
+  const denominaciones = useQuery({ queryKey: ['cont', 'caja', 'denominaciones'], queryFn: () => cont.get<number[]>('/caja/denominaciones'), staleTime: Infinity, enabled: !!arqueo && porDenominacion });
   const invalidar = () => qc.invalidateQueries({ queryKey: ['cont', 'caja'] });
 
   const abrir = useMutation({
@@ -107,15 +111,20 @@ function MiTurno({ contable }: { contable: boolean }) {
     onError: (e) => m.err(e),
   });
   const conceptosTipo = (conceptos.data ?? []).filter((k) => mov && (mov.tipo === 'INGRESO' ? k.tipo === 'INGRESO' : k.tipo !== 'INGRESO') && (contable || !k.solocontable));
-  const contado = Number(efectivo || 0);
+  const conteoLimpio = Object.fromEntries(Object.entries(conteo).filter(([, c]) => Number(c) > 0).map(([d, c]) => [d, Number(c)]));
+  const conteoValido = Object.values(conteo).every((c) => c === '' || (Number.isInteger(Number(c)) && Number(c) >= 0));
+  const totalConteo = Object.entries(conteoLimpio).reduce((a, [d, c]) => a + Number(d) * c, 0);
+  const contado = porDenominacion ? totalConteo : Number(efectivo || 0);
+  const sinConteo = porDenominacion ? !conteoValido || !Object.values(conteo).some((c) => c !== '') : efectivo === '';
+  const efectivoArqueo = porDenominacion ? { denominaciones: conteoLimpio } : { efectivocontado: contado };
   const arquear = useMutation({
     mutationFn: () => arqueo?.cierre
-      ? cont.post(`/caja/turnos/${idturno}/cerrar`, { efectivocontado: contado, justificacion, observacion: justificacion })
-      : cont.post(`/caja/turnos/${idturno}/arqueos`, { efectivocontado: contado, justificacion }),
+      ? cont.post(`/caja/turnos/${idturno}/cerrar`, { ...efectivoArqueo, justificacion, observacion: justificacion })
+      : cont.post(`/caja/turnos/${idturno}/arqueos`, { ...efectivoArqueo, justificacion }),
     onSuccess: (x: any) => {
       if (arqueo?.cierre) { m.ok(`Apertura cerrada. Diferencia: ${money(x.diferencia)}`); if (x.reporteZ) imprimirReporte(x.reporteZ, 'Cuadre de caja'); }
       else m.ok(`Arqueo registrado. Diferencia: ${money(x.diferencia)}`);
-      setArqueo(null); setEfectivo(''); setJustificacion(''); invalidar();
+      setArqueo(null); setEfectivo(''); setJustificacion(''); setConteo({}); invalidar();
     },
     onError: (e) => m.err(e),
   });
@@ -280,9 +289,32 @@ function MiTurno({ contable }: { contable: boolean }) {
             { label: 'Salió', align: 'right', render: (x: any) => money(x.salidas) },
             { label: 'Neto', align: 'right', render: (x: any) => <b>{money(x.neto)}</b> },
           ]} />
-          <Field label="Efectivo contado en caja" required style={{ marginTop: 14 }}>
-            <input type="number" min={0} step="any" value={efectivo} onChange={(e) => setEfectivo(e.target.value)} style={inputStyle} autoFocus />
-          </Field>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 14, fontSize: 13 }}>
+            <input type="checkbox" checked={porDenominacion} onChange={(e) => setPorDenominacion(e.target.checked)} /> Contar por billetes y monedas
+          </label>
+          {porDenominacion ? (
+            <div style={{ marginTop: 8 }}>
+              {denominaciones.isLoading && <p style={{ fontSize: 12.5, color: '#94a3b8' }}>Cargando denominaciones…</p>}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                {(denominaciones.data ?? []).map((d) => {
+                  const c = conteo[String(d)] ?? '';
+                  return (
+                    <Field key={d} label={`${d >= 1000 ? 'Billete' : 'Moneda'} ${money(d)}`}>
+                      <input type="number" min={0} step={1} value={c} placeholder="Cantidad" aria-label={`Cantidad de ${money(d)}`}
+                        onChange={(e) => setConteo({ ...conteo, [String(d)]: e.target.value })} style={{ ...inputStyle, textAlign: 'right' }} />
+                      {Number(c) > 0 && <div style={{ fontSize: 11, color: '#64748b', textAlign: 'right' }}>{money(d * Number(c))}</div>}
+                    </Field>
+                  );
+                })}
+              </div>
+              {!conteoValido && <p style={{ fontSize: 12, color: '#b91c1c' }}>Las cantidades deben ser números enteros.</p>}
+              <div style={{ textAlign: 'right', fontSize: 14, marginTop: 6 }}>Efectivo contado: <b>{money(totalConteo)}</b></div>
+            </div>
+          ) : (
+            <Field label="Efectivo contado en caja" required style={{ marginTop: 8 }}>
+              <input type="number" min={0} step="any" value={efectivo} onChange={(e) => setEfectivo(e.target.value)} style={inputStyle} autoFocus />
+            </Field>
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: 14 }}>
             <span>Efectivo esperado: <b>{money(r.efectivoEsperado)}</b></span>
             <span>Diferencia: <b style={{ color: contado - r.efectivoEsperado === 0 ? '#15803d' : '#b91c1c' }}>{money(contado - r.efectivoEsperado)}</b></span>
@@ -294,7 +326,7 @@ function MiTurno({ contable }: { contable: boolean }) {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
             <Btn variant="secondary" onClick={() => setArqueo(null)}>Cancelar</Btn>
             <Btn icon={arqueo.cierre ? 'lock' : 'save'} variant={arqueo.cierre ? 'danger' : 'primary'}
-              disabled={arquear.isPending || efectivo === '' || (contado !== r.efectivoEsperado && arqueo.cierre && !justificacion.trim())} onClick={() => arquear.mutate()}>
+              disabled={arquear.isPending || sinConteo || (contado !== r.efectivoEsperado && arqueo.cierre && !justificacion.trim())} onClick={() => arquear.mutate()}>
               {arqueo.cierre ? 'Cerrar y cuadrar' : 'Registrar arqueo'}
             </Btn>
           </div>
@@ -378,6 +410,11 @@ function Historial() {
               <Tabla filas={detalle.data.arqueos} clave={(a: any) => a.idarqueo} vacio="Sin arqueos" columnas={[
                 { label: 'Arqueo', render: (a: any) => `${a.escierre ? 'Cierre' : 'Parcial'} · ${fecha(a.fecha)}` },
                 { label: 'Contado', align: 'right', render: (a: any) => money(a.contado) },
+                { label: 'Conteo', render: (a: any) => {
+                  const d = typeof a.denominaciones === 'string' ? JSON.parse(a.denominaciones || '{}') : (a.denominaciones ?? {});
+                  const partes = Object.entries(d).filter(([, c]) => Number(c) > 0).sort(([x], [y]) => Number(y) - Number(x));
+                  return partes.length ? <span style={{ fontSize: 11.5, color: '#64748b' }}>{partes.map(([den, c]) => `${c} × ${money(Number(den))}`).join(' · ')}</span> : '—';
+                } },
                 { label: 'Esperado', align: 'right', render: (a: any) => money(a.esperado) },
                 { label: 'Diferencia', align: 'right', render: (a: any) => <b>{money(a.diferencia)}</b> },
                 { label: 'Justificación', render: (a: any) => a.justificacion ?? '—' },

@@ -16,24 +16,31 @@ import {
   Select, StatCard, SubirArchivo, Tabla, Tabs, TextoLargo, VerArchivo, errorMsg, etiqueta, exportarExcel, fd, fh,
   hoyCO, money, useCatalogos, useMensaje, usePuedeGestionar, useTabUrl,
 } from './ghUi';
+import { TabEstandares0312, TabPeligros, TabPlanSst } from './SstPlaneacion';
 
-type Tab = 'examenes' | 'accidentes' | 'epp' | 'dotacion' | 'indicadores';
-const TABS: readonly Tab[] = ['examenes', 'accidentes', 'epp', 'dotacion', 'indicadores'];
+type Tab = 'plan' | 'peligros' | 'examenes' | 'accidentes' | 'epp' | 'dotacion' | 'indicadores' | 'estandares';
+const TABS: readonly Tab[] = ['plan', 'peligros', 'examenes', 'accidentes', 'epp', 'dotacion', 'indicadores', 'estandares'];
 
 export const SstPage = () => {
   const [tab, setTab] = useTabUrl<Tab>('examenes', TABS);
   const m = useMensaje();
   return (
     <Layout>
-      <Encabezado icono="health_and_safety" titulo="SG-SST" subtitulo="Exámenes ocupacionales, accidentes de trabajo, EPP, dotación e indicadores (Res. 0312/2019)" />
+      <Encabezado icono="health_and_safety" titulo="SG-SST" subtitulo="Plan anual, matriz de peligros, exámenes ocupacionales, accidentes, EPP, dotación, indicadores y estándares mínimos (Res. 0312/2019)" />
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Tabs value={tab} onChange={setTab} tabs={[
+        { id: 'plan', label: 'Plan anual', icon: 'event_note' },
+        { id: 'peligros', label: 'Matriz de peligros', icon: 'report' },
         { id: 'examenes', label: 'Exámenes médicos', icon: 'medical_services' },
         { id: 'accidentes', label: 'Accidentes e incidentes', icon: 'personal_injury' },
         { id: 'epp', label: 'EPP y entregas', icon: 'engineering' },
         { id: 'dotacion', label: 'Dotación (CST)', icon: 'checkroom' },
         { id: 'indicadores', label: 'Indicadores Res. 0312', icon: 'monitoring' },
+        { id: 'estandares', label: 'Estándares mínimos', icon: 'fact_check' },
       ]} />
+      {tab === 'plan' && <TabPlanSst onOk={m.ok} onErr={m.err} />}
+      {tab === 'peligros' && <TabPeligros onOk={m.ok} onErr={m.err} />}
+      {tab === 'estandares' && <TabEstandares0312 onOk={m.ok} onErr={m.err} />}
       {tab === 'examenes' && <TabExamenes onOk={m.ok} onErr={m.err} />}
       {tab === 'accidentes' && <TabAccidentes onOk={m.ok} onErr={m.err} />}
       {tab === 'epp' && <TabEpp onOk={m.ok} onErr={m.err} />}
