@@ -10,65 +10,102 @@ interface BusCootranarAnimadoProps {
   isDark?: boolean;
 }
 
+const CYCLE_DURATION = '10.5s';
+
 const KEYFRAMES = `
-@keyframes cootranarBusDriveIn {
-  0%   { transform: translate3d(108%, 0, 0); opacity: 0.25; }
-  8%   { opacity: 1; }
-  82%  { transform: translate3d(-1.35%, 0, 0); }
-  92%  { transform: translate3d(0.32%, 0, 0); }
-  100% { transform: translate3d(0%, 0, 0); opacity: 1; }
+/* Ciclo completo 10.5s: entra (0-21%) -> estacionado (21-74%) -> acelera y sale (74-94%) -> reinicia (94-100%) */
+@keyframes cootranarBusDriveCycle {
+  0%     { transform: translate3d(112%, 0, 0); opacity: 0; }
+  2%     { opacity: 1; }
+  17.5%  { transform: translate3d(-1.35%, 0, 0); opacity: 1; }
+  19.5%  { transform: translate3d(0.32%, 0, 0); opacity: 1; }
+  21%    { transform: translate3d(0%, 0, 0); opacity: 1; }
+  74%    { transform: translate3d(0%, 0, 0); opacity: 1; }
+  77.5%  { transform: translate3d(-2.8%, 0, 0); opacity: 1; }
+  82%    { transform: translate3d(-16%, 0, 0); opacity: 1; }
+  88%    { transform: translate3d(-56%, 0, 0); opacity: 1; }
+  93.5%  { transform: translate3d(-116%, 0, 0); opacity: 0.25; }
+  94.5%  { transform: translate3d(-118%, 0, 0); opacity: 0; }
+  95.5%  { transform: translate3d(112%, 0, 0); opacity: 0; }
+  100%   { transform: translate3d(112%, 0, 0); opacity: 0; }
 }
 
-@keyframes cootranarBusSuspension {
-  0%   { transform: translate3d(0, 0px, 0) rotate(0.2deg); }
-  14%  { transform: translate3d(0, -2.4px, 0) rotate(-0.25deg); }
-  28%  { transform: translate3d(0, 1.3px, 0) rotate(0.3deg); }
-  42%  { transform: translate3d(0, -2.0px, 0) rotate(-0.2deg); }
-  56%  { transform: translate3d(0, 1.0px, 0) rotate(0.18deg); }
-  68%  { transform: translate3d(0, 1.8px, 0) rotate(-1.05deg); }
-  81%  { transform: translate3d(0, 3.4px, 0) rotate(-1.95deg); }
-  89%  { transform: translate3d(0, -1.8px, 0) rotate(0.85deg); }
-  95%  { transform: translate3d(0, 0.5px, 0) rotate(-0.22deg); }
-  100% { transform: translate3d(0, 0px, 0) rotate(0deg); }
+@keyframes cootranarBusSuspensionCycle {
+  0%     { transform: translate3d(0, 0px, 0) rotate(0.2deg); }
+  4%     { transform: translate3d(0, -2.2px, 0) rotate(-0.22deg); }
+  8%     { transform: translate3d(0, 1.2px, 0) rotate(0.26deg); }
+  12%    { transform: translate3d(0, -1.6px, 0) rotate(-0.18deg); }
+  15%    { transform: translate3d(0, 1.8px, 0) rotate(-1.05deg); }
+  17.5%  { transform: translate3d(0, 3.4px, 0) rotate(-1.95deg); }
+  19.2%  { transform: translate3d(0, -1.8px, 0) rotate(0.85deg); }
+  20.5%  { transform: translate3d(0, 0.45px, 0) rotate(-0.2deg); }
+  22%    { transform: translate3d(0, 0px, 0) rotate(0deg); }
+  73.5%  { transform: translate3d(0, 0px, 0) rotate(0deg); }
+  /* Arranque: la trompa se levanta ligeramente por el torque al acelerar */
+  76.5%  { transform: translate3d(0, 1.5px, 0) rotate(1.55deg); }
+  80%    { transform: translate3d(0, -1.2px, 0) rotate(0.95deg); }
+  84%    { transform: translate3d(0, 1.1px, 0) rotate(0.35deg); }
+  88%    { transform: translate3d(0, -1.6px, 0) rotate(-0.15deg); }
+  92%    { transform: translate3d(0, 0.8px, 0) rotate(0.2deg); }
+  95%, 100% { transform: translate3d(0, 0px, 0) rotate(0deg); }
 }
 
 @keyframes cootranarBusIdle {
   0%, 100% { transform: translate3d(0, 0px, 0); }
-  50%      { transform: translate3d(0, -0.9px, 0); }
+  50%      { transform: translate3d(0, -0.85px, 0); }
 }
 
-@keyframes cootranarWheelSpin {
-  0%   { transform: rotate(0deg); }
-  82%  { transform: rotate(-1088deg); }
-  92%  { transform: rotate(-1077deg); }
-  100% { transform: rotate(-1080deg); }
+@keyframes cootranarWheelSpinCycle {
+  0%     { transform: rotate(0deg); }
+  17.5%  { transform: rotate(-1088deg); }
+  19.5%  { transform: rotate(-1077deg); }
+  21%    { transform: rotate(-1080deg); }
+  74%    { transform: rotate(-1080deg); }
+  77.5%  { transform: rotate(-1145deg); }
+  82%    { transform: rotate(-1420deg); }
+  88%    { transform: rotate(-1980deg); }
+  94%    { transform: rotate(-2520deg); }
+  95.5%  { transform: rotate(0deg); }
+  100%   { transform: rotate(0deg); }
 }
 
-@keyframes cootranarBrakeLight {
-  0%, 56% { opacity: 0; transform: scale(0.7); }
-  64%     { opacity: 1; transform: scale(1.15); }
-  86%     { opacity: 0.95; transform: scale(1.05); }
-  100%    { opacity: 0; transform: scale(0.8); }
+@keyframes cootranarBrakeLightCycle {
+  0%, 12%   { opacity: 0; transform: scale(0.7); }
+  14.5%     { opacity: 1; transform: scale(1.15); }
+  19.5%     { opacity: 0.95; transform: scale(1.05); }
+  22.5%     { opacity: 0; transform: scale(0.8); }
+  70%, 100% { opacity: 0; transform: scale(0.7); }
 }
 
-@keyframes cootranarHeadlight {
-  0%      { opacity: 0.85; }
-  78%     { opacity: 0.9; }
-  95%     { opacity: 0.35; }
-  100%    { opacity: 0.12; }
+@keyframes cootranarHeadlightCycle {
+  0%      { opacity: 0.88; }
+  18%     { opacity: 0.92; }
+  22%     { opacity: 0.14; }
+  71%     { opacity: 0.14; }
+  74.5%   { opacity: 0.96; }
+  93%     { opacity: 0.92; }
+  95%, 100% { opacity: 0; }
 }
 
-@keyframes cootranarRoadStreak {
-  0%   { opacity: 0; transform: translateX(-10%); }
-  15%  { opacity: 0.65; }
-  75%  { opacity: 0.4; transform: translateX(35%); }
-  100% { opacity: 0; transform: translateX(55%); }
+@keyframes cootranarRoadStreakCycle {
+  0%      { opacity: 0; transform: translateX(-10%); }
+  4%      { opacity: 0.65; }
+  17%     { opacity: 0.35; transform: translateX(35%); }
+  21%     { opacity: 0; transform: translateX(52%); }
+  74%     { opacity: 0; transform: translateX(-12%); }
+  79%     { opacity: 0.6; }
+  90%     { opacity: 0.55; transform: translateX(38%); }
+  95%, 100% { opacity: 0; transform: translateX(58%); }
 }
 
-@keyframes cootranarBrakePuff {
-  0%, 62% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
-  72%     { opacity: 0.42; transform: translate3d(14px, -3px, 0) scale(1); }
-  100%    { opacity: 0; transform: translate3d(44px, -11px, 0) scale(1.7); }
+@keyframes cootranarBrakePuffCycle {
+  0%, 13%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
+  16%       { opacity: 0.42; transform: translate3d(14px, -3px, 0) scale(1); }
+  22%       { opacity: 0; transform: translate3d(44px, -11px, 0) scale(1.7); }
+  73.5%     { opacity: 0; transform: translate3d(0, 0, 0) scale(0.45); }
+  77%       { opacity: 0.48; transform: translate3d(18px, -4px, 0) scale(1.15); }
+  84%       { opacity: 0; transform: translate3d(62px, -14px, 0) scale(1.95); }
+  100%      { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -104,7 +141,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
     >
       <style>{KEYFRAMES}</style>
 
-      {/* Líneas sutiles de velocidad en el piso mientras el bus rueda */}
+      {/* Líneas sutiles de velocidad en el piso al llegar y al acelerar */}
       <div
         key={`road-${triggerKey}`}
         aria-hidden="true"
@@ -119,7 +156,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
           background: isDark
             ? 'linear-gradient(90deg, transparent, rgba(148,163,184,0.35), transparent)'
             : 'linear-gradient(90deg, transparent, rgba(15,23,42,0.16), transparent)',
-          animation: 'cootranarRoadStreak 1.9s cubic-bezier(0.2, 0.85, 0.3, 1) forwards',
+          animation: `cootranarRoadStreakCycle ${CYCLE_DURATION} linear infinite`,
           pointerEvents: 'none',
         }}
       />
@@ -133,27 +170,27 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
           transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
-        {/* Capa 1: Desplazamiento lateral de llegada y frenado */}
+        {/* Capa 1: Desplazamiento lateral (llega, frena, pausa, acelera, se va y repite) */}
         <div
           key={`drive-${triggerKey}`}
           className="cootranar-bus-drive"
           style={{
             position: 'relative',
             width: '100%',
-            willChange: 'transform',
-            animation: 'cootranarBusDriveIn 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
+            willChange: 'transform, opacity',
+            animation: `cootranarBusDriveCycle ${CYCLE_DURATION} linear infinite`,
           }}
         >
-          {/* Capa 2: Respiración sutil del motor una vez estacionado */}
+          {/* Capa 2: Respiración sutil del motor */}
           <div
             className="cootranar-bus-idle"
             style={{
               position: 'relative',
               width: '100%',
-              animation: 'cootranarBusIdle 3.2s ease-in-out 2.2s infinite',
+              animation: 'cootranarBusIdle 3.2s ease-in-out infinite',
             }}
           >
-            {/* Capa 3: Suspensión neumática + cabeceo de frenado (aspect-ratio exacto 1272/460 para iOS/Safari) */}
+            {/* Capa 3: Suspensión neumática + cabeceo de frenado y arranque (aspect-ratio exacto 1272/460 para iOS/Safari) */}
             <div
               className="cootranar-bus-susp"
               style={{
@@ -162,10 +199,10 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                 aspectRatio: '1272 / 460',
                 transformOrigin: '48% 82%',
                 willChange: 'transform',
-                animation: 'cootranarBusSuspension 2.15s ease-out forwards',
+                animation: `cootranarBusSuspensionCycle ${CYCLE_DURATION} linear infinite`,
               }}
             >
-              {/* Haz suave de farola delantera al avanzar */}
+              {/* Haz suave de farola delantera al avanzar y antes de arrancar */}
               <div
                 aria-hidden="true"
                 className="cootranar-headlight"
@@ -180,7 +217,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                     : 'radial-gradient(ellipse at right center, rgba(253, 224, 71, 0.45) 0%, rgba(254, 240, 138, 0.14) 50%, transparent 78%)',
                   filter: 'blur(3px)',
                   pointerEvents: 'none',
-                  animation: 'cootranarHeadlight 2.15s ease-out forwards',
+                  animation: `cootranarHeadlightCycle ${CYCLE_DURATION} linear infinite`,
                 }}
               />
 
@@ -215,7 +252,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                   transformOrigin: '50% 50%',
                   pointerEvents: 'none',
                   willChange: 'transform',
-                  animation: 'cootranarWheelSpin 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
+                  animation: `cootranarWheelSpinCycle ${CYCLE_DURATION} linear infinite`,
                 }}
               />
 
@@ -235,7 +272,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                   transformOrigin: '50% 50%',
                   pointerEvents: 'none',
                   willChange: 'transform',
-                  animation: 'cootranarWheelSpin 2.15s cubic-bezier(0.16, 0.88, 0.26, 1) forwards',
+                  animation: `cootranarWheelSpinCycle ${CYCLE_DURATION} linear infinite`,
                 }}
               />
 
@@ -253,11 +290,11 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                   background: 'radial-gradient(circle, rgba(254,202,202,0.95) 0%, rgba(239,68,68,0.95) 45%, rgba(220,38,38,0) 80%)',
                   boxShadow: '0 0 18px 6px rgba(239, 68, 68, 0.7)',
                   pointerEvents: 'none',
-                  animation: 'cootranarBrakeLight 2.15s ease-out forwards',
+                  animation: `cootranarBrakeLightCycle ${CYCLE_DURATION} linear infinite`,
                 }}
               />
 
-              {/* Sutil nube de freno de aire junto al eje trasero */}
+              {/* Sutil nube de freno de aire al detenerse y bocanada de arranque al acelerar */}
               <div
                 aria-hidden="true"
                 className="cootranar-brake-puff"
@@ -273,7 +310,7 @@ export const BusCootranarAnimado: React.FC<BusCootranarAnimadoProps> = ({
                     : 'radial-gradient(circle, rgba(148,163,184,0.45) 0%, transparent 72%)',
                   filter: 'blur(3px)',
                   pointerEvents: 'none',
-                  animation: 'cootranarBrakePuff 2.15s ease-out forwards',
+                  animation: `cootranarBrakePuffCycle ${CYCLE_DURATION} linear infinite`,
                 }}
               />
             </div>
