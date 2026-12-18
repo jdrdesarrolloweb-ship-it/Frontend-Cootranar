@@ -103,6 +103,7 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.CONT_ACTIVOS, label: 'Activos fijos y diferidos', seccion: 'Contabilidad', icono: 'inventory_2' },
   { ruta: ROUTES.CONT_PRESUPUESTOS, label: 'Presupuestos', seccion: 'Contabilidad', icono: 'savings' },
   { ruta: ROUTES.CONT_FLOTA, label: 'Mantenimiento y rodamiento', seccion: 'Contabilidad', icono: 'build' },
+  { ruta: ROUTES.CONT_EDS, label: 'Estación de combustible (EDS)', seccion: 'Contabilidad', icono: 'local_gas_station' },
   { ruta: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', seccion: 'Contabilidad', icono: 'account_tree' },
   { ruta: ROUTES.CONT_TERCEROS, label: 'Terceros', seccion: 'Contabilidad', icono: 'groups' },
   { ruta: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', seccion: 'Contabilidad', icono: 'settings' },

@@ -37,6 +37,7 @@ const ACCESOS: AccesoRapido[] = [
   { titulo: 'Prestaciones y liquidación', detalle: 'Prima, cesantías, intereses, vacaciones y retiro de contrato', to: `${ROUTES.CONT_NOMINA}?tab=prestaciones`, icon: 'savings', grupo: 'Nómina y gestión', palabras: 'prima cesantias vacaciones liquidacion contrato prestacion' },
   { titulo: 'Activos fijos y diferidos', detalle: 'Depreciación mensual, bajas y amortización de diferidos', to: ROUTES.CONT_ACTIVOS, icon: 'inventory_2', grupo: 'Nómina y gestión', palabras: 'activo fijo depreciacion diferido amortizacion baja' },
   { titulo: 'Mantenimiento y rodamiento', detalle: 'Rutinas de flota, alertas de documentos y plan de rodamiento', to: ROUTES.CONT_FLOTA, icon: 'build', grupo: 'Nómina y gestión', palabras: 'flota mantenimiento rutina rodamiento soat tecnomecanica' },
+  { titulo: 'Estación de combustible (Servicentro Chapal)', detalle: 'Tanques Gasolina/ACPM, compras Terpel, tanqueo a socios/flota y mermas', to: ROUTES.CONT_EDS, icon: 'local_gas_station', grupo: 'Operación diaria', palabras: 'combustible acpm gasolina eds servicentro chapal terpel sobretasa soldicom tanque surtidor' },
 
   // Impuestos y cierre
   { titulo: 'Libros contables', detalle: 'Balance de prueba, diario, mayor y auxiliar por tercero', to: ROUTES.CONT_LIBROS, icon: 'menu_book', grupo: 'Impuestos y cierre', palabras: 'libro balance prueba diario mayor auxiliar tercero' },

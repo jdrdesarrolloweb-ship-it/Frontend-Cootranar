@@ -179,6 +179,7 @@ const sections: NavSection[] = [
       { path: ROUTES.CONT_ACTIVOS, label: 'Activos fijos y diferidos', icon: 'inventory_2', descripcion: 'Activos fijos, depreciación mensual, bajas y amortización de diferidos.' },
       { path: ROUTES.CONT_PRESUPUESTOS, label: 'Presupuestos', icon: 'savings', descripcion: 'Presupuesto vs ejecutado por cuenta y centro de costo.' },
       { path: ROUTES.CONT_FLOTA, label: 'Mantenimiento y rodamiento', icon: 'build', descripcion: 'Rutinas, mantenimientos, alertas de documentos y plan de rodamiento.' },
+      { path: ROUTES.CONT_EDS, label: 'Estación de combustible', icon: 'local_gas_station', descripcion: 'Servicentro Chapal: tanques ACPM/Gasolina, compras Terpel, tanqueos a socios/flota y mermas.' },
       { path: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', icon: 'account_tree', descripcion: 'PUC, cuentas por operación, centros de costo y niveles.' },
       { path: ROUTES.CONT_TERCEROS, label: 'Terceros', icon: 'groups', descripcion: 'Clientes, proveedores y empleados con NIT/DV.' },
       { path: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', icon: 'settings', descripcion: 'Períodos, cierre anual, excedentes, parámetros, resoluciones DIAN y auditoría.' },
