@@ -4,7 +4,7 @@ import { Layout } from '../../components/layout/Layout';
 import { useAuth } from '../../hooks/useAuth';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { ROUTES } from '../../../shared/constants';
-import { Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, Grid, GuiaFlujo, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, useMensaje, useTabUrl } from './contUi';
+import { Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, Grid, GuiaFlujo, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, useMensaje, usePermisosContables, useTabUrl } from './contUi';
 import { TiposComprobante } from './ComplementosContables';
 import { ResolucionesPanel, UnificarPanel } from './HerramientasContables';
 
@@ -12,11 +12,11 @@ type Tab = 'periodos' | 'empresa' | 'parametros' | 'tipos' | 'resoluciones' | 'u
 const TABS_CONFIG: readonly Tab[] = ['periodos', 'empresa', 'parametros', 'tipos', 'resoluciones', 'unificar', 'usuarios', 'auditoria'];
 
 export const ConfiguracionContablePage = () => {
-  const { user } = useAuth();
-  const admin = user?.nombrerol === 'ADMINISTRADOR';
+  const { esAdmin: admin, puedeContabilizar } = usePermisosContables();
   const [tab, setTab] = useTabUrl<Tab>('periodos', TABS_CONFIG);
   return (
     <Layout>
+      {!puedeContabilizar && <BannerSoloLectura motivo="Solo Contador o Administrador pueden cerrar períodos, cambiar parámetros o configurar resoluciones." />}
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'periodos', label: 'Períodos y cierre', icon: 'event_available' }, { id: 'empresa', label: 'Empresa', icon: 'business' },
         { id: 'parametros', label: 'Parámetros', icon: 'tune' }, { id: 'tipos', label: 'Tipos de comprobante', icon: 'article' }, { id: 'resoluciones', label: 'Resoluciones DIAN', icon: 'verified' },
@@ -53,6 +53,7 @@ export const ConfiguracionContablePage = () => {
 function Periodos({ admin }: { admin: boolean }) {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const [anio, setAnio] = useState(Number(hoyCO().slice(0, 4)));
   const q = useQuery({ queryKey: ['cont', 'periodos', anio], queryFn: () => cont.get<any[]>('/periodos', { anio }) });
   const inv = () => qc.invalidateQueries({ queryKey: ['cont'] });
@@ -72,7 +73,7 @@ function Periodos({ admin }: { admin: boolean }) {
       <Card>
         <CardHeader icon="event_available" title="Períodos contables">
           <input type="number" value={anio} onChange={(e) => setAnio(Number(e.target.value))} style={{ ...inputStyle, width: 100, padding: '7px 10px' }} aria-label="Año" />
-          {!q.data?.length && <Btn icon="add" onClick={() => crear.mutate()}>Crear períodos del año</Btn>}
+          {!q.data?.length && puedeContabilizar && <Btn icon="add" onClick={() => crear.mutate()}>Crear períodos del año</Btn>}
           {admin && <Btn variant="danger" icon="lock_clock" disabled={cierre.isPending} onClick={() => { if (window.confirm(`¿Generar el cierre del ejercicio ${anio} (31 de diciembre)? Traslada los costos de operación (clase 7) al costo del servicio y cancela ingresos, costos y gastos contra el excedente o la pérdida.`)) cierre.mutate(); }}>Cierre del ejercicio</Btn>}
           <Btn variant="secondary" icon="diversity_3" onClick={() => setDistribuir(true)}>Aplicación del excedente</Btn>
         </CardHeader>
@@ -82,7 +83,7 @@ function Periodos({ admin }: { admin: boolean }) {
           { label: 'Pendientes', render: (p: any) => (p.eventospendientes || p.borradores ? <Badge tone="amber">{p.eventospendientes} eventos · {p.borradores} borradores</Badge> : '—') },
           { label: 'Cierre', render: (p: any) => (p.fechacierre ? `${fecha(p.fechacierre)} · ${p.cerradopornombre ?? ''}` : '—') },
           { label: '', render: (p: any) => p.estado === 'ABIERTO'
-            ? <Btn small variant="secondary" icon="lock" onClick={() => { if (window.confirm(`¿Cerrar ${MESES[p.mes - 1]} ${p.anio}? No se podrán registrar más comprobantes con esa fecha.`)) accion.mutate({ id: p.idperiodo, que: 'cerrar' }); }}>Cerrar</Btn>
+            ? (puedeContabilizar ? <Btn small variant="secondary" icon="lock" onClick={() => { if (window.confirm(`¿Cerrar ${MESES[p.mes - 1]} ${p.anio}? No se podrán registrar más comprobantes con esa fecha.`)) accion.mutate({ id: p.idperiodo, que: 'cerrar' }); }}>Cerrar</Btn> : null)
             : admin && <Btn small variant="ghost" icon="lock_open" onClick={() => accion.mutate({ id: p.idperiodo, que: 'reabrir' })}>Reabrir</Btn> },
         ]} />
       </Card>
@@ -206,6 +207,7 @@ function Empresa({ admin }: { admin: boolean }) {
 function Parametros() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const q = useQuery({ queryKey: ['cont', 'parametros'], queryFn: () => cont.get('/parametros') });
   const guardar = useMutation({ mutationFn: ({ clave, valor }: { clave: string; valor: string }) => cont.put(`/parametros/${clave}`, { valor }), onSuccess: () => { m.ok('Parámetro guardado'); qc.invalidateQueries({ queryKey: ['cont', 'parametros'] }); }, onError: (e) => m.err(e) });
   return (
@@ -216,7 +218,7 @@ function Parametros() {
         <Tabla cargando={q.isLoading} filas={q.data?.parametros ?? []} clave={(p: any) => p.clave} columnas={[
           { label: 'Parámetro', render: (p: any) => <><b>{p.clave}</b><div style={{ fontSize: 11.5, color: '#64748b' }}>{p.descripcion}</div></> },
           { label: 'Valor', render: (p: any) => <b>{p.valor}</b> },
-          { label: '', render: (p: any) => <Btn small variant="ghost" icon="edit" onClick={() => { const v = window.prompt(`Nuevo valor para ${p.clave}:`, p.valor); if (v !== null && v.trim()) guardar.mutate({ clave: p.clave, valor: v.trim() }); }} /> },
+          { label: '', render: (p: any) => (puedeContabilizar ? <Btn small variant="ghost" icon="edit" onClick={() => { const v = window.prompt(`Nuevo valor para ${p.clave}:`, p.valor); if (v !== null && v.trim()) guardar.mutate({ clave: p.clave, valor: v.trim() }); }} /> : null) },
         ]} />
       </Card>
     </>

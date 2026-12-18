@@ -5,14 +5,11 @@ import { useAuth } from '../../hooks/useAuth';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import {
   Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Tabs, TerceroPicker,
-  escHtml, exportarExcel, fecha, imprimirDocumento, inicioMes, hoyCO, inputStyle, money, tablaHtml, useMensaje,
+  escHtml, exportarExcel, fecha, imprimirDocumento, inicioMes, hoyCO, inputStyle, money, tablaHtml, useMensaje, usePermisosContables,
 } from './contUi';
 
-const CONTABLES = ['ADMINISTRADOR', 'CONTADOR'];
-
 export const CajaPage = () => {
-  const { user } = useAuth();
-  const contable = CONTABLES.includes(user?.nombrerol ?? '');
+  const { puedeSupervisarCaja: contable } = usePermisosContables();
   const [tab, setTab] = useState<'turno' | 'historial' | 'sinturno' | 'cajas'>('turno');
   return (
     <Layout>

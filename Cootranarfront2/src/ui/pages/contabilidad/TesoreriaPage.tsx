@@ -5,8 +5,8 @@ import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, Valor, exportarExcel,
-  hoyCO, inicioMes, inputStyle, money, useMensaje, useTabUrl,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, Valor, exportarExcel,
+  hoyCO, inicioMes, inputStyle, money, useMensaje, usePermisosContables, useTabUrl,
 } from './contUi';
 
 type Tab = 'bancos' | 'conciliacion' | 'cxp' | 'cxc';
@@ -14,8 +14,10 @@ const TABS_TESORERIA: readonly Tab[] = ['bancos', 'conciliacion', 'cxp', 'cxc'];
 
 export const TesoreriaPage = () => {
   const [tab, setTab] = useTabUrl<Tab>('bancos', TABS_TESORERIA);
+  const { puedeTesoreria } = usePermisosContables();
   return (
     <Layout>
+      {!puedeTesoreria && <BannerSoloLectura motivo="Solo Tesorería, Contador o Administrador pueden crear cuentas bancarias, conciliar extractos o ejecutar pagos CxP." />}
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'bancos', label: 'Bancos y transferencias', icon: 'account_balance' },
         { id: 'conciliacion', label: 'Conciliación bancaria', icon: 'fact_check' },
@@ -48,6 +50,7 @@ function useBancos() { return useQuery({ queryKey: ['cont', 'bancos'], queryFn: 
 function Bancos() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeTesoreria } = usePermisosContables();
   const bancos = useBancos();
   const [nuevo, setNuevo] = useState<any | null>(null);
   const [tr, setTr] = useState<any | null>(null);
@@ -66,8 +69,8 @@ function Bancos() {
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Card>
         <CardHeader icon="account_balance" title="Cuentas bancarias">
-          <Btn variant="secondary" icon="swap_horiz" onClick={() => setTr({ idcuentaorigen: null, idcuentadestino: null, valor: '', fecha: hoyCO(), descripcion: '' })}>Transferencia</Btn>
-          <Btn icon="add" onClick={() => setNuevo({ banco: '', numero: '', tipo: 'AHORROS' })}>Nueva cuenta</Btn>
+          {puedeTesoreria && <Btn variant="secondary" icon="swap_horiz" onClick={() => setTr({ idcuentaorigen: null, idcuentadestino: null, valor: '', fecha: hoyCO(), descripcion: '' })}>Transferencia</Btn>}
+          {puedeTesoreria && <Btn icon="add" onClick={() => setNuevo({ banco: '', numero: '', tipo: 'AHORROS' })}>Nueva cuenta</Btn>}
         </CardHeader>
         <Tabla cargando={bancos.isLoading} filas={bancos.data ?? []} clave={(b: any) => b.idcuentabancaria} vacio="Registra las cuentas bancarias de la empresa." columnas={[
           { label: 'Banco', render: (b: any) => <><b>{b.banco}</b> · {b.tipo.toLowerCase()} {b.numero}</> },
@@ -114,6 +117,7 @@ function Bancos() {
 function Conciliacion() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeTesoreria } = usePermisosContables();
   const bancos = useBancos();
   const [id, setId] = useState<number | null>(null);
   const [desde, setDesde] = useState(inicioMes());
@@ -142,8 +146,8 @@ function Conciliacion() {
             {(bancos.data ?? []).map((b) => <option key={b.idcuentabancaria} value={b.idcuentabancaria}>{b.banco} {b.numero}</option>)}
           </select>
           <FiltroFechas desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} />
-          <Btn variant="secondary" icon="upload" disabled={!idb} onClick={() => setExtracto('')}>Importar extracto</Btn>
-          <Btn icon="auto_fix_high" disabled={!idb || auto.isPending} onClick={() => auto.mutate()}>Conciliar automático</Btn>
+          {puedeTesoreria && <Btn variant="secondary" icon="upload" disabled={!idb} onClick={() => setExtracto('')}>Importar extracto</Btn>}
+          {puedeTesoreria && <Btn icon="auto_fix_high" disabled={!idb || auto.isPending} onClick={() => auto.mutate()}>Conciliar automático</Btn>}
         </CardHeader>
         {!idb ? <p style={{ padding: 20, color: '#94a3b8' }}>Primero registra una cuenta bancaria.</p> : d && (
           <div style={{ padding: 16 }}>
@@ -159,7 +163,7 @@ function Conciliacion() {
                   { label: 'Fecha', render: (e: any) => String(e.fecha).slice(0, 10) },
                   { label: 'Descripción', render: (e: any) => <span style={{ fontSize: 12 }}>{e.descripcion}</span> },
                   { label: 'Valor', align: 'right', render: (e: any) => <Valor v={e.valor} /> },
-                  { label: '', render: (e: any) => e.idmovimiento
+                  { label: '', render: (e: any) => !puedeTesoreria ? (e.idmovimiento ? <Badge tone="green">Conciliado</Badge> : <Badge tone="amber">Pendiente</Badge>) : e.idmovimiento
                     ? <Btn small variant="ghost" icon="link_off" title="Desconciliar" onClick={() => manual.mutate({ idlinea: e.idlinea, idmovimiento: null })} />
                     : <div style={{ display: 'flex', gap: 2 }}>
                         <Btn small variant={selLinea === e.idlinea ? 'primary' : 'secondary'} icon="link" title="Seleccionar para emparejar" onClick={() => setSelLinea(selLinea === e.idlinea ? null : e.idlinea)} />
@@ -207,6 +211,7 @@ function Conciliacion() {
 function CuentasPorPagar() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeTesoreria } = usePermisosContables();
   const q = useQuery({ queryKey: ['cont', 'cxp'], queryFn: () => cont.get('/cxp') });
   const pagos = useQuery({ queryKey: ['cont', 'cxp-pagos'], queryFn: () => cont.get<any[]>('/cxp/pagos') });
   const bancos = useBancos();
@@ -238,7 +243,7 @@ function CuentasPorPagar() {
           { label: 'Vence', render: (f: any) => <>{String(f.fechavencimiento).slice(0, 10)} {Number(f.diasvencida) > 0 && <Badge tone="red">{f.diasvencida} días</Badge>}</> },
           { label: 'Retenciones', align: 'right', render: (f: any) => money(Number(f.retefuente) + Number(f.reteiva) + Number(f.reteica)) },
           { label: 'Saldo', align: 'right', render: (f: any) => <b>{money(f.saldo)}</b> },
-          { label: '', render: (f: any) => <Btn small icon="payments" onClick={() => setPago({ idcompra: f.idcompra, proveedor: f.razonsocial, saldo: Number(f.saldo), valor: String(Number(f.saldo)), medio: 'BANCO', idcuentabancaria: bancos.data?.[0]?.idcuentabancaria ?? null, fecha: hoyCO(), referencia: '' })}>Pagar</Btn> },
+          { label: '', render: (f: any) => puedeTesoreria && <Btn small icon="payments" onClick={() => setPago({ idcompra: f.idcompra, proveedor: f.razonsocial, saldo: Number(f.saldo), valor: String(Number(f.saldo)), medio: 'BANCO', idcuentabancaria: bancos.data?.[0]?.idcuentabancaria ?? null, fecha: hoyCO(), referencia: '' })}>Pagar</Btn> },
         ]} />
       </Card>
       <Card>
@@ -250,7 +255,7 @@ function CuentasPorPagar() {
           { label: 'Medio', render: (p: any) => (p.medio === 'BANCO' ? `${p.banco} ${p.cuentanumero}` : 'Caja') },
           { label: 'Valor', align: 'right', render: (p: any) => <b>{money(p.valor)}</b> },
           { label: 'Estado', render: (p: any) => <Badge tone={p.estado === 'ACTIVO' ? 'green' : 'red'}>{p.estado}</Badge> },
-          { label: '', render: (p: any) => p.estado === 'ACTIVO' && p.medio === 'BANCO' && <Btn small variant="ghost" icon="undo" title="Anular" onClick={() => { if (window.confirm('¿Anular este pago? Se reversará su registro contable.')) anular.mutate(p.idpago); }} /> },
+          { label: '', render: (p: any) => puedeTesoreria && p.estado === 'ACTIVO' && p.medio === 'BANCO' && <Btn small variant="ghost" icon="undo" title="Anular" onClick={() => { if (window.confirm('¿Anular este pago? Se reversará su registro contable.')) anular.mutate(p.idpago); }} /> },
         ]} />
       </Card>
       {pago && (

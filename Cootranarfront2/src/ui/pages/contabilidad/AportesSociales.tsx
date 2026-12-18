@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cont, type Tercero } from '../../../infrastructure/services/contabilidadApi';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, Grid, Kpi, Modal, Tabla, TerceroPicker,
-  escHtml, exportarExcel, hoyCO, imprimirDocumento, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, Grid, Kpi, Modal, Tabla, TerceroPicker,
+  escHtml, exportarExcel, hoyCO, imprimirDocumento, inputStyle, money, pedirMotivo, tablaHtml, useMensaje, usePermisosContables,
 } from './contUi';
 
 /**
@@ -16,6 +16,7 @@ const ORIGEN: Record<string, string> = { APORTE_SOCIAL: 'Aporte', DEVOLUCION_APO
 export function AportesSociales() {
   const m = useMensaje();
   const qc = useQueryClient();
+  const { puedeTesoreria, puedeContabilizar } = usePermisosContables();
   const [hasta, setHasta] = useState(hoyCO());
   const [filtro, setFiltro] = useState('');
   const [form, setForm] = useState<any | null>(null);
@@ -52,6 +53,7 @@ export function AportesSociales() {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeTesoreria && <BannerSoloLectura />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, marginBottom: 14 }}>
         <Kpi label="Capital social (aportes)" valor={d ? money(d.total) : '—'} tono="#0D3B8E" />
         <Kpi label="Asociados con aportes" valor={d ? d.asociados.length : '—'} />
@@ -62,8 +64,8 @@ export function AportesSociales() {
           <input type="date" value={hasta} max={hoyCO()} onChange={(e) => setHasta(e.target.value)} style={{ ...inputStyle, width: 150 }} aria-label="Saldo a la fecha" />
           <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar asociado…" style={{ ...inputStyle, width: 200 }} />
           <Btn small variant="secondary" icon="download" disabled={!filas.length} onClick={excel}>Excel</Btn>
-          <Btn small variant="secondary" icon="trending_up" onClick={() => setRevalorizar(true)}>Revalorizar</Btn>
-          <Btn small icon="add" onClick={() => nuevo('APORTE')}>Registrar aporte</Btn>
+          {puedeContabilizar && <Btn small variant="secondary" icon="trending_up" onClick={() => setRevalorizar(true)}>Revalorizar</Btn>}
+          {puedeTesoreria && <Btn small icon="add" onClick={() => nuevo('APORTE')}>Registrar aporte</Btn>}
         </CardHeader>
         <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>Saldos tomados de la contabilidad: incluyen el aporte a capital que se descuenta en cada liquidación a propietarios. Si falta la cuenta o el tipo de comprobante AS, ejecute <code>scripts/migracion_aportes_sociales.sql</code>.</p>
         <Tabla cargando={q.isLoading} filas={filas} clave={(a: any) => a.idtercero} vacio="Sin asociados con aportes a la fecha" columnas={[
@@ -75,8 +77,8 @@ export function AportesSociales() {
           { label: '', align: 'right', render: (a: any) => (
             <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
               <Btn small variant="ghost" icon="receipt_long" title="Movimientos" onClick={() => setVerMov(a)} />
-              <Btn small variant="ghost" icon="add_card" title="Registrar aporte" onClick={() => nuevo('APORTE', a)} />
-              <Btn small variant="ghost" icon="person_remove" title="Devolver aportes (retiro)" onClick={() => nuevo('DEVOLUCION', a)} />
+              {puedeTesoreria && <Btn small variant="ghost" icon="add_card" title="Registrar aporte" onClick={() => nuevo('APORTE', a)} />}
+              {puedeTesoreria && <Btn small variant="ghost" icon="person_remove" title="Devolver aportes (retiro)" onClick={() => nuevo('DEVOLUCION', a)} />}
             </div>) },
         ]} />
       </Card>
@@ -91,7 +93,7 @@ export function AportesSociales() {
           { label: 'Asociados', align: 'right', render: (o: any) => o.asociados },
           { label: 'Valor', align: 'right', render: (o: any) => money(o.valor) },
           { label: 'Estado', render: (o: any) => <Badge tone={o.estado === 'CONTABILIZADO' ? 'green' : 'gray'}>{o.estado === 'REVERSADO' ? 'Anulado' : o.estado}</Badge> },
-          { label: '', align: 'right', render: (o: any) => o.estado === 'CONTABILIZADO' && (
+          { label: '', align: 'right', render: (o: any) => puedeContabilizar && o.estado === 'CONTABILIZADO' && (
             <Btn small variant="ghost" icon="undo" title="Anular (reverso)" disabled={anular.isPending}
               onClick={() => { const mo = pedirMotivo('anular la operación de aportes'); if (mo) anular.mutate({ id: o.idcomprobante, motivo: mo }); }} />) },
         ]} />

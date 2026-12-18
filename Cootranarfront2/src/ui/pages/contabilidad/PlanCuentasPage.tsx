@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont, type Cuenta } from '../../../infrastructure/services/contabilidadApi';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Modal, Tabla, Tabs, Valor, exportarExcel, hoyCO,
-  inputStyle, useMensaje, useTabUrl,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Modal, Tabla, Tabs, Valor, exportarExcel, hoyCO,
+  inputStyle, useMensaje, usePermisosContables, useTabUrl,
 } from './contUi';
 import { NivelesPucPanel } from './HerramientasContables';
 
@@ -32,6 +32,7 @@ export const PlanCuentasPage = () => {
 function Puc() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const [busqueda, setBusqueda] = useState('');
   const [clase, setClase] = useState('');
   const [form, setForm] = useState<any | null>(null);
@@ -45,15 +46,16 @@ function Puc() {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeContabilizar && <BannerSoloLectura />}
       <Card>
-        <CardHeader icon="account_tree" title="Plan único de cuentas">
+        <CardHeader icon="account_tree" title="Plan único de cuentas (PUC Supersolidaria · Cootranar)">
           <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Código o nombre" style={{ ...inputStyle, width: 200, padding: '7px 10px' }} />
           <select value={clase} onChange={(e) => setClase(e.target.value)} style={{ ...inputStyle, width: 'auto', padding: '7px 10px' }} aria-label="Clase">
             <option value="">Todas las clases</option>
             {['1 Activo', '2 Pasivo', '3 Patrimonio', '4 Ingresos', '5 Gastos', '6 Costos de ventas', '7 Costos de producción', '8 Orden deudoras', '9 Orden acreedoras'].map((c) => <option key={c} value={c[0]}>{c}</option>)}
           </select>
           <Btn variant="secondary" icon="download" onClick={() => exportarExcel('plan-de-cuentas', [{ nombre: 'PUC', filas: lista.map((c) => ({ Código: c.codigo, Nombre: c.nombre, Nivel: c.nivel, Naturaleza: c.naturaleza, Movimiento: c.esmovimiento ? 'Sí' : 'No', Tercero: c.exigetercero ? 'Sí' : 'No', Centro: c.exigecentro ? 'Sí' : 'No', Activa: c.activa ? 'Sí' : 'No' })) }])}>Excel</Btn>
-          <Btn icon="add" onClick={() => setForm({ codigo: '', nombre: '', naturaleza: '', esmovimiento: true, exigetercero: false, exigecentro: false })}>Nueva cuenta</Btn>
+          {puedeContabilizar && <Btn icon="add" onClick={() => setForm({ codigo: '', nombre: '', naturaleza: '', esmovimiento: true, exigetercero: false, exigecentro: false })}>Nueva cuenta</Btn>}
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={lista} clave={(c) => c.idcuenta} columnas={[
           { label: 'Código', render: (c) => <b>{c.codigo}</b> },
@@ -62,7 +64,7 @@ function Puc() {
           { label: 'Tipo', render: (c) => (c.esmovimiento ? <Badge tone="blue">Movimiento</Badge> : <Badge>Mayor</Badge>) },
           { label: 'Exige', render: (c) => [c.exigetercero && 'Tercero', c.exigecentro && 'Centro'].filter(Boolean).join(', ') || '—' },
           { label: 'Estado', render: (c) => <Badge tone={c.activa ? 'green' : 'red'}>{c.activa ? 'Activa' : 'Inactiva'}</Badge> },
-          { label: '', render: (c) => <Btn small variant="ghost" icon="edit" title="Editar" onClick={() => setForm({ ...c })} /> },
+          { label: '', render: (c) => (puedeContabilizar ? <Btn small variant="ghost" icon="edit" title="Editar" onClick={() => setForm({ ...c })} /> : null) },
         ]} />
       </Card>
       {form && (
@@ -96,6 +98,7 @@ function Puc() {
 function Conceptos() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const q = useQuery({ queryKey: ['cont', 'parametros'], queryFn: () => cont.get('/parametros') });
   const [edit, setEdit] = useState<{ concepto: string; idcuenta: number | null } | null>(null);
   const guardar = useMutation({
@@ -106,13 +109,14 @@ function Conceptos() {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeContabilizar && <BannerSoloLectura />}
       <Card>
         <CardHeader icon="tune" title="Cuenta contable de cada operación automática" />
         <p style={{ padding: '0 20px', fontSize: 12.5, color: '#64748b' }}>Las integraciones (ventas, compras, caja, tiquetes, nómina…) usan estos conceptos. Cambiar una cuenta afecta solo los registros futuros.</p>
         <Tabla cargando={q.isLoading} filas={q.data?.conceptos ?? []} clave={(c: any) => c.concepto} columnas={[
           { label: 'Concepto', render: (c: any) => <><b>{c.concepto}</b><div style={{ fontSize: 11.5, color: '#64748b' }}>{c.descripcion}</div></> },
           { label: 'Cuenta', render: (c: any) => `${c.codigo} · ${c.nombre}` },
-          { label: '', render: (c: any) => <Btn small variant="ghost" icon="edit" title="Cambiar cuenta" onClick={() => setEdit({ concepto: c.concepto, idcuenta: c.idcuenta })} /> },
+          { label: '', render: (c: any) => (puedeContabilizar ? <Btn small variant="ghost" icon="edit" title="Cambiar cuenta" onClick={() => setEdit({ concepto: c.concepto, idcuenta: c.idcuenta })} /> : null) },
         ]} />
       </Card>
       {edit && (
@@ -131,6 +135,7 @@ function Conceptos() {
 function Centros() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeOperarBorrador } = usePermisosContables();
   const [desde, setDesde] = useState(`${hoyCO().slice(0, 4)}-01-01`);
   const [hasta, setHasta] = useState(hoyCO());
   const centros = useQuery({ queryKey: ['cont', 'centros'], queryFn: () => cont.get<any[]>('/centros') });
@@ -160,7 +165,7 @@ function Centros() {
       </Card>
       <Card>
         <CardHeader icon="list" title="Centros de costo">
-          <Btn icon="add" onClick={() => setForm({ codigo: '', nombre: '', idpadre: null, activo: true })}>Nuevo centro</Btn>
+          {puedeOperarBorrador && <Btn icon="add" onClick={() => setForm({ codigo: '', nombre: '', idpadre: null, activo: true })}>Nuevo centro</Btn>}
         </CardHeader>
         <Tabla cargando={centros.isLoading} filas={centros.data ?? []} clave={(c: any) => c.idcentro} columnas={[
           { label: 'Código', render: (c: any) => <b>{c.codigo}</b> },
@@ -168,7 +173,7 @@ function Centros() {
           { label: 'Tipo', render: (c: any) => <Badge tone={c.tipo === 'GENERAL' ? 'gray' : 'blue'}>{c.tipo}</Badge> },
           { label: 'Padre', render: (c: any) => c.nombrepadre ?? '—' },
           { label: 'Estado', render: (c: any) => <Badge tone={c.activo ? 'green' : 'red'}>{c.activo ? 'Activo' : 'Inactivo'}</Badge> },
-          { label: '', render: (c: any) => <Btn small variant="ghost" icon="edit" title="Editar" onClick={() => setForm({ ...c })} /> },
+          { label: '', render: (c: any) => (puedeOperarBorrador ? <Btn small variant="ghost" icon="edit" title="Editar" onClick={() => setForm({ ...c })} /> : null) },
         ]} />
       </Card>
       {form && (

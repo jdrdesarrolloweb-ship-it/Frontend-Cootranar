@@ -2,10 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cont, type Tercero } from '../../../infrastructure/services/contabilidadApi';
 import {
-  Badge, Btn, BLUE, Card, Kpi, PageHeader, Tabs, TerceroPicker, Valor,
-  errorMsg, hoyCO, inicioMes, inputStyle, money,
+  Badge, BannerSoloLectura, Btn, BLUE, Card, Kpi, PageHeader, Tabs, TerceroPicker, Valor,
+  errorMsg, hoyCO, inicioMes, inputStyle, money, usePermisosContables,
 } from './contUi';
-import { useAuth } from '../../hooks/useAuth';
 
 interface Tanque {
   idtanque: number; codigo: string; nombre: string; combustible: 'GASOLINA' | 'ACPM';
@@ -36,9 +35,9 @@ const gal = (n: unknown) => `${Number(n || 0).toLocaleString('es-CO', { maximumF
 
 export function EstacionCombustiblePage() {
   const qc = useQueryClient();
-  const { user } = useAuth();
-  const roles = user?.roles?.length ? user.roles : [user?.rol].filter(Boolean);
-  const soloLectura = roles.includes('REVISOR_FISCAL') && !roles.includes('ADMINISTRADOR') && !roles.includes('CONTADOR');
+  const perm = usePermisosContables();
+  const soloLectura = !perm.puedeOperarEds;
+  const puedeAdmin = perm.puedeAdminEds;
 
   const [tab, setTab] = useState<'resumen' | 'despachos' | 'compras' | 'turnos'>('resumen');
   const [desde, setDesde] = useState(inicioMes());
@@ -196,6 +195,8 @@ export function EstacionCombustiblePage() {
         }
       />
 
+      {soloLectura && <BannerSoloLectura />}
+
       {msg && (
         <div style={{
           padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 13.5, display: 'flex', justifyContent: 'space-between',
@@ -244,7 +245,7 @@ export function EstacionCombustiblePage() {
                     <span>Costo promedio: <b>{money(t.costopromedio)}</b>/gal</span>
                     <span>Precio venta: <b>{money(t.precioventa)}</b>/gal</span>
                   </div>
-                  {!soloLectura && (
+                  {puedeAdmin && (
                     <Btn variant="secondary" onClick={() => {
                       const p = window.prompt(`Nuevo precio de venta por galón para ${t.nombre}:`, String(t.precioventa));
                       if (p !== null && !Number.isNaN(Number(p))) mutPrecio.mutate({ id: t.idtanque, precioventa: Number(p) });
@@ -386,7 +387,7 @@ export function EstacionCombustiblePage() {
                       <td style={{ padding: 8 }}>{d.comprobante || '—'}</td>
                       <td style={{ padding: 8 }}><Badge color={d.estado === 'ANULADO' ? 'red' : 'green'}>{d.estado}</Badge></td>
                       <td style={{ padding: 8 }}>
-                        {!soloLectura && d.estado !== 'ANULADO' && (
+                        {puedeAdmin && d.estado !== 'ANULADO' && (
                           <Btn variant="danger" onClick={() => {
                             const motivo = window.prompt('Motivo de anulación del despacho:');
                             if (motivo) mutAnularDesp.mutate({ id: d.iddespacho, motivo });
@@ -404,7 +405,7 @@ export function EstacionCombustiblePage() {
 
       {tab === 'compras' && (
         <div style={{ display: 'grid', gap: 16, marginTop: 14 }}>
-          {!soloLectura && (
+          {puedeAdmin && (
             <Card title="Registrar compra al mayorista (Terpel u otro)">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
                 <select value={cmp.idtanque} onChange={(e) => setCmp({ ...cmp, idtanque: e.target.value })} style={inputStyle}>
@@ -466,7 +467,7 @@ export function EstacionCombustiblePage() {
                       <td style={{ padding: 8, textAlign: 'right' }}><Valor v={c.total} fuerte /></td>
                       <td style={{ padding: 8 }}>{c.comprobante || '—'}</td>
                       <td style={{ padding: 8 }}>
-                        {!soloLectura && c.estado !== 'ANULADA' && (
+                        {puedeAdmin && c.estado !== 'ANULADA' && (
                           <Btn variant="danger" onClick={() => {
                             const motivo = window.prompt('Motivo de anulación de la compra:');
                             if (motivo) mutAnularCmp.mutate({ id: c.idcompra, motivo });

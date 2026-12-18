@@ -5,8 +5,8 @@ import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, escHtml, exportarExcel,
-  hoyCO, imprimirDocumento, inicioMes, inputStyle, money, tablaHtml, useMensaje, useTabUrl,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, escHtml, exportarExcel,
+  hoyCO, imprimirDocumento, inicioMes, inputStyle, money, tablaHtml, useMensaje, usePermisosContables, useTabUrl,
 } from './contUi';
 import { RentaPanel } from './ComplementosContables';
 import { ReasignarBasesPanel } from './HerramientasContables';
@@ -247,6 +247,7 @@ function Ica() {
 function Config() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const q = useQuery({ queryKey: ['cont', 'impuestos'], queryFn: () => cont.get<any[]>('/impuestos') });
   const uvt = useQuery({ queryKey: ['cont', 'uvt'], queryFn: () => cont.get<any[]>('/uvt') });
   const [form, setForm] = useState<any | null>(null);
@@ -260,9 +261,10 @@ function Config() {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeContabilizar && <BannerSoloLectura />}
       <Card>
         <CardHeader icon="settings" title="Impuestos y tarifas (con vigencia)">
-          <Btn icon="add" onClick={() => setForm({ codigo: '', tipo: 'RETEFUENTE', nombre: '', tarifa: '', baseminimauvt: 0, idcuenta: null, vigentedesde: hoyCO(), vigentehasta: '', activo: true })}>Nuevo</Btn>
+          {puedeContabilizar && <Btn icon="add" onClick={() => setForm({ codigo: '', tipo: 'RETEFUENTE', nombre: '', tarifa: '', baseminimauvt: 0, idcuenta: null, vigentedesde: hoyCO(), vigentehasta: '', activo: true })}>Nuevo</Btn>}
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={q.data ?? []} clave={(i: any) => i.idimpuesto} columnas={[
           { label: 'Código', render: (i: any) => <><b>{i.codigo}</b> <Badge>{i.tipo}</Badge></> },
@@ -271,14 +273,16 @@ function Config() {
           { label: 'Base mín.', align: 'right', render: (i: any) => `${Number(i.baseminimauvt)} UVT` },
           { label: 'Cuenta', render: (i: any) => i.codigocuenta ?? '—' },
           { label: 'Vigencia', render: (i: any) => `${String(i.vigentedesde).slice(0, 10)} → ${i.vigentehasta ? String(i.vigentehasta).slice(0, 10) : 'vigente'}` },
-          { label: '', render: (i: any) => <Btn small variant="ghost" icon="edit" onClick={() => setForm({ ...i, vigentedesde: String(i.vigentedesde).slice(0, 10), vigentehasta: i.vigentehasta ? String(i.vigentehasta).slice(0, 10) : '' })} /> },
+          { label: '', render: (i: any) => (puedeContabilizar ? <Btn small variant="ghost" icon="edit" onClick={() => setForm({ ...i, vigentedesde: String(i.vigentedesde).slice(0, 10), vigentehasta: i.vigentehasta ? String(i.vigentehasta).slice(0, 10) : '' })} /> : null) },
         ]} />
       </Card>
       <Card>
         <CardHeader icon="calculate" title="Valor de la UVT">
-          <input type="number" value={u.anio} onChange={(e) => setU({ ...u, anio: e.target.value })} style={{ ...inputStyle, width: 90, padding: '7px 10px' }} aria-label="Año" />
-          <input type="number" value={u.valor} onChange={(e) => setU({ ...u, valor: e.target.value })} placeholder="Valor" style={{ ...inputStyle, width: 120, padding: '7px 10px' }} aria-label="Valor UVT" />
-          <Btn small icon="save" disabled={!(Number(u.valor) > 0)} onClick={() => guardarUvt.mutate()}>Guardar</Btn>
+          {puedeContabilizar && <>
+            <input type="number" value={u.anio} onChange={(e) => setU({ ...u, anio: e.target.value })} style={{ ...inputStyle, width: 90, padding: '7px 10px' }} aria-label="Año" />
+            <input type="number" value={u.valor} onChange={(e) => setU({ ...u, valor: e.target.value })} placeholder="Valor" style={{ ...inputStyle, width: 120, padding: '7px 10px' }} aria-label="Valor UVT" />
+            <Btn small icon="save" disabled={!(Number(u.valor) > 0)} onClick={() => guardarUvt.mutate()}>Guardar</Btn>
+          </>}
         </CardHeader>
         <Tabla filas={uvt.data ?? []} clave={(x: any) => x.anio} columnas={[{ label: 'Año', render: (x: any) => x.anio }, { label: 'Valor', align: 'right', render: (x: any) => money(x.valor) }]} />
       </Card>

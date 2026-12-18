@@ -4,8 +4,8 @@ import { Layout } from '../../components/layout/Layout';
 import { cont, type Cuenta, type Tercero } from '../../../infrastructure/services/contabilidadApi';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
-  Alerta, Badge, BLUE, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, FiltroFechas, Grid, Modal, Paginador, Tabla,
-  TerceroPicker, Valor, escHtml, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
+  Alerta, Badge, BannerSoloLectura, BLUE, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, FiltroFechas, Grid, Modal, Paginador, Tabla,
+  TerceroPicker, Valor, escHtml, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje, usePermisosContables,
 } from './contUi';
 import { DocumentosAutomaticos } from './ComplementosContables';
 
@@ -17,6 +17,7 @@ const lineaVacia = (): Linea => ({ cuenta: null, tercero: null, idcentro: null, 
 export const ComprobantesPage = () => {
   const qc = useQueryClient();
   const m = useMensaje();
+  const perm = usePermisosContables();
   const [desde, setDesde] = useState(inicioMes());
   const [hasta, setHasta] = useState(hoyCO());
   const [tipo, setTipo] = useState('');
@@ -88,6 +89,7 @@ export const ComprobantesPage = () => {
   return (
     <Layout>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!perm.puedeOperarBorrador && <BannerSoloLectura />}
       <Card>
         <CardHeader icon="receipt_long" title="Comprobantes contables">
           <FiltroFechas desde={desde} hasta={hasta} onDesde={(v) => { setDesde(v); setPage(1); }} onHasta={(v) => { setHasta(v); setPage(1); }} />
@@ -99,8 +101,8 @@ export const ComprobantesPage = () => {
             <option value="">Todos los estados</option>{Object.keys(tonoEstado).map((s) => <option key={s}>{s}</option>)}
           </select>
           <input value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1); }} placeholder="Buscar descripción" style={{ ...inputStyle, width: 180, padding: '7px 10px' }} />
-          <Btn variant="secondary" icon="event_repeat" onClick={() => setAutomaticos(true)}>Documentos automáticos</Btn>
-          <Btn icon="add" onClick={() => setEditor({ tipo: 'CD', fecha: hoyCO(), descripcion: '', lineas: [lineaVacia(), lineaVacia()] })}>Nuevo comprobante</Btn>
+          {perm.puedeContabilizar && <Btn variant="secondary" icon="event_repeat" onClick={() => setAutomaticos(true)}>Documentos automáticos</Btn>}
+          {perm.puedeOperarBorrador && <Btn icon="add" onClick={() => setEditor({ tipo: 'CD', fecha: hoyCO(), descripcion: '', lineas: [lineaVacia(), lineaVacia()] })}>Nuevo comprobante</Btn>}
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={q.data?.items ?? []} clave={(c: any) => c.idcomprobante} onFila={(c: any) => setVer(c.idcomprobante)} columnas={[
           { label: 'Comprobante', render: (c: any) => <b>{c.tipo}-{c.numero}</b> },
@@ -121,7 +123,7 @@ export const ComprobantesPage = () => {
                 {String(det.data.fecha).slice(0, 10)} · <Badge tone={tonoEstado[det.data.estado]}>{det.data.estado}</Badge> · {det.data.descripcion}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0' }}>
                   <span>Sucursal:</span>
-                  <select value={det.data.idagencia ?? ''} disabled={det.data.estado === 'ANULADO' || cambiarAgencia.isPending}
+                  <select value={det.data.idagencia ?? ''} disabled={!perm.puedeOperarBorrador || det.data.estado === 'ANULADO' || cambiarAgencia.isPending}
                     onChange={(e) => cambiarAgencia.mutate({ id: det.data.idcomprobante, idagencia: e.target.value ? Number(e.target.value) : null })}
                     style={{ ...inputStyle, width: 260 }} aria-label="Sucursal del comprobante">
                     <option value="">Sin agencia (administración)</option>
@@ -145,11 +147,11 @@ export const ComprobantesPage = () => {
                 <div style={{ display: 'flex', gap: 8 }}>
                   <Btn variant="secondary" icon="print" onClick={() => imprimir(det.data)}>Imprimir</Btn>
                   {det.data.estado === 'BORRADOR' && <>
-                    <Btn variant="secondary" icon="edit" onClick={() => { editarBorrador(det.data); setVer(null); }}>Editar</Btn>
-                    <Btn variant="danger" icon="block" onClick={() => { const mo = pedirMotivo('anular el borrador'); if (mo) accion.mutate({ id: det.data.idcomprobante, que: 'anular', motivo: mo }); }}>Anular</Btn>
-                    <Btn variant="success" icon="task_alt" onClick={() => accion.mutate({ id: det.data.idcomprobante, que: 'contabilizar' })}>Contabilizar</Btn>
+                    {perm.puedeOperarBorrador && <Btn variant="secondary" icon="edit" onClick={() => { editarBorrador(det.data); setVer(null); }}>Editar</Btn>}
+                    {perm.puedeOperarBorrador && <Btn variant="danger" icon="block" onClick={() => { const mo = pedirMotivo('anular el borrador'); if (mo) accion.mutate({ id: det.data.idcomprobante, que: 'anular', motivo: mo }); }}>Anular</Btn>}
+                    {perm.puedeContabilizar && <Btn variant="success" icon="task_alt" onClick={() => accion.mutate({ id: det.data.idcomprobante, que: 'contabilizar' })}>Contabilizar</Btn>}
                   </>}
-                  {det.data.estado === 'CONTABILIZADO' && (
+                  {det.data.estado === 'CONTABILIZADO' && perm.puedeContabilizar && (
                     <Btn variant="danger" icon="undo" onClick={() => { const mo = pedirMotivo('reversar el comprobante'); if (mo) accion.mutate({ id: det.data.idcomprobante, que: 'reversar', motivo: mo }); }}>Reversar</Btn>
                   )}
                 </div>
@@ -203,7 +205,7 @@ export const ComprobantesPage = () => {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
             <Btn variant="secondary" onClick={() => setEditor(null)}>Cancelar</Btn>
             <Btn variant="secondary" icon="save" disabled={!editor.descripcion.trim() || guardar.isPending} onClick={() => guardar.mutate(false)}>Guardar borrador</Btn>
-            <Btn variant="success" icon="task_alt" disabled={!cuadra || faltantes.length > 0 || !editor.descripcion.trim() || guardar.isPending} onClick={() => guardar.mutate(true)}>Contabilizar</Btn>
+            {perm.puedeContabilizar && <Btn variant="success" icon="task_alt" disabled={!cuadra || faltantes.length > 0 || !editor.descripcion.trim() || guardar.isPending} onClick={() => guardar.mutate(true)}>Contabilizar</Btn>}
           </div>
           <p style={{ fontSize: 11.5, color: BLUE, marginBottom: 0 }}>Un comprobante contabilizado no se edita ni se borra: se corrige con un reverso.</p>
         </Modal>

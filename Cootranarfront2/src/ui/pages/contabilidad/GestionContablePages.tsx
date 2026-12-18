@@ -5,8 +5,8 @@ import { cont, type Cuenta } from '../../../infrastructure/services/contabilidad
 import { DatePicker } from '@/components/ui/date-picker';
 import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, GuiaFlujo, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker, Valor,
-  exportarExcel, hoyCO, inputStyle, money, pedirMotivo, useMensaje, useTabUrl,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, GuiaFlujo, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker, Valor,
+  exportarExcel, hoyCO, inputStyle, money, pedirMotivo, useMensaje, usePermisosContables, useTabUrl,
 } from './contUi';
 import { NominaElectronicaPanel } from './NominaElectronica';
 import { AsistenciaNominaPanel, EmpleadosNominaPanel, HerramientasNomina, PrestacionesNominaPanel, PrestamosNominaPanel, RetiroNominaPanel } from './NominaCompleta';
@@ -18,6 +18,7 @@ import { DiferidosPanel } from './ComplementosContables';
 export const ActivosPage = () => {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const q = useQuery({ queryKey: ['cont', 'activos'], queryFn: () => cont.get<any[]>('/activos') });
   const [form, setForm] = useState<any | null>(null);
   const [per, setPer] = useState({ anio: Number(hoyCO().slice(0, 4)), mes: Number(hoyCO().slice(5, 7)) });
@@ -34,10 +35,14 @@ export const ActivosPage = () => {
   const baja = useMutation({ mutationFn: ({ id, motivo }: { id: number; motivo: string }) => cont.post(`/activos/${id}/baja`, { motivo }), onSuccess: () => { m.ok('Activo dado de baja'); invalidar(); }, onError: (e) => m.err(e) });
   const lista = q.data ?? [];
   const tot = (k: string) => lista.filter((a) => a.estado === 'ACTIVO').reduce((s, a) => s + Number(a[k]), 0);
-  const cta = (setter: (c: Cuenta | null) => void, value: number | null, prefijo: string) => <CuentaSelect value={value} filtro={(c) => c.codigo.startsWith(prefijo)} onChange={setter} />;
+  const cta = (setter: (c: Cuenta | null) => void, value: number | null, prefijos: string | string[]) => {
+    const listaP = Array.isArray(prefijos) ? prefijos : [prefijos];
+    return <CuentaSelect value={value} filtro={(c) => listaP.some((p) => c.codigo.startsWith(p))} onChange={setter} />;
+  };
   return (
     <Layout>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeContabilizar && <BannerSoloLectura />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14 }}>
         <Kpi label="Costo histórico" valor={money(tot('costo'))} /><Kpi label="Depreciación acumulada" valor={money(tot('depreciacionacumulada'))} />
         <Kpi label="Valor en libros" valor={money(tot('valorlibros'))} tono="#0D3B8E" />
@@ -48,9 +53,9 @@ export const ActivosPage = () => {
             {MESES.map((x, i) => <option key={x} value={i + 1}>{x}</option>)}
           </select>
           <input type="number" value={per.anio} onChange={(e) => setPer({ ...per, anio: Number(e.target.value) })} style={{ ...inputStyle, width: 90, padding: '7px 10px' }} aria-label="Año" />
-          <Btn variant="secondary" icon="trending_down" disabled={depreciar.isPending} onClick={() => depreciar.mutate()}>Depreciar mes</Btn>
+          {puedeContabilizar && <Btn variant="secondary" icon="trending_down" disabled={depreciar.isPending} onClick={() => depreciar.mutate()}>Depreciar mes</Btn>}
           <Btn variant="secondary" icon="download" onClick={() => exportarExcel('activos-fijos', [{ nombre: 'Activos', filas: lista.map((a) => ({ Código: a.codigo, Nombre: a.nombre, Categoría: a.categoria, Placa: a.placa ?? '', Adquisición: String(a.fechaadquisicion).slice(0, 10), Costo: Number(a.costo), 'Vida útil (meses)': a.vidautilmeses, 'Dep. acumulada': Number(a.depreciacionacumulada), 'Valor libros': a.valorlibros, Estado: a.estado })) }])}>Excel</Btn>
-          <Btn icon="add" onClick={() => setForm({ codigo: '', nombre: '', categoria: 'Flota', idvehiculo: null, idcentro: null, fechaadquisicion: hoyCO(), costo: '', valorresidual: 0, vidautilmeses: 120, idcuentaactivo: null, idcuentadepacum: null, idcuentagasto: null })}>Nuevo activo</Btn>
+          {puedeContabilizar && <Btn icon="add" onClick={() => setForm({ codigo: '', nombre: '', categoria: 'Flota', idvehiculo: null, idcentro: null, fechaadquisicion: hoyCO(), costo: '', valorresidual: 0, vidautilmeses: 120, idcuentaactivo: null, idcuentadepacum: null, idcuentagasto: null })}>Nuevo activo</Btn>}
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={lista} clave={(a: any) => a.idactivo} vacio="Registra los activos (buses, equipos, inmuebles)." columnas={[
           { label: 'Activo', render: (a: any) => <><b>{a.codigo}</b> · {a.nombre}<div style={{ fontSize: 11.5, color: '#64748b' }}>{a.categoria}{a.placa ? ` · ${a.placa}` : ''}{a.centro ? ` · ${a.centro}` : ''}</div></> },
@@ -60,7 +65,7 @@ export const ActivosPage = () => {
           { label: 'Vida útil', render: (a: any) => `${a.vidautilmeses} meses` },
           { label: 'Estado', render: (a: any) => <Badge tone={a.estado === 'ACTIVO' ? 'green' : 'gray'}>{a.estado}</Badge> },
           {
-            label: '', render: (a: any) => a.estado === 'ACTIVO' && <div style={{ display: 'flex', gap: 2 }}>
+            label: '', render: (a: any) => puedeContabilizar && a.estado === 'ACTIVO' && <div style={{ display: 'flex', gap: 2 }}>
               <Btn small variant="ghost" icon="edit" onClick={() => setForm({ ...a, fechaadquisicion: String(a.fechaadquisicion).slice(0, 10) })} />
               <Btn small variant="ghost" icon="delete_forever" title="Dar de baja" onClick={() => { const mo = pedirMotivo(`dar de baja ${a.codigo}`); if (mo) baja.mutate({ id: a.idactivo, motivo: mo }); }} />
             </div>
@@ -82,9 +87,9 @@ export const ActivosPage = () => {
             <Field label="Centro de costo"><CentroSelect value={form.idcentro} onChange={(id) => setForm({ ...form, idcentro: id })} /></Field>
           </Grid>
           <Grid cols={3} style={{ marginTop: 12 }}>
-            <Field label="Cuenta del activo (15)" required>{cta((c) => setForm({ ...form, idcuentaactivo: c?.idcuenta ?? null }), form.idcuentaactivo, '15')}</Field>
-            <Field label="Depreciación acumulada (1592)" required>{cta((c) => setForm({ ...form, idcuentadepacum: c?.idcuenta ?? null }), form.idcuentadepacum, '1592')}</Field>
-            <Field label="Gasto depreciación (5160)" required>{cta((c) => setForm({ ...form, idcuentagasto: c?.idcuenta ?? null }), form.idcuentagasto, '516')}</Field>
+            <Field label="Cuenta del activo (17 / 15)" required>{cta((c) => setForm({ ...form, idcuentaactivo: c?.idcuenta ?? null }), form.idcuentaactivo, ['17', '15'])}</Field>
+            <Field label="Depreciación acumulada (1795 / 1592)" required>{cta((c) => setForm({ ...form, idcuentadepacum: c?.idcuenta ?? null }), form.idcuentadepacum, ['1795', '1592'])}</Field>
+            <Field label="Gasto depreciación (5160 / 5115)" required>{cta((c) => setForm({ ...form, idcuentagasto: c?.idcuenta ?? null }), form.idcuentagasto, ['516', '5115'])}</Field>
           </Grid>
           <p style={{ fontSize: 12, color: '#64748b' }}>Método: línea recta. El registro de la compra del activo se hace con un comprobante manual.</p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -196,6 +201,7 @@ export const NominaPage = () => {
 const NominasPanel = () => {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar, puedeOperarNomina } = usePermisosContables();
   const lista = useQuery({ queryKey: ['cont', 'nominas'], queryFn: () => cont.get<any[]>('/nominas') });
   const [ver, setVer] = useState<number | null>(null);
   const det = useQuery({ queryKey: ['cont', 'nomina', ver], queryFn: () => cont.get(`/nominas/${ver}`), enabled: !!ver });
@@ -220,9 +226,10 @@ const NominasPanel = () => {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeOperarNomina && <BannerSoloLectura motivo="Puedes consultar nóminas, planillas, archivos PAB Bancolombia y PILA. Solo Gestión Humana o Contador crean borradores, y solo Contador causa/anula." />}
       <Card>
         <CardHeader icon="badge" title="Causación de nómina">
-          <Btn icon="add" onClick={() => setForm({ anio: Number(hoyCO().slice(0, 4)), mes: Number(hoyCO().slice(5, 7)), descripcion: 'Nómina mensual', empleados: [empleadoVacio()] })}>Nueva nómina</Btn>
+          {puedeOperarNomina && <Btn icon="add" onClick={() => setForm({ anio: Number(hoyCO().slice(0, 4)), mes: Number(hoyCO().slice(5, 7)), descripcion: 'Nómina mensual', empleados: [empleadoVacio()] })}>Nueva nómina</Btn>}
         </CardHeader>
         <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>Registra la causación contable (gasto, deducciones, aportes y provisiones). En el detalle de cada nómina se cargan las novedades (horas extras, incapacidades, licencias, préstamos…), la retención en la fuente se calcula sola y salen los desprendibles, la planilla de seguridad social y el archivo para el banco. Los porcentajes y el salario mínimo se ajustan en Configuración › Parámetros. Después de causarla, la nómina electrónica se transmite a la DIAN a través de Factus desde el detalle de la nómina.</p>
         <Tabla cargando={lista.isLoading} filas={lista.data ?? []} clave={(n: any) => n.idnomina} onFila={(n: any) => setVer(n.idnomina)} vacio="Sin nóminas" columnas={[
@@ -252,15 +259,15 @@ const NominasPanel = () => {
           ]} />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
             {det.data.estado === 'BORRADOR' && <>
-              <Btn variant="secondary" icon="edit" onClick={() => {
+              {puedeOperarNomina && <Btn variant="secondary" icon="edit" onClick={() => {
                 setForm({
                   idnomina: det.data.idnomina, anio: det.data.anio, mes: det.data.mes, descripcion: det.data.descripcion, fechapago: det.data.fechapago?.slice(0, 10) ?? '',
                   empleados: det.data.detalle.map((d: any) => ({ tercero: { idtercero: d.idtercero, documento: d.documento, nombre: d.nombre }, idcentro: d.idcentro, salario: String(Number(d.salario)), auxtransporte: String(Number(d.auxtransporte)), otrosdevengos: String(Number(d.otrosdevengos)), otrasdeducciones: String(Number(d.otrasdeducciones)), diastrabajados: String(d.diastrabajados ?? 30) }))
                 }); setVer(null);
-              }}>Editar</Btn>
-              <Btn variant="success" icon="task_alt" disabled={causar.isPending} onClick={() => causar.mutate(det.data.idnomina)}>Causar</Btn>
+              }}>Editar</Btn>}
+              {puedeContabilizar && <Btn variant="success" icon="task_alt" disabled={causar.isPending} onClick={() => causar.mutate(det.data.idnomina)}>Causar</Btn>}
             </>}
-            {det.data.estado === 'CAUSADA' && <Btn variant="danger" icon="undo" disabled={anular.isPending} onClick={() => { const mo = pedirMotivo('anular la nómina (si ya fue validada por la DIAN se enviará una nota de ajuste de eliminación)'); if (mo) anular.mutate({ id: det.data.idnomina, motivo: mo }); }}>{anular.isPending ? 'Anulando…' : 'Anular (reverso)'}</Btn>}
+            {det.data.estado === 'CAUSADA' && puedeContabilizar && <Btn variant="danger" icon="undo" disabled={anular.isPending} onClick={() => { const mo = pedirMotivo('anular la nómina (si ya fue validada por la DIAN se enviará una nota de ajuste de eliminación)'); if (mo) anular.mutate({ id: det.data.idnomina, motivo: mo }); }}>{anular.isPending ? 'Anulando…' : 'Anular (reverso)'}</Btn>}
           </div>
           <HerramientasNomina nomina={det.data} ok={m.ok} err={m.err} onCambio={() => det.refetch()} />
           <NominaElectronicaPanel idnomina={det.data.idnomina} estadoNomina={det.data.estado} ok={m.ok} err={m.err} />

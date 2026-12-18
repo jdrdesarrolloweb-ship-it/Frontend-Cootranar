@@ -142,7 +142,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.CAJA} element={<CajaPage />} />
           </Route>
 
-          {/* Tesorería y Trazabilidad de Pagos */}
+          {/* Tesorería, Facturación, Extractos y Estación de Combustible */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
             <Route path={ROUTES.CONT_TESORERIA} element={<TesoreriaPage />} />
@@ -150,11 +150,16 @@ export const AppRouter = () => {
             <Route path={ROUTES.CONT_FACTURAS} element={<FacturasElectronicasPage />} />
             <Route path={ROUTES.CONT_LIQUIDACIONES} element={<LiquidacionPropietariosPage />} />
             <Route path={ROUTES.CONT_EXT_SOCIOS} element={<ExtractosSociosPage />} />
+            <Route path={ROUTES.CONT_EDS} element={<EstacionCombustiblePage />} />
           </Route>
 
-          {/* Nómina y Gestión de Empleados por Rol (Administrador, Contador y Gestión Humana) */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA']} />}>
+          {/* Nómina: Gestión Humana y Contador operan; Tesorería descarga PAB/PILA; Revisor y Auxiliar consultan */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'TESORERA', 'TESORERIA', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.CONT_NOMINA} element={<NominaPage />} />
+          </Route>
+
+          {/* Gestión Humana (Administrador, Contador solo consulta, Gestión Humana) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA']} />}>
             {/* Gestión Humana: el Contador solo consulta (el backend rechaza sus escrituras) */}
             <Route path={ROUTES.GH} element={<GestionHumanaDashboardPage />} />
             <Route path={ROUTES.GH_ESTRUCTURA} element={<EstructuraPage />} />
@@ -304,20 +309,23 @@ export const AppRouter = () => {
             />
           </Route>
 
-          {/* Contabilidad (Administrador, Contador, Auxiliar Contable y Revisor Fiscal) */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL']} />}>
+          {/* Contabilidad lectura auditoría (incluye Auditor) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL', 'AUDITOR']} />}>
             <Route path={ROUTES.CONT} element={<ContabilidadDashboardPage />} />
             <Route path={ROUTES.CONT_COMPROBANTES} element={<ComprobantesPage />} />
             <Route path={ROUTES.CONT_LIBROS} element={<LibrosPage />} />
             <Route path={ROUTES.CONT_ESTADOS} element={<EstadosFinancierosPage />} />
+            <Route path={ROUTES.CONT_INTEGRACIONES} element={<IntegracionesPage />} />
+          </Route>
+
+          {/* Contabilidad (Administrador, Contador, Auxiliar Contable y Revisor Fiscal) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.CONT_CUENTAS} element={<PlanCuentasPage />} />
             <Route path={ROUTES.CONT_TERCEROS} element={<TercerosPage />} />
             <Route path={ROUTES.CONT_IMPUESTOS} element={<ImpuestosPage />} />
             <Route path={ROUTES.CONT_ACTIVOS} element={<ActivosPage />} />
             <Route path={ROUTES.CONT_PRESUPUESTOS} element={<PresupuestosPage />} />
             <Route path={ROUTES.CONT_FLOTA} element={<FlotaPage />} />
-            <Route path={ROUTES.CONT_EDS} element={<EstacionCombustiblePage />} />
-            <Route path={ROUTES.CONT_INTEGRACIONES} element={<IntegracionesPage />} />
             <Route path={ROUTES.CONT_CONFIGURACION} element={<ConfiguracionContablePage />} />
             <Route path={ROUTES.CONT_EXT_CARGOS} element={<CargosSocioPage />} />
             <Route path={ROUTES.CONT_EXT_EXPRESOS} element={<ExpresosPage />} />

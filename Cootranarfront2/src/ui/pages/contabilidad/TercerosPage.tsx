@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont, type Tercero } from '../../../infrastructure/services/contabilidadApi';
-import { Alerta, Badge, Btn, Card, CardHeader, Field, Grid, Modal, Paginador, Tabla, inputStyle, money, useMensaje } from './contUi';
+import { Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, Field, Grid, Modal, Paginador, Tabla, inputStyle, money, useMensaje, usePermisosContables } from './contUi';
 
 const vacio = { tipodocumento: 'CC', documento: '', nombre: '', tipopersona: 'NATURAL', escliente: false, esproveedor: false, esempleado: false, correo: '', telefono: '', direccion: '', activo: true };
 
 export const TercerosPage = () => {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeOperarBorrador } = usePermisosContables();
   const [busqueda, setBusqueda] = useState('');
   const [rol, setRol] = useState('');
   const [page, setPage] = useState(1);
@@ -30,14 +31,15 @@ export const TercerosPage = () => {
   return (
     <Layout>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeOperarBorrador && <BannerSoloLectura />}
       <Card>
         <CardHeader icon="groups" title="Terceros">
           <input value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1); }} placeholder="Documento o nombre" style={{ ...inputStyle, width: 200, padding: '7px 10px' }} />
           <select value={rol} onChange={(e) => { setRol(e.target.value); setPage(1); }} style={{ ...inputStyle, width: 'auto', padding: '7px 10px' }} aria-label="Tipo">
             <option value="">Todos</option><option value="escliente">Clientes</option><option value="esproveedor">Proveedores</option><option value="esempleado">Empleados</option>
           </select>
-          <Btn variant="secondary" icon="sync" disabled={sincronizar.isPending} onClick={() => sincronizar.mutate()}>Importar usuarios y proveedores</Btn>
-          <Btn icon="person_add" onClick={() => setForm({ ...vacio })}>Nuevo tercero</Btn>
+          {puedeOperarBorrador && <Btn variant="secondary" icon="sync" disabled={sincronizar.isPending} onClick={() => sincronizar.mutate()}>Importar usuarios y proveedores</Btn>}
+          {puedeOperarBorrador && <Btn icon="person_add" onClick={() => setForm({ ...vacio })}>Nuevo tercero</Btn>}
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={q.data?.items ?? []} clave={(t: Tercero) => t.idtercero} columnas={[
           { label: 'Documento', render: (t: Tercero) => <b>{t.tipodocumento} {t.documento}{t.dv !== null && t.dv !== undefined ? `-${t.dv}` : ''}</b> },
@@ -48,7 +50,7 @@ export const TercerosPage = () => {
           { label: 'Contacto', render: (t: Tercero) => <span style={{ fontSize: 12 }}>{[t.correo, t.telefono].filter(Boolean).join(' · ')}</span> },
           { label: '', render: (t: Tercero) => <div style={{ display: 'flex', gap: 2 }}>
             <Btn small variant="ghost" icon="history" title="Historial de operaciones" onClick={() => setHist(t)} />
-            <Btn small variant="ghost" icon="edit" title="Editar" onClick={() => setForm({ ...t })} />
+            {puedeOperarBorrador && <Btn small variant="ghost" icon="edit" title="Editar" onClick={() => setForm({ ...t })} />}
           </div> },
         ]} />
         {q.data && <Paginador pagina={page} totalPaginas={q.data.paginacion.totalPaginas} total={q.data.paginacion.total} onCambio={setPage} />}

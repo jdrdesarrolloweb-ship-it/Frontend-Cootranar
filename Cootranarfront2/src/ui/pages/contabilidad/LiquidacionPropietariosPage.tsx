@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Valor,
-  Tabs, useCuentasMovimiento, useTabUrl, escHtml, exportarExcel, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Valor,
+  Tabs, useCuentasMovimiento, usePermisosContables, useTabUrl, escHtml, exportarExcel, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
 } from './contUi';
 import { CargosSocio, ConceptosCargo, Expresos, ProducidoAgencias, Traslados } from './ExtractoBusesPanels';
 import { AportesSociales } from './AportesSociales';
@@ -526,6 +526,7 @@ function Extractos() {
 function Liquidaciones() {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar, puedeTesoreria } = usePermisosContables();
   const [desde, setDesde] = useState(inicioMes());
   const [hasta, setHasta] = useState(hoyCO());
   const [nueva, setNueva] = useState<any | null>(null);
@@ -542,6 +543,7 @@ function Liquidaciones() {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeContabilizar && !puedeTesoreria && <BannerSoloLectura />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 16 }}>
         <Kpi label="Ingresos liquidados" valor={money(tot('totalrecaudado'))} />
         <Kpi label="Descuentos (ingreso y fondos)" valor={money(tot('totaldescuentos'))} tono="#15803d" />
@@ -557,7 +559,7 @@ function Liquidaciones() {
             'VH01 Pasajes': Number(l.totalpasajes), 'VH09 Encomiendas': Number(l.totalencomiendas), 'VH10 Expresos': Number(l.totalexpresos),
             Ingresos: Number(l.totalrecaudado), Descuentos: Number(l.totaldescuentos), Cargos: Number(l.totalcargos), 'Saldo anterior': Number(l.saldoanterior),
             Interes: Number(l.interesmora), Neto: Number(l.neto), Estado: l.estado, Comprobante: l.comprobante, Pago: l.comprobantepago ?? '' })) }])}>Excel</Btn>
-          <Btn icon="add" onClick={() => setNueva({ idvehiculo: '', desde: inicioMes(), hasta: hoyCO(), otros: [], observacion: '' })}>Nueva liquidación</Btn>
+          {puedeContabilizar && <Btn icon="add" onClick={() => setNueva({ idvehiculo: '', desde: inicioMes(), hasta: hoyCO(), otros: [], observacion: '' })}>Nueva liquidación</Btn>}
         </CardHeader>
         <Tabla cargando={lista.isLoading} filas={filas} clave={(l: any) => l.idliquidacion} vacio="Sin liquidaciones en el período" columnas={[
           { label: 'N.º', render: (l: any) => <b>{l.idliquidacion}</b> },
@@ -572,8 +574,8 @@ function Liquidaciones() {
           { label: '', render: (l: any) => (
             <div style={{ display: 'flex', gap: 4 }}>
               <Btn small variant="ghost" icon="print" title="Imprimir" onClick={() => ver(l.idliquidacion)} />
-              {l.estado === 'LIQUIDADA' && <Btn small variant="secondary" icon="payments" onClick={() => setPago({ ...l, medio: 'BANCO', idcuentabancaria: '', referencia: '', fecha: hoyCO() })}>Pagar</Btn>}
-              {l.estado !== 'ANULADA' && !l.comprobantepago && <Btn small variant="ghost" icon="block" title="Anular" onClick={() => { const motivo = pedirMotivo('anular la liquidación'); if (motivo) anular.mutate({ id: l.idliquidacion, motivo }); }} />}
+              {puedeTesoreria && l.estado === 'LIQUIDADA' && <Btn small variant="secondary" icon="payments" onClick={() => setPago({ ...l, medio: 'BANCO', idcuentabancaria: '', referencia: '', fecha: hoyCO() })}>Pagar</Btn>}
+              {puedeContabilizar && l.estado !== 'ANULADA' && !l.comprobantepago && <Btn small variant="ghost" icon="block" title="Anular" onClick={() => { const motivo = pedirMotivo('anular la liquidación'); if (motivo) anular.mutate({ id: l.idliquidacion, motivo }); }} />}
             </div>
           ) },
         ]} />

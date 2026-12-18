@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
-import { Alerta, Badge, Btn, Card, CardHeader, Kpi, Paginador, Tabla, fecha, inputStyle, money, useMensaje } from './contUi';
+import { Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, Kpi, Paginador, Tabla, fecha, inputStyle, money, useMensaje, usePermisosContables } from './contUi';
 
 const tono: Record<string, 'green' | 'amber' | 'red' | 'gray'> = { PROCESADO: 'green', PENDIENTE: 'amber', ERROR: 'red', OMITIDO: 'gray' };
 
 export const IntegracionesPage = () => {
   const qc = useQueryClient();
   const m = useMensaje();
+  const { puedeContabilizar } = usePermisosContables();
   const [estado, setEstado] = useState('');
   const [origen, setOrigen] = useState('');
   const [page, setPage] = useState(1);
@@ -28,6 +29,7 @@ export const IntegracionesPage = () => {
   return (
     <Layout>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeContabilizar && <BannerSoloLectura />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
         <Kpi label="Contabilizados" valor={n('PROCESADO')} tono="#15803d" />
         <Kpi label="Pendientes" valor={n('PENDIENTE')} tono="#b45309" />
@@ -52,8 +54,8 @@ export const IntegracionesPage = () => {
           <select value={origen} onChange={(e) => { setOrigen(e.target.value); setPage(1); }} style={{ ...inputStyle, width: 'auto', padding: '7px 10px' }} aria-label="Origen">
             <option value="">Todos los orígenes</option>{['ALMACEN', 'TRANSPORTE', 'CAJA', 'CXP'].map((s) => <option key={s}>{s}</option>)}
           </select>
-          <Btn icon="play_arrow" disabled={procesar.isPending} onClick={() => procesar.mutate(false)}>Procesar ahora</Btn>
-          <Btn variant="secondary" icon="replay" disabled={procesar.isPending} onClick={() => procesar.mutate(true)}>Reintentar errores</Btn>
+          {puedeContabilizar && <Btn icon="play_arrow" disabled={procesar.isPending} onClick={() => procesar.mutate(false)}>Procesar ahora</Btn>}
+          {puedeContabilizar && <Btn variant="secondary" icon="replay" disabled={procesar.isPending} onClick={() => procesar.mutate(true)}>Reintentar errores</Btn>}
         </CardHeader>
         <Tabla cargando={q.isLoading} filas={q.data?.items ?? []} clave={(e: any) => e.idevento} columnas={[
           { label: '#', render: (e: any) => e.idevento },
@@ -62,7 +64,7 @@ export const IntegracionesPage = () => {
           { label: 'Estado', render: (e: any) => <Badge tone={tono[e.estado]}>{e.estado}</Badge> },
           { label: 'Comprobante', render: (e: any) => e.comprobante ?? '—' },
           { label: 'Detalle', render: (e: any) => <span style={{ fontSize: 12, color: e.estado === 'ERROR' ? '#b91c1c' : '#64748b' }}>{e.error ?? (e.fechaproceso ? `Procesado ${fecha(e.fechaproceso)}` : '')}</span> },
-          { label: '', render: (e: any) => (e.estado === 'ERROR' || e.estado === 'PENDIENTE') && <Btn small variant="secondary" icon="replay" onClick={() => reintentar.mutate(e.idevento)}>Reintentar</Btn> },
+          { label: '', render: (e: any) => puedeContabilizar && (e.estado === 'ERROR' || e.estado === 'PENDIENTE') && <Btn small variant="secondary" icon="replay" onClick={() => reintentar.mutate(e.idevento)}>Reintentar</Btn> },
         ]} />
         {q.data && <Paginador pagina={page} totalPaginas={q.data.paginacion.totalPaginas} total={q.data.paginacion.total} onCambio={setPage} />}
       </Card>

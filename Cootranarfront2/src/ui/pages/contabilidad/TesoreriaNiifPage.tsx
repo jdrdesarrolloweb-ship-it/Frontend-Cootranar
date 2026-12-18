@@ -4,8 +4,8 @@ import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { ROUTES } from '../../../shared/constants';
 import {
-  Alerta, Badge, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, GuiaFlujo, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker,
-  exportarExcel, hoyCO, inicioMes, inputStyle, money, pedirMotivo, useMensaje, useTabUrl,
+  Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CentroSelect, CuentaSelect, Field, Grid, GuiaFlujo, Kpi, MESES, Modal, Tabla, Tabs, TerceroPicker,
+  exportarExcel, hoyCO, inicioMes, inputStyle, money, pedirMotivo, useMensaje, usePermisosContables, useTabUrl,
 } from './contUi';
 
 /**
@@ -51,6 +51,7 @@ const esDisponible = (c: { codigo: string }) => c.codigo.startsWith('11');
 function CajaMenor() {
   const m = useMensaje();
   const qc = useQueryClient();
+  const { puedeTesoreria, puedeGastoCajaMenor } = usePermisosContables();
   const q = useQuery({ queryKey: ['cont', 'cajamenor'], queryFn: () => cont.get<any[]>('/caja-menor') });
   const [sel, setSel] = useState<any | null>(null);
   const [nueva, setNueva] = useState<any | null>(null);
@@ -71,9 +72,10 @@ function CajaMenor() {
   return (
     <>
       <Alerta msg={m.msg} onClose={m.cerrar} />
+      {!puedeGastoCajaMenor && <BannerSoloLectura />}
       <Card>
         <CardHeader icon="payments" title="Cajas menores">
-          <Btn icon="add" onClick={() => setNueva({ nombre: '', fecha: hoyCO(), valorfondo: '', responsable: null })}>Constituir caja menor</Btn>
+          {puedeTesoreria && <Btn icon="add" onClick={() => setNueva({ nombre: '', fecha: hoyCO(), valorfondo: '', responsable: null })}>Constituir caja menor</Btn>}
         </CardHeader>
         <p style={{ padding: '0 20px', fontSize: 12, color: '#64748b' }}>El fondo se constituye en 110510 a nombre del responsable. Los gastos quedan pendientes hasta el <b>reembolso</b>, que los contabiliza (gasto contra banco) y repone el fondo. El <b>cierre</b> legaliza los gastos contra el fondo y devuelve el efectivo sobrante.</p>
         <Tabla cargando={q.isLoading} filas={q.data ?? []} clave={(c: any) => c.idcajamenor} onFila={setSel} vacio="Sin cajas menores" columnas={[
@@ -88,24 +90,24 @@ function CajaMenor() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 12 }}>
             <Kpi label="Fondo" valor={money(sel.valorfondo)} /><Kpi label="Gastos pendientes" valor={money(sel.gastado)} /><Kpi label="Disponible" valor={money(sel.disponible)} tono="#15803d" />
           </div>
-          {sel.estado === 'ACTIVA' && <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginBottom: 10 }}>
+          {sel.estado === 'ACTIVA' && puedeGastoCajaMenor && <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginBottom: 10 }}>
             <Btn icon="add" onClick={() => setGasto({ fecha: hoyCO(), valor: '', descripcion: '', idcuentagasto: null, tercero: null })}>Registrar gasto</Btn>
-            <Btn variant="success" icon="currency_exchange" onClick={() => setReembolso({ fecha: hoyCO(), idcuentaorigen: null, cierre: false })}>Reembolsar</Btn>
-            <Btn variant="danger" icon="lock" onClick={() => setReembolso({ fecha: hoyCO(), idcuentaorigen: null, cierre: true })}>Cerrar caja</Btn>
+            {puedeTesoreria && <Btn variant="success" icon="currency_exchange" onClick={() => setReembolso({ fecha: hoyCO(), idcuentaorigen: null, cierre: false })}>Reembolsar</Btn>}
+            {puedeTesoreria && <Btn variant="danger" icon="lock" onClick={() => setReembolso({ fecha: hoyCO(), idcuentaorigen: null, cierre: true })}>Cerrar caja</Btn>}
           </div>}
           <Tabla cargando={gastos.isLoading} filas={gastos.data ?? []} clave={(g: any) => g.idgasto} vacio="Sin gastos" columnas={[
             { label: 'Fecha', render: (g: any) => String(g.fecha).slice(0, 10) }, { label: 'Descripción', render: (g: any) => g.descripcion },
             { label: 'Tercero', render: (g: any) => g.tercero ?? '—' }, { label: 'Cuenta', render: (g: any) => `${g.cuenta} · ${g.nombrecuenta}` },
             { label: 'Soporte', render: (g: any) => g.soporte ?? '—' }, { label: 'Valor', align: 'right', render: (g: any) => money(g.valor) },
             { label: 'Estado', render: (g: any) => <Badge tone={g.estado === 'PENDIENTE' ? 'amber' : g.estado === 'REEMBOLSADO' ? 'green' : 'red'}>{g.estado}</Badge> },
-            { label: '', render: (g: any) => g.estado === 'PENDIENTE' ? <Btn small variant="ghost" icon="block" title="Anular" onClick={() => anularGasto.mutate(g.idgasto)} /> : null },
+            { label: '', render: (g: any) => puedeGastoCajaMenor && g.estado === 'PENDIENTE' ? <Btn small variant="ghost" icon="block" title="Anular" onClick={() => anularGasto.mutate(g.idgasto)} /> : null },
           ]} />
           <h4 style={{ fontSize: 13, margin: '14px 0 6px' }}>Reembolsos</h4>
           <Tabla filas={reembolsos.data ?? []} clave={(r: any) => r.idreembolso} vacio="Sin reembolsos" columnas={[
             { label: 'Fecha', render: (r: any) => String(r.fecha).slice(0, 10) }, { label: 'Tipo', render: (r: any) => r.tipo },
             { label: 'Total', align: 'right', render: (r: any) => money(r.total) }, { label: 'Comprobante', render: (r: any) => r.comprobante ?? '—' },
             { label: 'Estado', render: (r: any) => <Badge tone={r.estado === 'VIGENTE' ? 'green' : 'red'}>{r.estado}</Badge> },
-            { label: '', render: (r: any) => r.estado === 'VIGENTE' ? <Btn small variant="ghost" icon="undo" title="Anular" onClick={() => { const mo = pedirMotivo('anular el reembolso'); if (mo) anularRb.mutate({ id: r.idreembolso, motivo: mo }); }} /> : null },
+            { label: '', render: (r: any) => puedeTesoreria && r.estado === 'VIGENTE' ? <Btn small variant="ghost" icon="undo" title="Anular" onClick={() => { const mo = pedirMotivo('anular el reembolso'); if (mo) anularRb.mutate({ id: r.idreembolso, motivo: mo }); }} /> : null },
           ]} />
         </Modal>
       )}

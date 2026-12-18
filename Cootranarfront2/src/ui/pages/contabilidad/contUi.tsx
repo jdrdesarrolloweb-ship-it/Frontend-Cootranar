@@ -4,6 +4,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { cont, type Centro, type Cuenta, type Tercero } from '../../../infrastructure/services/contabilidadApi';
+import { useAuth } from '../../hooks/useAuth';
 import { inputStyle, money, BLUE } from '../almacen/almacenUi';
 
 export * from '../almacen/almacenUi';
@@ -230,6 +231,78 @@ export function GuiaFlujo({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Matriz de segregación de funciones en el frontend contable (espejo exacto de
+ * `ms-contabilidad/src/modules/contabilidad/permisos.contables.js`, Principio #7).
+ */
+export function usePermisosContables() {
+  const { user } = useAuth();
+  const roles = useMemo(() => {
+    const set = new Set<string>();
+    if (user?.nombrerol) set.add(user.nombrerol);
+    if (user?.rolActivo) set.add(user.rolActivo);
+    for (const r of user?.roles ?? []) if (r) set.add(r);
+    return Array.from(set);
+  }, [user]);
+
+  const tiene = (...lista: string[]) => lista.some((r) => roles.includes(r));
+  const esAdmin = tiene('ADMINISTRADOR');
+  const esContador = tiene('ADMINISTRADOR', 'CONTADOR');
+  const esTesoreria = tiene('ADMINISTRADOR', 'CONTADOR', 'TESORERIA', 'TESORERA');
+  const esAuxiliar = tiene('AUXILIAR_CONTABLE');
+  const esGestionHumana = tiene('GESTION_HUMANA');
+  const esRevisor = tiene('REVISOR_FISCAL');
+  const esAuditor = tiene('AUDITOR');
+
+  return {
+    roles,
+    rolPrincipal: user?.rolActivo || user?.nombrerol || roles[0] || '',
+    esAdmin,
+    esContador,
+    esTesoreria,
+    esAuxiliar,
+    esGestionHumana,
+    esRevisor,
+    esAuditor,
+    /** Solo lectura en toda contabilidad (Revisor Fiscal / Auditor sin rol operativo). */
+    soloLecturaGlobal: !esContador && !esTesoreria && !esAuxiliar && !esGestionHumana && (esRevisor || esAuditor),
+    /** Contabilizar/reversar comprobantes, cerrar períodos, PUC, impuestos, activos, depreciar, causar nómina. */
+    puedeContabilizar: esContador,
+    /** Crear/editar/anular borradores, terceros, centros, cargos/expresos/traslados, flota, despachos/turnos EDS. */
+    puedeOperarBorrador: esContador || esAuxiliar,
+    /** Operar bancos, conciliación, pagos CxP, reembolso/cierre caja menor, pagar liquidaciones, aportes. */
+    puedeTesoreria: esTesoreria,
+    /** Registrar gastos de caja menor (Contabilidad, Tesorería o Auxiliar Contable). */
+    puedeGastoCajaMenor: esTesoreria || esAuxiliar,
+    /** Preparar nómina (novedades, préstamos, marcaciones, DIAN) sin causar/anular. */
+    puedeOperarNomina: esContador || esGestionHumana,
+    /** Comprar combustible al mayorista o cambiar precios de tanques en Servicentro Chapal. */
+    puedeAdminEds: esContador,
+    /** Registrar despachos y cerrar turnos de surtidores en Servicentro Chapal. */
+    puedeOperarEds: esContador || esAuxiliar,
+    /** Supervisar/aprobar cierres de caja (turnos X/Z). */
+    puedeSupervisarCaja: esTesoreria,
+  };
+}
+
+/** Aviso visible cuando el usuario abre una pantalla en modo consulta por segregación de funciones. */
+export function BannerSoloLectura({ motivo }: { motivo?: string }) {
+  const p = usePermisosContables();
+  const rol = p.rolPrincipal.replace(/_/g, ' ');
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 14,
+      borderRadius: 10, background: '#f8fafc', border: '1px solid #cbd5e1', color: '#334155', fontSize: 13,
+    }}>
+      <span className="material-symbols-outlined" style={{ fontSize: 18, color: BLUE }}>visibility</span>
+      <span>
+        <b>Modo consulta ({rol || 'Solo lectura'}):</b>{' '}
+        {motivo || 'Por segregación de funciones (Principio #7), tu rol puede consultar y exportar información, pero no crear, modificar ni contabilizar registros en esta pantalla.'}
+      </span>
     </div>
   );
 }
