@@ -33,13 +33,38 @@ export interface Paginado<T> { items: T[]; paginacion: { total: number; totalPag
 export interface Area {
   idarea: number; codigo: string; nombre: string; descripcion: string | null; idareapadre: number | null; areapadre: string | null;
   centrocosto: string | null; activo: boolean; cargos: number; empleados: number;
+  idresponsable?: number | null; responsable?: string | null; idciudad?: number | null; ciudad?: string | null;
+  tipo?: string; vigenciadesde?: string | null; vigenciahasta?: string | null;
 }
 export interface Cargo {
   idcargo: number; codigo: string; nombre: string; idarea: number; area: string; idcargojefe: number | null; cargojefe: string | null;
   nivel: string; proposito: string | null; funciones: string[]; requisitos: Record<string, string>;
   salariominimo: string | null; salariomaximo: string | null; claseriesgo: number; plazas: number; rolsistema: string | null;
   activo: boolean; ocupadas: number; vacantes: number; excedido: boolean;
+  esconduccion?: boolean; categorialicencia?: string | null; exigencias?: ExigenciasCargo;
+  perfilversion?: number | null; perfilvigentedesde?: string | null; perfilborrador?: boolean;
 }
+export interface ExigenciasCargo { documentos?: string[]; cursos?: string[]; examenes?: string[]; epp?: string[]; competencias?: string[]; fisicos?: string | null }
+export interface ContenidoPerfil { proposito: string | null; funciones: string[]; requisitos: Record<string, string>; exigencias: ExigenciasCargo }
+export interface PerfilCargo {
+  idperfil: number; version: number; estado: 'BORRADOR' | 'APROBADO' | 'REEMPLAZADO'; contenido: ContenidoPerfil; motivo: string | null;
+  vigentedesde: string | null; autor: string | null; aprueba: string | null;
+}
+export interface AlertaEstructura { tipo: 'PLAZAS' | 'PERFIL' | 'AREA'; nombre: string; detalle: string }
+/** Cambio que debe aprobar una persona distinta a quien lo pidió. */
+export interface SolicitudCambio {
+  idsolicitud: number; tipo: 'CUENTA_PAGO' | 'OTROSI' | 'CONTRATO' | 'DATOS'; idempleado: number; empleado: string; documento: string; cargo: string | null;
+  resumen: string; motivo: string | null; soporteurl: string | null; autoservicio: boolean; estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'ANULADA';
+  idsolicita: number | null; solicita: string | null; fechasolicitud: string; responde: string | null; fecharespuesta: string | null; respuesta: string | null;
+}
+export interface DocumentoExigido {
+  tipo: string; estado: 'FALTANTE' | 'VENCIDO' | 'POR_VERIFICAR' | 'POR_VENCER' | 'ENTREGADO'; iddocumento: number | null; url: string | null; fechavencimiento: string | null;
+}
+export interface ChecklistDocumental { items: DocumentoExigido[]; seguridadSocial: string[]; semaforo: 'ROJO' | 'AMARILLO' | 'VERDE' }
+export interface TarjetaTablero {
+  id: string; titulo: string; icono: string; valor: number | string; ruta: string; alerta: boolean; detalle: { texto: string; valor: number | string; ruta?: string }[];
+}
+export interface TableroGh { fecha: string; mes: string; vistaRol?: string; tarjetas: TarjetaTablero[]; pendientes: { texto: string; ruta: string; valor: number }[] }
 export interface NodoOrganigrama {
   idcargo: number; nombre: string; area: string; nivel: string; plazas: number; ocupadas: number;
   ocupantes: { idempleado: number; nombrecompleto: string; fotourl: string | null }[]; subordinados: NodoOrganigrama[];
@@ -49,16 +74,34 @@ export interface EmpleadoFila {
   fotourl: string | null; idusuario: number | null; estado: 'ACTIVO' | 'RETIRADO' | 'SIN_CONTRATO';
   idcontrato: number | null; numerocontrato: string | null; tipocontrato: string | null; fechaingreso: string | null; fechafincontrato: string | null;
   idcargo: number | null; cargo: string | null; idarea: number | null; area: string | null;
+  semaforo?: 'ROJO' | 'AMARILLO' | 'VERDE' | null; situacion?: 'SUSPENDIDO' | 'EN_VACACIONES' | 'EN_LICENCIA' | null;
 }
 export interface Contrato {
   idcontrato: number; numero: string; idempleado: number; idcargo: number; tipo: string; jornada: string; salario: string;
   salariointegral: boolean; auxiliotransporte: boolean; fechainicio: string; fechafin: string | null; fechafinoriginal: string | null;
   fechafinprueba: string | null; idciudad: number | null; descripcionobra: string | null; observacion: string | null;
   estado: 'VIGENTE' | 'TERMINADO' | 'ANULADO'; fechaterminacion: string | null; motivoterminacion: string | null; observacionterminacion: string | null;
+  autorizacionterminacion?: string | null; autorizacionurl?: string | null;
   empleado: string; documento: string; tipodocumento?: string; cargo: string; area: string; ciudad?: string | null;
   modificaciones?: { idmodificacion: number; tipo: 'OTROSI' | 'PRORROGA'; fechaefectiva: string; descripcion: string; cambios: Record<string, { antes: unknown; despues: unknown }> }[];
   prorrogas?: number; avisos?: string[];
+  fechafirma?: string | null; firmadourl?: string | null; fechaarl?: string | null; soportearlurl?: string | null; fechanoprorroga?: string | null; noprorrogaurl?: string | null;
 }
+/** Crear un contrato o un otrosí puede quedar como solicitud para que otra persona la apruebe. */
+export type ContratoOSolicitud = Contrato & { pendiente?: boolean; idsolicitud?: number };
+export interface VencimientoContrato {
+  idcontrato: number; idempleado: number; numero: string; empleado: string; documento: string; cargo: string; tipo: string;
+  clase: 'PLAZO' | 'PRUEBA' | 'SIN_FIRMA' | 'MAXIMO_LEGAL'; fecha: string; dias: number; detalle: string; puedecarta?: boolean;
+}
+export interface DocumentoContrato {
+  codigo: string; nombre: string; firma: 'PARTES' | 'EMPRESA'; version: number; contenido: string; faltan: string[]; numero: string; trabajador: string; documento: string;
+  empresa: { razonsocial: string; nit: string | null; dv: string | null }; firmante: { nombre: string | null; cargo: string };
+}
+export interface PlantillaDocumento {
+  codigo: string; nombre: string; version: number; vigentedesde: string | null; contenido: string;
+  versiones: { version: number; vigentedesde: string; nota: string | null; contenido: string; autor: string | null }[];
+}
+export interface PlantillasDocumentos { campos: { campo: string; descripcion: string }[]; plantillas: PlantillaDocumento[] }
 export interface Ausencia {
   idausencia: number; idempleado: number; idcontrato: number; tipo: string; nombretipo: string; subtipo: string | null;
   fechainicio: string; fechafin: string; horainicio: string | null; horafin: string | null; dias: number; diashabiles: number; horas: string | null;
@@ -66,6 +109,8 @@ export interface Ausencia {
   soporteurl: string | null; motivo: string | null; estado: 'SOLICITADA' | 'APROBADA' | 'RECHAZADA' | 'ANULADA'; anticipadas: boolean;
   respuesta: string | null; fechasolicitud?: string; fecharespuesta?: string | null;
   documento: string; empleado: string; cargo: string; area: string;
+  /** El listado solo dice si hay diagnóstico; el dato se ve en el detalle. */
+  condiagnostico?: boolean;
 }
 export interface SaldoVacaciones {
   idempleado: number; contratoVigente: boolean; fechaingreso?: string; corte?: string; diasLaborados?: number;
@@ -86,6 +131,8 @@ export interface Catalogos {
   nivelesDesempeno?: string[];
   tiposComite?: string[]; modalidadesAcoso?: string[]; estadosQueja?: string[]; resultadosQueja?: string[]; estadosCompromiso?: string[];
   ciclosPhva?: string[]; estadosActividadSst?: string[]; clasificacionesPeligro?: string[]; categoriasBienestar?: string[]; estadosBienestar?: string[];
+  tiposDocEmpleado?: string[]; motivosReales?: string[];
+  tiposProteccion?: { codigo: string; nombre: string; requisito: string }[]; codigosRegla?: { codigo: string; nombre: string; unidad: string }[];
 }
 
 // ── Módulo 5: Turnos ────────────────────────────────────────────────────
@@ -132,7 +179,7 @@ export interface Cumplimiento {
 
 // ── Módulo 7: PESV ──────────────────────────────────────────────────────
 export type EstadoHabilitacion = 'HABILITADO' | 'ALERTA' | 'INHABILITADO';
-export interface CheckPesv { codigo: string; nombre: string; estado: 'OK' | 'ALERTA' | 'BLOQUEO'; detalle: string }
+export interface CheckPesv { codigo: string; nombre: string; estado: 'OK' | 'ALERTA' | 'BLOQUEO'; detalle: string; absoluto?: boolean; excepcion?: boolean }
 export interface Habilitacion {
   idempleado: number; nombrecompleto: string; documento: string; tipodocumento?: string; cargo: string | null; area: string | null;
   numerolicencia: string | null; categorialicencia: string | null; fechavencimientolicencia: string | null; fecha: string;
@@ -146,6 +193,7 @@ export interface ConductoresPesv {
 export interface ViajeVerificado {
   idviaje: number; codigoviaje: string; hora: string; ruta: string; duracionmin: number; idvehiculo: number; placa: string; numeromovil: string | null;
   fuente: 'PROGRAMADO' | 'VEHICULO'; estado: 'LISTO' | 'ALERTA' | 'BLOQUEADO';
+  inspeccion: { resultado: 'APTO' | 'CON_FALLAS' | 'NO_APTO'; observacion: string | null; hora: string } | null;
   conductores: { idempleado: number | null; nombre: string; esremplazo: boolean; estado: EstadoHabilitacion | 'SIN_HOJA_DE_VIDA'; motivos: string[] }[];
 }
 export interface Verificacion { fecha: string; viajes: ViajeVerificado[]; resumen: { viajes: number; listos: number; conAlerta: number; bloqueados: number } }
@@ -180,8 +228,44 @@ export interface IndicadoresPesv {
   pruebas: { total: number; positivas: number; conductores: number; porcentajePositivas: number | null; coberturaConductores: number | null };
   capacitacion: { sesiones: number; horas: number; conductores: number; cobertura: number | null };
   comparendos: { total: number; valor: number; pendientes: number; conductores: number; porConductor: number | null };
+  preoperacional: { programadas: number; realizadas: number; cumplimiento: number | null } | null;
   porMes: { mes: string; siniestros: number; pruebas: number; positivas: number; comparendos: number }[];
 }
+export interface ExcepcionPesv {
+  idexcepcion: number; idempleado: number; empleado: string; documento: string; fechadesde: string; fechahasta: string; motivos: string;
+  justificacion: string; soporteurl: string | null; revocada: boolean; vigente: boolean; autorizo: string | null;
+}
+export interface InspeccionPreoperacional {
+  idpreoperacional: number; idempleado: number; empleado: string; idvehiculo: number; placa: string; numeromovil: string | null; fecha: string; hora: string;
+  kilometraje: number | null; resultado: 'APTO' | 'CON_FALLAS' | 'NO_APTO'; fallas: string[]; observacion: string | null; fotourl: string | null;
+}
+export interface MiPreoperacional {
+  esconductor: boolean; puntos: { codigo: string; nombre: string; critico: boolean }[];
+  vehiculos: { idvehiculo: number; placa: string; numeromovil: string | null }[]; inspecciones: InspeccionPreoperacional[];
+}
+
+// ── Reglas laborales, estabilidad reforzada, recobros y datos sensibles ──
+export interface ReglaLaboral {
+  idregla: number; codigo: string; nombre: string; unidad: string; valor: number; vigentedesde: string; fuente: string; validar: boolean;
+  estado: 'VIGENTE' | 'FUTURA' | 'ANTERIOR';
+}
+export interface ParametroGh { clave: string; valor: string; descripcion: string }
+export interface ProteccionActiva { tipo: string; nombre: string; requisito: string; detalle: string; hasta: string | null; origen: 'SISTEMA' | 'REGISTRADA' }
+export interface ProteccionRegistrada {
+  idproteccion: number; tipo: string; nombre: string; fundamento: string; fechainicio: string; fechafin: string | null; soporteurl: string | null;
+  levantada: boolean; motivolevantamiento: string | null;
+}
+export interface RequisitosTerminacion {
+  protecciones: ProteccionActiva[]; proceso: { idproceso: number; numero: string } | null; requiereAutorizacion: boolean; impedimentos: string[];
+}
+export interface RecobroIncapacidad {
+  idausencia: number; idempleado: number; empleado: string; documento: string; tipo: string; fechainicio: string; fechafin: string; dias: number; acumulados: number;
+  entidad: string | null; tramos: { dias: number; paga: string; porcentaje: number }[]; estimado: number; saldo: number;
+  entidadrecobro: string | null; valorcobrado: number | null; numeroradicado: string | null; fecharadicado: string | null; valorpagado: number | null; fechapago: string | null;
+  observacion: string | null; estado: 'SIN_RADICAR' | 'RADICADO' | 'PARCIAL' | 'PAGADO' | 'NEGADO' | 'NO_APLICA';
+}
+export interface Recobros { desde: string; hasta: string; items: RecobroIncapacidad[]; resumen: { sinRadicar: number; porCobrar: number; recuperado: number } }
+export interface ConsultaSensible { idconsulta: number; fecha: string; categoria: string; recurso: string; usuario: string | null; empleado: string | null; ip: string | null }
 
 // ── Autoservicio nómina (ms-contabilidad) ───────────────────────────────
 export const miNomina = {
@@ -264,8 +348,10 @@ export interface TramiteFila {
   idtramite: number; tipo: 'INGRESO' | 'RETIRO'; idempleado: number; idcontrato: number | null; fecha: string;
   motivo: string | null; observacion: string | null; estado: 'ABIERTO' | 'CERRADO' | 'ANULADO';
   empleado: string; documento: string; cargo: string | null; area: string | null;
-  items: number; resueltos: number; obligatoriospendientes: number;
+  items: number; resueltos: number; obligatoriospendientes: number; porcentaje?: number;
 }
+export interface AlertaTramite { idtramite: number; tipo: string; empleado: string; fecha: string; alerta: 'INGRESO' | 'LIQUIDACION' | 'EXAMEN_EGRESO'; detalle: string }
+export interface EntrevistaRetiro { fecha: string; motivoreal: string; comentarios: string | null; recontratable: boolean }
 export interface TramiteItem {
   iditem: number; idtramite: number; codigo: string | null; area: string; descripcion: string; obligatorio: boolean;
   orden: number; estado: 'PENDIENTE' | 'CUMPLIDO' | 'NO_APLICA'; observacion: string | null; soporteurl: string | null;
@@ -274,7 +360,8 @@ export interface TramiteItem {
 export interface TramiteDetalle extends Omit<TramiteFila, 'items'> {
   tipodocumento: string; idusuario: number | null; numerocontrato: string | null; estadocontrato: string | null;
   iniciocontrato: string | null; fechaterminacion: string | null; motivoterminacion: string | null;
-  items: TramiteItem[]; avisos?: string[];
+  items: TramiteItem[]; avisos?: string[]; entrevista?: EntrevistaRetiro | null;
+  contrato?: { fechafirma: string | null; fechaarl: string | null } | null;
 }
 
 // ── Módulo 9: Procesos Disciplinarios ───────────────────────────────────

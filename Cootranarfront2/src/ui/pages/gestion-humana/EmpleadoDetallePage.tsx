@@ -10,13 +10,15 @@ import {
   etiqueta, fd, hoyCO, abrirArchivo,
 } from './ghUi';
 import { EmpleadoForm } from './EmpleadoForm';
-import { NuevoContratoModal, ContratoDetalleModal } from './ContratoModales';
+import { NuevoContratoModal, ContratoDetalleModal, POR_APROBAR } from './ContratoModales';
 import { NuevaAusenciaModal, AusenciaDetalleModal } from './AusenciaModales';
 import { HabilitacionDetalle } from './PesvPage';
+import { ProteccionesEmpleado } from './Protecciones';
+import { ChecklistPanel, DotacionEmpleado, FormacionEmpleado, TurnosEmpleado } from './ExpedienteEmpleado';
 import type { Habilitacion } from '../../../infrastructure/services/gestionHumanaApi';
 
-type Tab = 'datos' | 'familiares' | 'estudios' | 'experiencia' | 'documentos' | 'contratos' | 'ausencias' | 'pesv';
-const TABS: readonly Tab[] = ['datos', 'familiares', 'estudios', 'experiencia', 'documentos', 'contratos', 'ausencias', 'pesv'];
+type Tab = 'datos' | 'familiares' | 'estudios' | 'experiencia' | 'documentos' | 'contratos' | 'ausencias' | 'turnos' | 'formacion' | 'dotacion' | 'pesv';
+const TABS: readonly Tab[] = ['datos', 'familiares', 'estudios', 'experiencia', 'documentos', 'contratos', 'ausencias', 'turnos', 'formacion', 'dotacion', 'pesv'];
 
 /** Hoja de vida completa de un empleado. */
 export const EmpleadoDetallePage = () => {
@@ -49,17 +51,23 @@ export const EmpleadoDetallePage = () => {
           { id: 'documentos', label: `Documentos (${e.documentos.length})`, icon: 'folder_open' },
           { id: 'contratos', label: 'Contratos', icon: 'contract' },
           { id: 'ausencias', label: 'Vacaciones y ausencias', icon: 'event_busy' },
+          { id: 'turnos', label: 'Turnos', icon: 'calendar_view_week' },
+          { id: 'formacion', label: 'Formación y desempeño', icon: 'school' },
+          { id: 'dotacion', label: 'Dotación', icon: 'checkroom' },
           { id: 'pesv', label: 'Habilitación PESV', icon: 'health_and_safety' },
         ]} />
         {tab === 'datos' && <DatosPanel e={e} onMsg={m.ok} />}
         {tab === 'familiares' && <SubPanel idempleado={idempleado} seccion="familiares" filas={e.familiares} />}
         {tab === 'estudios' && <SubPanel idempleado={idempleado} seccion="estudios" filas={e.estudios} />}
         {tab === 'experiencia' && <SubPanel idempleado={idempleado} seccion="experiencia" filas={e.experiencia} />}
-        {tab === 'documentos' && <SubPanel idempleado={idempleado} seccion="documentos" filas={e.documentos} />}
+        {tab === 'documentos' && <div style={{ display: 'grid', gap: 16 }}><ChecklistPanel idempleado={idempleado} /><SubPanel idempleado={idempleado} seccion="documentos" filas={e.documentos} /></div>}
+        {tab === 'turnos' && <TurnosEmpleado idempleado={idempleado} />}
+        {tab === 'formacion' && <FormacionEmpleado idempleado={idempleado} />}
+        {tab === 'dotacion' && <DotacionEmpleado idempleado={idempleado} />}
         {tab === 'contratos' && <ContratosPanel e={e} />}
         {tab === 'ausencias' && <AusenciasPanel e={e} />}
         {tab === 'pesv' && <HabilitacionPanel idempleado={idempleado} />}
-        {editar && <EmpleadoForm empleado={e} onClose={() => setEditar(false)} onOk={() => { setEditar(false); m.ok('Hoja de vida actualizada'); }} />}
+        {editar && <EmpleadoForm empleado={e} onClose={() => setEditar(false)} onOk={(r) => { setEditar(false); m.ok(['Hoja de vida actualizada', ...(r?.avisos ?? [])].join('. ')); }} />}
       </>}
     </Layout>
   );
@@ -193,10 +201,10 @@ const SECCIONES: Record<string, { titulo: string; icono: string; id: string; cam
     ],
   },
   documentos: {
-    titulo: 'Documentos', icono: 'folder_open', id: 'iddocumento',
+    titulo: 'Todos los documentos cargados', icono: 'folder_open', id: 'iddocumento',
     campos: [
       { k: 'tipo', label: 'Tipo', tipo: 'select', required: true, opciones: ['DOCUMENTO_IDENTIDAD', 'HOJA_VIDA', 'CERTIFICADO_ESTUDIO', 'CERTIFICADO_LABORAL',
-        'ANTECEDENTES', 'EXAMEN_MEDICO', 'LICENCIA_CONDUCCION', 'AFILIACION_SEGURIDAD_SOCIAL', 'RUT', 'CERTIFICADO_BANCARIO', 'CONTRATO_FIRMADO', 'OTRO'] },
+        'ANTECEDENTES', 'EXAMEN_MEDICO', 'LICENCIA_CONDUCCION', 'AFILIACION_SEGURIDAD_SOCIAL', 'RUT', 'CERTIFICADO_BANCARIO', 'CONTRATO_FIRMADO', 'AUTORIZACION_DATOS', 'OTRO'] },
       { k: 'nombre', label: 'Nombre / descripción', required: true, max: 150 },
       { k: 'url', label: 'Archivo', tipo: 'file', required: true },
       { k: 'fechaexpedicion', label: 'Expedición', tipo: 'date' },
@@ -300,6 +308,7 @@ function ContratosPanel({ e }: { e: any }) {
   const puede = usePuedeGestionar();
   const [nuevo, setNuevo] = useState(false);
   const [ver, setVer] = useState<{ id: number; avisos?: string[] } | null>(null);
+  const m = useMensaje();
   const hist = useQuery({ queryKey: ['gh', 'historial', e.idempleado], queryFn: () => gh.get(`/empleados/${e.idempleado}/historial-laboral`) });
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -307,6 +316,7 @@ function ContratosPanel({ e }: { e: any }) {
         <CardHeader icon="contract" title="Contratos">
           {puede && e.estado !== 'ACTIVO' && <Btn small icon="add" onClick={() => setNuevo(true)}>Nuevo contrato</Btn>}
         </CardHeader>
+        <Alerta msg={m.msg} onClose={m.cerrar} />
         <Tabla filas={e.contratos} clave={(k: any) => k.idcontrato} vacio="Sin contratos. Registre el contrato para activar al empleado." onFila={(k: any) => setVer({ id: k.idcontrato })}
           columnas={[
             { label: 'Número', render: (k: any) => <b>{k.numero}</b> },
@@ -318,6 +328,7 @@ function ContratosPanel({ e }: { e: any }) {
             { label: 'Estado', render: (k: any) => <Estado v={k.estado} /> },
           ]} />
       </Card>
+      {puede && <ProteccionesEmpleado idempleado={e.idempleado} />}
       <Card>
         <CardHeader icon="timeline" title={`Historial laboral${hist.data ? ` · ${hist.data.aniosLaborados} año(s) laborados` : ''}`} />
         <Tabla cargando={hist.isLoading} filas={hist.data?.eventos ?? []} clave={(x: any) => `${x.fecha}-${x.evento}-${x.numero}-${x.detalle}`} vacio="Sin eventos"
@@ -328,7 +339,7 @@ function ContratosPanel({ e }: { e: any }) {
             { label: 'Detalle', render: (x: any) => x.evento === 'RETIRO' ? etiqueta(x.detalle) : x.detalle },
           ]} />
       </Card>
-      {nuevo && <NuevoContratoModal empleado={e} onClose={() => setNuevo(false)} onOk={(k) => { setNuevo(false); setVer({ id: k.idcontrato, avisos: k.avisos }); }} />}
+      {nuevo && <NuevoContratoModal empleado={e} onClose={() => setNuevo(false)} onOk={(k) => { setNuevo(false); if (k.pendiente) m.ok(POR_APROBAR); else setVer({ id: k.idcontrato, avisos: k.avisos }); }} />}
       {ver && <ContratoDetalleModal id={ver.id} avisosIniciales={ver.avisos} onClose={() => setVer(null)} />}
     </div>
   );

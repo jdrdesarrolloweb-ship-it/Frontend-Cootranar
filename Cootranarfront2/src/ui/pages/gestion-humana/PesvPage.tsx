@@ -9,18 +9,24 @@ import {
   errorMsg, etiqueta, fd, money, hoyCO, exportarExcel, BLUE,
 } from './ghUi';
 import { Evaluaciones, Pruebas, Capacitaciones, Comparendos, Siniestros } from './PesvRegistros';
+import { Excepciones, ExcepcionModal, Preoperacionales, ResultadoInspeccion, admiteExcepcion } from './PesvControles';
 
-type Tab = 'conductores' | 'verificacion' | 'evaluaciones' | 'pruebas' | 'capacitaciones' | 'comparendos' | 'siniestros' | 'indicadores';
-const TABS: readonly Tab[] = ['conductores', 'verificacion', 'evaluaciones', 'pruebas', 'capacitaciones', 'comparendos', 'siniestros', 'indicadores'];
+type Tab = 'conductores' | 'verificacion' | 'preoperacional' | 'excepciones' | 'evaluaciones' | 'pruebas' | 'capacitaciones' | 'comparendos' | 'siniestros' | 'indicadores';
+const TABS: readonly Tab[] = ['conductores', 'verificacion', 'preoperacional', 'excepciones', 'evaluaciones', 'pruebas', 'capacitaciones', 'comparendos', 'siniestros', 'indicadores'];
 const DESPACHO: readonly Tab[] = ['conductores', 'verificacion'];
+/** Datos de salud y pruebas: solo Gestión Humana y el administrador. */
+const RESERVADAS: readonly Tab[] = ['excepciones', 'evaluaciones', 'pruebas'];
 
 /** Módulo 7 — PESV de conductores (Res. 40595 de 2022). */
 export const PesvPage = () => {
-  const { soloDespacho } = useRolGh();
-  const [tab, setTab] = useTabUrl<Tab>('conductores', soloDespacho ? DESPACHO : TABS);
+  const { gestiona, soloDespacho } = useRolGh();
+  const visibles = soloDespacho ? DESPACHO : gestiona ? TABS : TABS.filter((t) => !RESERVADAS.includes(t));
+  const [tab, setTab] = useTabUrl<Tab>('conductores', visibles);
   const todas: { id: Tab; label: string; icon: string }[] = [
     { id: 'conductores', label: 'Conductores', icon: 'traffic' },
     { id: 'verificacion', label: 'Verificación del día', icon: 'checklist' },
+    { id: 'preoperacional', label: 'Preoperacional', icon: 'build_circle' },
+    { id: 'excepciones', label: 'Excepciones', icon: 'gpp_maybe' },
     { id: 'evaluaciones', label: 'Exámenes', icon: 'stethoscope' },
     { id: 'pruebas', label: 'Alcohol y sustancias', icon: 'local_bar' },
     { id: 'capacitaciones', label: 'Capacitaciones', icon: 'school' },
@@ -31,9 +37,11 @@ export const PesvPage = () => {
   return (
     <Layout>
       <Encabezado icono="health_and_safety" titulo="PESV · Conductores" subtitulo="Plan Estratégico de Seguridad Vial: habilitación, exámenes, pruebas, capacitación, comparendos y siniestros" />
-      <Tabs value={tab} onChange={setTab} tabs={todas.filter((t) => !soloDespacho || DESPACHO.includes(t.id))} />
+      <Tabs value={tab} onChange={setTab} tabs={todas.filter((t) => visibles.includes(t.id))} />
       {tab === 'conductores' && <ConductoresTab />}
       {tab === 'verificacion' && <VerificacionTab />}
+      {tab === 'preoperacional' && <Preoperacionales />}
+      {tab === 'excepciones' && <Excepciones />}
       {tab === 'evaluaciones' && <Evaluaciones />}
       {tab === 'pruebas' && <Pruebas />}
       {tab === 'capacitaciones' && <Capacitaciones />}
@@ -65,7 +73,8 @@ export function HabilitacionDetalle({ h }: { h: Habilitacion }) {
 }
 
 function ConductoresTab() {
-  const { lector } = useRolGh();
+  const { lector, gestiona } = useRolGh();
+  const [excepcion, setExcepcion] = useState<Habilitacion | null>(null);
   const nav = useNavigate();
   const [fecha, setFecha] = useState(hoyCO());
   const [texto, setTexto] = useState('');
@@ -143,11 +152,13 @@ function ConductoresTab() {
           {lector && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
               <Btn variant="secondary" icon="badge" onClick={() => nav(`${ROUTES.GH_EMPLEADOS}/${ver.idempleado}`)}>Hoja de vida</Btn>
-              <Btn variant="secondary" icon="stethoscope" onClick={() => { setVer(null); nav(`${ROUTES.GH_PESV}?tab=evaluaciones&idempleado=${ver.idempleado}`); }}>Exámenes</Btn>
+              {gestiona && <Btn variant="secondary" icon="stethoscope" onClick={() => { setVer(null); nav(`${ROUTES.GH_PESV}?tab=evaluaciones&idempleado=${ver.idempleado}`); }}>Exámenes</Btn>}
+              {gestiona && admiteExcepcion(ver) && <Btn icon="gpp_maybe" onClick={() => { setExcepcion(ver); setVer(null); }}>Autorizar excepción</Btn>}
             </div>
           )}
         </Modal>
       )}
+      {excepcion && <ExcepcionModal h={excepcion} onClose={() => setExcepcion(null)} onOk={() => { setExcepcion(null); nav(`${ROUTES.GH_PESV}?tab=excepciones`); }} />}
     </>
   );
 }
@@ -201,12 +212,17 @@ function VerificacionTab() {
                 </div>
               ),
             },
+            {
+              label: 'Inspección', render: (v) => (v.inspeccion
+                ? <span title={v.inspeccion.observacion ?? ''}><ResultadoInspeccion v={v.inspeccion.resultado} /> <span style={{ fontSize: 11.5, color: '#64748b' }}>{v.inspeccion.hora}</span></span>
+                : <span style={{ fontSize: 12.5, color: '#b45309' }}>Sin registrar</span>),
+            },
             { label: 'Según', render: (v) => <span style={{ fontSize: 12 }}>{v.fuente === 'PROGRAMADO' ? 'Programación' : 'Conductores del bus'}</span> },
             { label: 'Estado', render: (v) => <b style={{ color: TONO_VIAJE[v.estado] }}>{etiqueta(v.estado)}</b> },
           ]} />
         <p style={{ fontSize: 12, color: '#64748b', marginBottom: 0 }}>
           Listo: al menos un conductor habilitado. Si el viaje tiene conductor programado en Turnos se evalúa ese; si no, los conductores activos del bus.
-          Se actualiza cada minuto.
+          Con una falla crítica en la inspección preoperacional el viaje queda bloqueado. Se actualiza cada minuto.
         </p>
       </Card>
     </>
@@ -254,6 +270,7 @@ function IndicadoresTab() {
               <Kpi label="Conductores evaluados" valor={pct(d.pruebas.coberturaConductores)} />
               <Kpi label="Capacitaciones" valor={`${d.capacitacion.sesiones} (${d.capacitacion.horas} h)`} />
               <Kpi label="Cobertura capacitación" valor={pct(d.capacitacion.cobertura)} tono="#15803d" />
+              {d.preoperacional && <Kpi label="Inspecciones preoperacionales" valor={`${d.preoperacional.realizadas} de ${d.preoperacional.programadas} (${pct(d.preoperacional.cumplimiento)})`} />}
               <Kpi label="Comparendos" valor={d.comparendos.total} />
               <Kpi label="Comparendos pendientes" valor={d.comparendos.pendientes} tono="#b45309" />
               <Kpi label="Valor comparendos" valor={money(d.comparendos.valor)} />

@@ -46,7 +46,11 @@ export const DespachosPage = () => {
 
   const handleCrear = (data: { idOficinaDestino: string; idVehiculo: string; idConductor: string; idsEncomienda: string[]; fechaProgramada?: string }) => {
     crear.mutate(data, {
-      onSuccess: () => setModalAbierto(false),
+      onSuccess: (r: any) => {
+        setModalAbierto(false);
+        const avisos: string[] = r?.despacho?.avisos ?? [];
+        if (avisos.length) alert(`Despacho creado.\n\nAtención: ${avisos.join('\n')}`);
+      },
       onError: (err: any) => {
         alert(err?.response?.data?.message || err?.message || 'Error al crear el despacho.');
       },

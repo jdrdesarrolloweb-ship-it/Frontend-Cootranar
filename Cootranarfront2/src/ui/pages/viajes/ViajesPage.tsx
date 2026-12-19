@@ -160,14 +160,15 @@ export const ViajesPage = () => {
     }
 
     try {
-      await crear.mutateAsync({
+      const creado: any = await crear.mutateAsync({
         idruta: parseInt(formData.idruta),
         idvehiculo: parseInt(formData.idvehiculo),
         fechasalida: formData.fechasalida,
         horasalida: formData.horasalida
       });
 
-      alert('Viaje programado correctamente');
+      const avisos: string[] = creado?.viaje?.avisos ?? creado?.data?.viaje?.avisos ?? creado?.data?.data?.viaje?.avisos ?? creado?.avisos ?? [];
+      alert(['Viaje programado correctamente', ...avisos.map((a) => `Atención: ${a}`)].join('\n\n'));
       setFormData({
         idruta: '',
         nombreruta: '',

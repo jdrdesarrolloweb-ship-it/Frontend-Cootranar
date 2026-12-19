@@ -57,6 +57,9 @@ import { EstructuraPage } from '../pages/gestion-humana/EstructuraPage';
 import { EmpleadosGhPage } from '../pages/gestion-humana/EmpleadosGhPage';
 import { EmpleadoDetallePage } from '../pages/gestion-humana/EmpleadoDetallePage';
 import { ContratosGhPage } from '../pages/gestion-humana/ContratosGhPage';
+import { VencimientosPage } from '../pages/gestion-humana/VencimientosPage';
+import { PlantillasContratoPage } from '../pages/gestion-humana/PlantillasContratoPage';
+import { AprobacionesPage } from '../pages/gestion-humana/AprobacionesPage';
 import { AusentismoPage } from '../pages/gestion-humana/AusentismoPage';
 import { TurnosPage } from '../pages/gestion-humana/TurnosPage';
 import { PesvPage } from '../pages/gestion-humana/PesvPage';
@@ -68,7 +71,10 @@ import { TramitesPage } from '../pages/gestion-humana/TramitesPage';
 import { DisciplinarioPage } from '../pages/gestion-humana/DisciplinarioPage';
 import { DesempenoPage } from '../pages/gestion-humana/DesempenoPage';
 import { IndicadoresGhPage } from '../pages/gestion-humana/IndicadoresGhPage';
+import { ReglasLaboralesPage } from '../pages/gestion-humana/ReglasLaboralesPage';
+import { AccesosSensiblesPage } from '../pages/gestion-humana/AccesosSensiblesPage';
 import { VerificarCertificadoPage } from '../pages/gestion-humana/VerificarCertificadoPage';
+import { PortalEmpleoPage } from '../pages/gestion-humana/PortalEmpleoPage';
 import { AlmacenDashboardPage } from '../pages/almacen/AlmacenDashboardPage';
 import { PuntoVentaPage } from '../pages/almacen/PuntoVentaPage';
 import { VentasAlmacenPage } from '../pages/almacen/VentasAlmacenPage';
@@ -96,9 +102,11 @@ export const AppRouter = () => {
           <Route path={ROUTES.NUEVA_PASSWORD} element={<LoginPage modo="restablecer" />} />
           {/* Pública: verificación de certificados laborales por código */}
           <Route path={`${ROUTES.VERIFICAR_CERTIFICADO}/:codigo?`} element={<VerificarCertificadoPage />} />
+          {/* Pública: portal de empleo */}
+          <Route path={ROUTES.PORTAL_EMPLEO} element={<PortalEmpleoPage />} />
           
           {/* Ruta universal de Perfil y Dashboard adaptable por rol */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL', 'AUXILIAR_ADMINISTRATIVA', 'GESTION_HUMANA', 'OPERADOR']} />}>
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'TAQUILLERO', 'EMPLEADO_ENCOMIENDAS', 'ALMACENISTA', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL', 'AUXILIAR_ADMINISTRATIVA', 'GESTION_HUMANA', 'DIRECTOR_GH', 'JEFE', 'SST', 'LIDER_PESV', 'COMITE_CONVIVENCIA', 'OPERADOR', 'CONDUCTOR']} />}>
             <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
           </Route>
@@ -158,30 +166,47 @@ export const AppRouter = () => {
             <Route path={ROUTES.CONT_NOMINA} element={<NominaPage />} />
           </Route>
 
-          {/* Gestión Humana (Administrador, Contador solo consulta, Gestión Humana) */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA']} />}>
-            {/* Gestión Humana: el Contador solo consulta (el backend rechaza sus escrituras) */}
+          {/* Gestión Humana: Tablero (incluye roles especializados) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'JEFE', 'SST', 'LIDER_PESV']} />}>
             <Route path={ROUTES.GH} element={<GestionHumanaDashboardPage />} />
+          </Route>
+
+          {/* Gestión Humana (Administrador, Director GH, Contador solo consulta, Gestión Humana) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH']} />}>
+            {/* Gestión Humana: el Contador solo consulta (el backend rechaza sus escrituras) */}
             <Route path={ROUTES.GH_ESTRUCTURA} element={<EstructuraPage />} />
             <Route path={ROUTES.GH_EMPLEADOS} element={<EmpleadosGhPage />} />
             <Route path={`${ROUTES.GH_EMPLEADOS}/:id`} element={<EmpleadoDetallePage />} />
             <Route path={ROUTES.GH_CONTRATOS} element={<ContratosGhPage />} />
+            <Route path={ROUTES.GH_VENCIMIENTOS} element={<VencimientosPage />} />
+            <Route path={ROUTES.GH_PLANTILLAS} element={<PlantillasContratoPage />} />
             <Route path={ROUTES.GH_AUSENTISMO} element={<AusentismoPage />} />
             <Route path={ROUTES.GH_TURNOS} element={<TurnosPage />} />
-            <Route path={ROUTES.GH_SST} element={<SstPage />} />
-            <Route path={ROUTES.GH_COMITES} element={<ComitesPage />} />
             <Route path={ROUTES.GH_BIENESTAR} element={<BienestarPage />} />
             <Route path={ROUTES.GH_SELECCION} element={<SeleccionPage />} />
             <Route path={ROUTES.GH_TRAMITES} element={<TramitesPage />} />
             <Route path={ROUTES.GH_DESEMPENO} element={<DesempenoPage />} />
             <Route path={ROUTES.GH_INDICADORES} element={<IndicadoresGhPage />} />
+            <Route path={ROUTES.GH_REGLAS} element={<ReglasLaboralesPage />} />
           </Route>
-          {/* PESV: el Operador (despacho) solo ve habilitación y verificación del día */}
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'OPERADOR']} />}>
+          {/* SG-SST: incluye rol especializado SST */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'SST']} />}>
+            <Route path={ROUTES.GH_SST} element={<SstPage />} />
+          </Route>
+          {/* Comités: incluye Comité de Convivencia y SST */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'SST', 'COMITE_CONVIVENCIA']} />}>
+            <Route path={ROUTES.GH_COMITES} element={<ComitesPage />} />
+          </Route>
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR']} />}>
+            <Route path={ROUTES.GH_ACCESOS} element={<AccesosSensiblesPage />} />
+          </Route>
+          {/* PESV: Operador (despacho) solo ve habilitación/verificación; Líder PESV gestiona bloqueos */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'LIDER_PESV', 'OPERADOR']} />}>
             <Route path={ROUTES.GH_PESV} element={<PesvPage />} />
           </Route>
-          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'GESTION_HUMANA']} />}>
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'GESTION_HUMANA', 'DIRECTOR_GH']} />}>
             <Route path={ROUTES.GH_DISCIPLINARIO} element={<DisciplinarioPage />} />
+            <Route path={ROUTES.GH_APROBACIONES} element={<AprobacionesPage />} />
             <Route path={ROUTES.GESTION_EMPLEADOS} element={<GestionEmpleadosPage />} />
             <Route path={ROUTES.CONDUCTORES} element={<ConductoresPage />} />
             <Route path={ROUTES.TAQUILLEROS} element={<TaquillerosPage />} />

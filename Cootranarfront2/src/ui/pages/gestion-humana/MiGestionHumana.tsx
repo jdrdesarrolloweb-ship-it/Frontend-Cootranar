@@ -11,19 +11,22 @@ import {
   type Paginado,
   type Programacion,
   type SaldoVacaciones,
+  type SolicitudCambio,
 } from '../../../infrastructure/services/gestionHumanaApi';
 import {
   Alerta, Badge, Btn, Card, CardHeader, Check, DIAS_SEMANA, Estado, Field, Input, Modal, SaldoVacacionesView, Tabla,
   Tabs, TextoLargo, VerArchivo, errorMsg, escHtml, etiqueta, fd, hh, imprimirDocumento, MESES, money, useMensaje,
-  Select, useCiudades,
+  Select, SubirArchivo, useCiudades,
 } from './ghUi';
 import { NuevaAusenciaModal, AusenciaDetalleModal } from './AusenciaModales';
 import { HabilitacionDetalle } from './PesvPage';
+import { MiInspeccion } from './PesvControles';
 import { CalificarModal } from './DesempenoPage';
 import { imprimirCertificadoLaboral } from './IndicadoresGhPage';
 import { MiParticipacion } from './MiParticipacion';
+import { ChecklistPanel } from './ExpedienteEmpleado';
 
-type SubTab = 'ausencias' | 'documentos' | 'turnos' | 'desempeno' | 'procesos' | 'participacion';
+type SubTab = 'ausencias' | 'hoja' | 'documentos' | 'turnos' | 'desempeno' | 'procesos' | 'participacion';
 
 /** Autoservicio del empleado: vacaciones/permisos, desprendibles, certificados, turnos, PESV, desempeño, SST y procesos. */
 export function MiGestionHumana() {
@@ -84,6 +87,7 @@ export function MiGestionHumana() {
 
       <Tabs value={sub} onChange={setSub} tabs={[
         { id: 'ausencias', label: 'Vacaciones y permisos', icon: 'event_note' },
+        { id: 'hoja', label: 'Mi hoja de vida', icon: 'folder_open' },
         { id: 'documentos', label: 'Desprendibles y certificados', icon: 'receipt_long' },
         { id: 'turnos', label: 'Turnos, PESV y SST', icon: 'calendar_view_week' },
         { id: 'desempeno', label: 'Desempeño y formación', icon: 'grading' },
@@ -110,9 +114,11 @@ export function MiGestionHumana() {
       )}
 
       {editarDatos && <MisDatosModal e={e} onClose={() => setEditarDatos(false)} onOk={() => { setEditarDatos(false); m.ok('Tus datos de contacto quedaron actualizados'); }} />}
+      {sub === 'hoja' && <div style={{ display: 'grid', gap: 16 }}><ChecklistPanel propio /><MisSolicitudes e={e} onOk={m.ok} /></div>}
       {sub === 'documentos' && <MisDocumentosYDesprendibles onOk={m.ok} onErr={m.err} />}
       {sub === 'turnos' && (
         <div style={{ display: 'grid', gap: 16 }}>
+          <MiInspeccion onOk={m.ok} />
           <MisTurnos />
           <MiHabilitacion />
           <MiSst />
@@ -360,6 +366,58 @@ function MisProcesos({ onOk }: { onOk: (t: string) => void }) {
   );
 }
 
+/** Datos que el trabajador no puede cambiar solo: los pide y Gestión Humana los aprueba. */
+function MisSolicitudes({ e, onOk }: { e: any; onOk: (t: string) => void }) {
+  const [pedir, setPedir] = useState(false);
+  const q = useQuery({ queryKey: ['gh', 'mi', 'solicitudes'], retry: false, queryFn: () => gh.get<SolicitudCambio[]>('/mi/solicitudes') });
+  return (
+    <Card>
+      <CardHeader icon="edit_note" title="Cambios que he pedido">
+        <Btn small icon="add" onClick={() => setPedir(true)}>Pedir un cambio</Btn>
+      </CardHeader>
+      <Tabla cargando={q.isLoading} filas={q.data ?? []} clave={(s) => s.idsolicitud} vacio="No has pedido cambios en tus datos"
+        columnas={[
+          { label: 'Fecha', render: (s) => fd(s.fechasolicitud) },
+          { label: 'Cambio', render: (s) => s.resumen },
+          { label: 'Respuesta', render: (s) => s.respuesta ?? '—' },
+          { label: 'Estado', render: (s) => <Estado v={s.estado} /> },
+        ]} />
+      {pedir && <PedirCambioModal e={e} onClose={() => setPedir(false)} onOk={() => { setPedir(false); onOk('Solicitud enviada a Gestión Humana'); }} />}
+    </Card>
+  );
+}
+
+function PedirCambioModal({ e, onClose, onOk }: { e: any; onClose: () => void; onOk: () => void }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState<Record<string, string>>({});
+  const [soporteurl, setSoporte] = useState<string | null>(null);
+  const mut = useMutation({
+    mutationFn: () => gh.post('/mi/solicitudes', { ...f, soporteurl }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'mi', 'solicitudes'] }); onOk(); },
+  });
+  const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const txt = (k: string, label: string, max = 80) => <Field label={label}><Input value={f[k] ?? ''} maxLength={max} placeholder={e[k] ?? ''} onChange={(x) => set(k)(x.target.value)} /></Field>;
+  const cuenta = !!(f.banco || f.tipocuenta || f.numerocuenta);
+  return (
+    <Modal titulo="Pedir un cambio en mi hoja de vida" onClose={onClose} ancho={620}>
+      {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
+      <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>Escribe solo lo que cambió. Gestión Humana lo revisa antes de aplicarlo.</p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        {txt('eps', 'EPS')}{txt('afp', 'Fondo de pensiones')}{txt('fondocesantias', 'Fondo de cesantías')}{txt('cajacompensacion', 'Caja de compensación')}
+        <Field label="Estado civil"><Select value={f.estadocivil ?? ''} onChange={set('estadocivil')} vacio="Sin cambio" opciones={['SOLTERO', 'CASADO', 'UNION_LIBRE', 'SEPARADO', 'DIVORCIADO', 'VIUDO']} /></Field>
+        {txt('banco', 'Banco')}
+        <Field label="Tipo de cuenta"><Select value={f.tipocuenta ?? ''} onChange={set('tipocuenta')} vacio="Sin cambio" opciones={['AHORROS', 'CORRIENTE', 'NOMINA']} /></Field>
+        {txt('numerocuenta', 'Número de cuenta', 30)}
+      </div>
+      <Field label={cuenta ? 'Certificado bancario' : 'Soporte'} required={cuenta}><SubirArchivo propio value={soporteurl} onChange={setSoporte} /></Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn icon="send" disabled={mut.isPending || !Object.values(f).some((v) => v.trim()) || (cuenta && !soporteurl)} onClick={() => mut.mutate()}>Enviar</Btn>
+      </div>
+    </Modal>
+  );
+}
+
 /** El empleado actualiza sus datos de contacto (teléfono, correo, dirección y ciudad). */
 function MisDatosModal({ e, onClose, onOk }: { e: any; onClose: () => void; onOk: () => void }) {
   const qc = useQueryClient();
@@ -378,7 +436,7 @@ function MisDatosModal({ e, onClose, onOk }: { e: any; onClose: () => void; onOk
     <Modal titulo="Actualizar mis datos de contacto" onClose={onClose} ancho={560}>
       {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
       <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>
-        Los demás datos (cuenta de pago, seguridad social, familia) los actualiza Gestión Humana con el soporte.
+        Para cambiar la cuenta de pago o la seguridad social use «Mi hoja de vida»: Gestión Humana lo revisa con el soporte.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Field label="Teléfono"><Input value={f.telefono} maxLength={30} onChange={(x) => setF({ ...f, telefono: x.target.value })} /></Field>

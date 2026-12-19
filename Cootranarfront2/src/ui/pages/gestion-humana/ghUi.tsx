@@ -58,7 +58,7 @@ const ETIQUETAS: Record<string, string> = {
   // Trámites
   RETIRO: 'Retiro',
   // Comités y convivencia
-  CONVIVENCIA: 'Convivencia laboral', COPASST: 'COPASST', VIGIA_SST: 'Vigía de SST', EMPLEADOR: 'Empleador', TRABAJADORES: 'Trabajadores',
+  CONVIVENCIA: 'Convivencia laboral', COPASST: 'COPASST', VIGIA_SST: 'Vigía de SST', BRIGADA: 'Brigada de emergencias', EMPLEADOR: 'Empleador', TRABAJADORES: 'Trabajadores',
   PRINCIPAL: 'Principal', SUPLENTE: 'Suplente', PRESIDENTE: 'Presidente', SECRETARIO: 'Secretario', ORDINARIA: 'Ordinaria', EXTRAORDINARIA: 'Extraordinaria',
   PERSECUCION: 'Persecución', DISCRIMINACION: 'Discriminación', ENTORPECIMIENTO: 'Entorpecimiento', INEQUIDAD: 'Inequidad', DESPROTECCION: 'Desprotección',
   ACOSO_SEXUAL: 'Acoso sexual', EN_EXAMEN: 'En examen', ESCUCHA: 'Escucha de las partes', PLAN_MEJORA: 'Plan de mejora',
@@ -77,6 +77,13 @@ const ETIQUETAS: Record<string, string> = {
   CELEBRACION: 'Celebración', CONDICIONES: 'Condiciones de trabajo', LIDERAZGO: 'Liderazgo', COMUNICACION: 'Comunicación',
   TRABAJO_EN_EQUIPO: 'Trabajo en equipo', SEGURIDAD: 'Seguridad', COMPENSACION: 'Compensación', PERTENENCIA: 'Pertenencia',
   COMENTARIOS: 'Comentarios', DESARROLLO: 'Desarrollo',
+  // Expediente, contratos y aprobaciones
+  AUTORIZACION_DATOS: 'Autorización de datos personales', FALTANTE: 'Faltante', POR_VERIFICAR: 'Por verificar', POR_VENCER: 'Por vencer', ENTREGADO: 'Entregado',
+  ROJO: 'Faltan documentos', AMARILLO: 'Por revisar', VERDE: 'Completo', EN_VACACIONES: 'En vacaciones', EN_LICENCIA: 'En licencia', SUSPENDIDO: 'Suspendido',
+  CUENTA_PAGO: 'Cuenta de pago', CONTRATO: 'Contrato sobre las plazas', DATOS: 'Datos del trabajador',
+  PLAZO: 'Fin del contrato', PRUEBA: 'Período de prueba', SIN_FIRMA: 'Sin firma', MAXIMO_LEGAL: 'Máximo legal',
+  APROBADO: 'Aprobado', REEMPLAZADO: 'Reemplazado', MEJOR_OFERTA: 'Mejor oferta', CLIMA_LABORAL: 'Clima laboral', CARGA_LABORAL: 'Carga laboral',
+  DECISION_EMPRESA: 'Decisión de la empresa',
 };
 
 const TONO: Record<string, 'green' | 'red' | 'blue' | 'amber' | 'gray'> = {
@@ -99,25 +106,33 @@ const TONO: Record<string, 'green' | 'red' | 'blue' | 'amber' | 'gray'> = {
   EJECUTADA: 'green', REPROGRAMADA: 'amber', INCUMPLIDO: 'red', CANCELADO: 'gray',
   CUMPLE: 'green', NO_CUMPLE: 'red', CRITICO: 'red', MODERADAMENTE_ACEPTABLE: 'amber', ACEPTABLE: 'green',
   ORDINARIA: 'blue', EXTRAORDINARIA: 'amber',
+  FALTANTE: 'red', POR_VERIFICAR: 'blue', ENTREGADO: 'green', ROJO: 'red', AMARILLO: 'amber', VERDE: 'green', EN_VACACIONES: 'blue', EN_LICENCIA: 'blue', SUSPENDIDO: 'red',
+  PLAZO: 'amber', PRUEBA: 'blue', SIN_FIRMA: 'red', MAXIMO_LEGAL: 'red', APROBADO: 'green', REEMPLAZADO: 'gray',
 };
 export function Estado({ v }: { v: string | null | undefined }) {
   return <Badge tone={TONO[String(v)] ?? 'gray'}>{etiqueta(v)}</Badge>;
 }
 
-/** Gestión Humana edita; el Contador solo consulta. */
+/** Gestión Humana y Dirección GH editan; el Contador solo consulta. */
 export function usePuedeGestionar() {
   const { user } = useAuth();
   const roles = [user?.rolActivo, user?.nombrerol].filter(Boolean) as string[];
-  return roles.some((r) => r === 'ADMINISTRADOR' || r === 'GESTION_HUMANA');
+  return roles.some((r) => r === 'ADMINISTRADOR' || r === 'GESTION_HUMANA' || r === 'DIRECTOR_GH');
 }
 
-/** Roles frente a Gestión Humana: gestiona (edita), lector (consulta) o solo despacho (verificación PESV). */
+/** Roles frente a Gestión Humana: gestiona, director, SST, líder PESV, comité convivencia, jefe, lector o solo despacho. */
 export function useRolGh() {
   const { user } = useAuth();
   const roles = [user?.rolActivo, user?.nombrerol].filter(Boolean) as string[];
-  const gestiona = roles.some((r) => r === 'ADMINISTRADOR' || r === 'GESTION_HUMANA');
-  const lector = gestiona || roles.includes('CONTADOR');
-  return { gestiona, lector, soloDespacho: !lector };
+  const admin = roles.includes('ADMINISTRADOR');
+  const directorGh = admin || roles.includes('DIRECTOR_GH');
+  const gestiona = directorGh || roles.includes('GESTION_HUMANA');
+  const sst = gestiona || roles.includes('SST');
+  const liderPesv = admin || roles.includes('LIDER_PESV');
+  const comiteConvivencia = roles.includes('COMITE_CONVIVENCIA');
+  const jefe = roles.includes('JEFE');
+  const lector = gestiona || sst || liderPesv || jefe || roles.includes('CONTADOR');
+  return { gestiona, directorGh, sst, liderPesv, comiteConvivencia, jefe, lector, soloDespacho: !lector };
 }
 
 /** Fechas ISO (YYYY-MM-DD) sin zona horaria. */

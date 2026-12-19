@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
-import { useAuth } from '../../hooks/useAuth';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { ROUTES } from '../../../shared/constants';
 import { Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, Grid, GuiaFlujo, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, useMensaje, usePermisosContables, useTabUrl } from './contUi';

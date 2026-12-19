@@ -12,6 +12,9 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.GH, label: 'Tablero Gestión Humana', seccion: 'Gestión Humana', icono: 'diversity_3' },
   { ruta: ROUTES.GH_EMPLEADOS, label: 'Hojas de vida', seccion: 'Gestión Humana', icono: 'badge' },
   { ruta: ROUTES.GH_CONTRATOS, label: 'Contratos', seccion: 'Gestión Humana', icono: 'contract' },
+  { ruta: ROUTES.GH_VENCIMIENTOS, label: 'Vencimientos de contratos', seccion: 'Gestión Humana', icono: 'event_upcoming' },
+  { ruta: ROUTES.GH_PLANTILLAS, label: 'Plantillas de documentos', seccion: 'Gestión Humana', icono: 'description' },
+  { ruta: ROUTES.GH_APROBACIONES, label: 'Aprobaciones', seccion: 'Gestión Humana', icono: 'fact_check' },
   { ruta: ROUTES.GH_AUSENTISMO, label: 'Ausentismo', seccion: 'Gestión Humana', icono: 'event_busy' },
   { ruta: ROUTES.GH_TURNOS, label: 'Turnos', seccion: 'Gestión Humana', icono: 'calendar_view_week' },
   { ruta: ROUTES.GH_PESV, label: 'PESV conductores', seccion: 'Gestión Humana', icono: 'health_and_safety' },
@@ -24,6 +27,8 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.GH_DESEMPENO, label: 'Desempeño y formación', seccion: 'Gestión Humana', icono: 'grading' },
   { ruta: ROUTES.GH_INDICADORES, label: 'Indicadores y certificados', seccion: 'Gestión Humana', icono: 'analytics' },
   { ruta: ROUTES.GH_ESTRUCTURA, label: 'Estructura organizacional', seccion: 'Gestión Humana', icono: 'account_tree' },
+  { ruta: ROUTES.GH_REGLAS, label: 'Reglas laborales', seccion: 'Gestión Humana', icono: 'rule' },
+  { ruta: ROUTES.GH_ACCESOS, label: 'Consultas a datos sensibles', seccion: 'Gestión Humana', icono: 'visibility_lock' },
 
   // Análisis
   { ruta: ROUTES.DASHBOARD, label: 'Dashboard', seccion: 'Análisis', icono: 'dashboard' },
@@ -130,10 +135,10 @@ export const TODAS_LAS_RUTAS = CATALOGO_PAGINAS.map((p) => p.ruta);
 
 /** Páginas del módulo de Gestión Humana (ms-gestion-humana). */
 const RUTAS_GESTION_HUMANA = [
-  ROUTES.GH, ROUTES.GH_EMPLEADOS, ROUTES.GH_CONTRATOS, ROUTES.GH_AUSENTISMO,
+  ROUTES.GH, ROUTES.GH_EMPLEADOS, ROUTES.GH_CONTRATOS, ROUTES.GH_VENCIMIENTOS, ROUTES.GH_PLANTILLAS, ROUTES.GH_AUSENTISMO,
   ROUTES.GH_TURNOS, ROUTES.GH_PESV, ROUTES.GH_SST, ROUTES.GH_SELECCION,
   ROUTES.GH_TRAMITES, ROUTES.GH_DESEMPENO, ROUTES.GH_INDICADORES, ROUTES.GH_ESTRUCTURA,
-  ROUTES.GH_COMITES, ROUTES.GH_BIENESTAR,
+  ROUTES.GH_COMITES, ROUTES.GH_BIENESTAR, ROUTES.GH_REGLAS,
 ];
 
 /**
@@ -243,6 +248,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.DASHBOARD,
       ...RUTAS_GESTION_HUMANA,
       ROUTES.GH_DISCIPLINARIO,
+      ROUTES.GH_APROBACIONES,
       ROUTES.GESTION_EMPLEADOS,
       ROUTES.EMPLEADOS_ADMINISTRADORES,
       ROUTES.EMPLEADOS_ALMACEN,

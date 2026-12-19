@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { gh, type Ausencia, type Paginado } from '../../../infrastructure/services/gestionHumanaApi';
 import {
   Card, CardHeader, Btn, Tabla, Paginador, Alerta, Tabs, useMensaje, useTabUrl, Encabezado, Estado, Select, Input, useAreas,
-  usePuedeGestionar, etiqueta, fd, hoyCO, MESES, exportarExcel, VerArchivo,
+  usePuedeGestionar, etiqueta, fd, hoyCO, MESES, exportarExcel, VerArchivo, Modal, Field, Grid, Check, errorMsg,
 } from './ghUi';
 import { NuevaAusenciaModal, AusenciaDetalleModal, useTiposAusencia } from './AusenciaModales';
+import { RecobrosTab } from './Recobros';
 
-type Tab = 'pendientes' | 'todas' | 'calendario';
-const TABS: readonly Tab[] = ['pendientes', 'todas', 'calendario'];
+type Tab = 'pendientes' | 'todas' | 'calendario' | 'recobros';
+const TABS: readonly Tab[] = ['pendientes', 'todas', 'calendario', 'recobros'];
 
 const COLOR: Record<string, string> = {
   VACACIONES: '#0ea5e9', PERMISO: '#a855f7', LIC_REMUNERADA: '#22c55e', LIC_NO_REMUNERADA: '#64748b',
@@ -21,27 +22,66 @@ export const AusentismoPage = () => {
   const [tab, setTab] = useTabUrl<Tab>('pendientes', TABS);
   const m = useMensaje();
   const [nueva, setNueva] = useState(false);
+  const [colectivas, setColectivas] = useState(false);
   const [ver, setVer] = useState<Ausencia | null>(null);
   const pend = useQuery({ queryKey: ['gh', 'ausencias', 'conteo-pendientes'], queryFn: () => gh.get<Paginado<Ausencia>>('/ausencias', { estado: 'SOLICITADA', limit: 1 }) });
   const nPend = pend.data?.paginacion.total ?? 0;
   return (
     <Layout>
       <Encabezado icono="event_busy" titulo="Ausentismo" subtitulo="Vacaciones, permisos, licencias e incapacidades">
+        {puede && <Btn variant="secondary" icon="beach_access" onClick={() => setColectivas(true)}>Vacaciones colectivas</Btn>}
         {puede && <Btn icon="add" onClick={() => setNueva(true)}>Registrar ausencia</Btn>}
       </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'pendientes', label: `Por aprobar${nPend ? ` (${nPend})` : ''}`, icon: 'pending_actions' },
         { id: 'todas', label: 'Todas', icon: 'list' }, { id: 'calendario', label: 'Calendario', icon: 'calendar_month' },
+        { id: 'recobros', label: 'Recobro de incapacidades', icon: 'request_quote' },
       ]} />
       {tab === 'pendientes' && <ListaAusencias soloPendientes onVer={setVer} />}
       {tab === 'todas' && <ListaAusencias onVer={setVer} />}
       {tab === 'calendario' && <Calendario onVer={setVer} />}
+      {tab === 'recobros' && <RecobrosTab />}
       {nueva && <NuevaAusenciaModal onClose={() => setNueva(false)} onOk={(a) => { setNueva(false); m.ok(`${a.nombretipo} de ${a.empleado} registrada (${etiqueta(a.estado)})`); }} />}
+      {colectivas && <VacacionesColectivasModal onClose={() => setColectivas(false)} onOk={(r) => { setColectivas(false); m.ok(`Vacaciones colectivas programadas: ${r.creadas} de ${r.total} empleados`); }} />}
       {ver && <AusenciaDetalleModal a={ver} onClose={() => setVer(null)} onCambio={(t) => { setVer(null); m.ok(t); }} />}
     </Layout>
   );
 };
+
+function VacacionesColectivasModal({ onClose, onOk }: { onClose: () => void; onOk: (r: { total: number; creadas: number }) => void }) {
+  const qc = useQueryClient();
+  const areas = useAreas(true);
+  const [fechainicio, setInicio] = useState(hoyCO());
+  const [fechafin, setFin] = useState(hoyCO());
+  const [idarea, setIdarea] = useState('');
+  const [anticipadas, setAnticipadas] = useState(true);
+  const [observacion, setObs] = useState('Vacaciones colectivas');
+  const m = useMutation({
+    mutationFn: () => gh.post<{ total: number; creadas: number }>('/ausencias/vacaciones-colectivas', {
+      fechainicio, fechafin, idarea: idarea ? Number(idarea) : undefined, anticipadas, observacion,
+    }),
+    onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['gh'] }); onOk(r); },
+  });
+  return (
+    <Modal titulo="Programar vacaciones colectivas" onClose={onClose} ancho={520}>
+      {m.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(m.error) }} />}
+      <Grid cols={2}>
+        <Field label="Desde" required><Input type="date" value={fechainicio} onChange={(e) => setInicio(e.target.value)} /></Field>
+        <Field label="Hasta" required><Input type="date" value={fechafin} min={fechainicio} onChange={(e) => setFin(e.target.value)} /></Field>
+      </Grid>
+      <Field label="Área (vacío = toda la planta activa)">
+        <Select value={idarea} onChange={setIdarea} vacio="Toda la planta activa" opciones={(areas.data ?? []).map((a) => ({ value: a.idarea, label: a.nombre }))} />
+      </Field>
+      <Field label="Observación"><Input value={observacion} onChange={(e) => setObs(e.target.value)} /></Field>
+      <Check checked={anticipadas} onChange={setAnticipadas} label="Permitir vacaciones anticipadas si el saldo no alcanza" />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn icon="beach_access" disabled={!fechainicio || !fechafin || m.isPending} onClick={() => m.mutate()}>Programar</Btn>
+      </div>
+    </Modal>
+  );
+}
 
 function ListaAusencias({ soloPendientes, onVer }: { soloPendientes?: boolean; onVer: (a: Ausencia) => void }) {
   const tipos = useTiposAusencia();
@@ -66,7 +106,7 @@ function ListaAusencias({ soloPendientes, onVer }: { soloPendientes?: boolean; o
       nombre: 'Ausencias', filas: todos.items.map((a) => ({
         Documento: a.documento, Empleado: a.empleado, Área: a.area, Cargo: a.cargo, Tipo: a.nombretipo, Subtipo: a.subtipo ? etiqueta(a.subtipo) : '',
         Desde: fd(a.fechainicio), Hasta: fd(a.fechafin), 'Días calendario': a.dias, 'Días hábiles': a.diashabiles, Horas: a.horas ? Number(a.horas) : '',
-        Remunerado: a.remunerado ? 'Sí' : 'No', Entidad: a.entidad ?? '', Diagnóstico: a.diagnostico ?? '', Estado: etiqueta(a.estado), Respuesta: a.respuesta ?? '',
+        Remunerado: a.remunerado ? 'Sí' : 'No', Entidad: a.entidad ?? '', Estado: etiqueta(a.estado), Respuesta: a.respuesta ?? '',
       })),
     }]);
   };

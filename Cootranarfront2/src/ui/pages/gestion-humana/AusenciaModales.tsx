@@ -71,12 +71,18 @@ export function NuevaAusenciaModal({ propio = false, empleado, tipoInicial, onCl
     enabled: !!t?.incapacidad && (propio || !!idemp),
     queryFn: () => gh.get<Paginado<Ausencia>>(propio ? '/mi/ausencias' : '/ausencias', { idempleado: idemp, tipo: f.tipo, estado: 'APROBADA', limit: 20 }),
   });
-  const elegirOrigen = (v: string) => {
+  const elegirOrigen = async (v: string) => {
     set('idausenciaorigen')(v);
     const o = origenes.data?.items.find((x) => x.idausencia === Number(v));
     if (o) {
       const d = new Date(`${o.fechafin}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1);
-      setF((x) => ({ ...x, idausenciaorigen: v, fechainicio: d.toISOString().slice(0, 10), entidad: x.entidad || o.entidad || '', diagnostico: x.diagnostico || o.diagnostico || '' }));
+      setF((x) => ({ ...x, idausenciaorigen: v, fechainicio: d.toISOString().slice(0, 10), entidad: x.entidad || o.entidad || '' }));
+      if (!propio && o.condiagnostico) {
+        try {
+          const detalle = await gh.get<Ausencia>(`/ausencias/${o.idausencia}`);
+          setF((x) => ({ ...x, diagnostico: x.diagnostico || detalle.diagnostico || '' }));
+        } catch { /* se digita a mano */ }
+      }
     }
   };
 
@@ -198,6 +204,11 @@ export function AusenciaDetalleModal({ a, propio = false, onClose, onCambio }: {
     enabled: puede && a.tipo === 'VACACIONES' && a.estado === 'SOLICITADA',
     queryFn: () => gh.get<SaldoVacaciones>(`/empleados/${a.idempleado}/vacaciones`),
   });
+  // El diagnóstico no viene en el listado: se pide al abrir el detalle y la consulta queda registrada.
+  const detalle = useQuery({
+    queryKey: ['gh', 'ausencia', a.idausencia], enabled: puede && !!a.condiagnostico,
+    queryFn: () => gh.get<Ausencia>(`/ausencias/${a.idausencia}`),
+  });
   const accion = useMutation({
     mutationFn: async (tipo: 'aprobar' | 'rechazar' | 'anular' | 'soporte') => {
       const pre = propio ? '/mi/ausencias' : '/ausencias';
@@ -227,7 +238,7 @@ export function AusenciaDetalleModal({ a, propio = false, onClose, onCambio }: {
         {a.horainicio && fila('Horario', `${String(a.horainicio).slice(0, 5)} a ${String(a.horafin).slice(0, 5)}`)}
         {a.tipo === 'PERMISO' && fila('Remunerado', a.remunerado ? 'Sí' : 'No')}
         {a.entidad && fila('Entidad', a.entidad)}
-        {a.diagnostico && fila('Diagnóstico', a.diagnostico)}
+        {detalle.data?.diagnostico && fila('Diagnóstico', detalle.data.diagnostico)}
         {a.numeroincapacidad && fila('Número', a.numeroincapacidad)}
         {a.idausenciaorigen && fila('Prórroga de', `Incapacidad #${a.idausenciaorigen}`)}
         {fila('Soporte', <VerArchivo url={a.soporteurl} />)}

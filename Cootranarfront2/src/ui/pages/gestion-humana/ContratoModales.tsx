@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { gh, type Contrato } from '../../../infrastructure/services/gestionHumanaApi';
+import { gh, type Contrato, type ContratoOSolicitud } from '../../../infrastructure/services/gestionHumanaApi';
 import {
   Alerta, Btn, Badge, Field, Grid, Modal, Tabla, Select, Input, TextoLargo, Check, Avisos, Estado, EmpleadoPicker,
-  useCatalogos, useCargos, useCiudades, usePuedeGestionar, errorMsg, money, etiqueta, fd, hoyCO,
+  useCatalogos, useCargos, useCiudades, usePuedeGestionar, errorMsg, money, etiqueta, fd, hoyCO, VerArchivo,
 } from './ghUi';
+import { DocumentosDelContrato, useGenerarDocumento } from './ContratoDocumentos';
+import { RequisitosTerminacionView, SIN_AUTORIZACION, useRequisitosTerminacion } from './Protecciones';
 
+export const POR_APROBAR = 'Quedó pendiente de aprobación: debe revisarlo otra persona en Aprobaciones';
 const CON_FIN = ['FIJO', 'APRENDIZAJE', 'PRACTICAS'];
 const sumarDiasISO = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const sumarMesesISO = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
@@ -26,7 +29,7 @@ const valorCambio = (campo: string, v: unknown, cargos: { idcargo: number; nombr
 
 /** Nuevo contrato (empleado fijo o a elegir). */
 export function NuevoContratoModal({ empleado, onClose, onOk }: {
-  empleado?: { idempleado: number; nombrecompleto: string } | null; onClose: () => void; onOk: (k: Contrato) => void;
+  empleado?: { idempleado: number; nombrecompleto: string } | null; onClose: () => void; onOk: (k: ContratoOSolicitud) => void;
 }) {
   const qc = useQueryClient();
   const cat = useCatalogos();
@@ -35,13 +38,14 @@ export function NuevoContratoModal({ empleado, onClose, onOk }: {
   const [emp, setEmp] = useState<{ idempleado: number; nombrecompleto: string } | null>(empleado ?? null);
   const [f, setF] = useState({
     idcargo: '', tipo: 'FIJO', jornada: 'COMPLETA', salario: '', salariointegral: false, auxiliotransporte: true,
-    fechainicio: hoyCO(), fechafin: '', fechafinprueba: '', idciudad: '', descripcionobra: '', observacion: '',
+    fechainicio: hoyCO(), fechafin: '', fechafinprueba: '', idciudad: '', descripcionobra: '', observacion: '', justificacion: '',
   });
   const set = <K extends keyof typeof f>(k: K) => (v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const cargo = (cargos.data ?? []).find((c) => c.idcargo === Number(f.idcargo));
   const conFin = CON_FIN.includes(f.tipo);
+  const sinPlazas = !!cargo && !cargo.vacantes;
   const crear = useMutation({
-    mutationFn: () => gh.post<Contrato>('/contratos', {
+    mutationFn: () => gh.post<ContratoOSolicitud>('/contratos', {
       ...f, idempleado: emp?.idempleado, idcargo: Number(f.idcargo), salario: Number(f.salario),
       fechafin: conFin ? f.fechafin || null : null, fechafinprueba: f.fechafinprueba || null, idciudad: f.idciudad ? Number(f.idciudad) : null,
     }),
@@ -58,7 +62,7 @@ export function NuevoContratoModal({ empleado, onClose, onOk }: {
     }
     set('fechafinprueba')(fin);
   };
-  const listo = emp && f.idcargo && f.salario && f.fechainicio && (!conFin || f.fechafin) && (f.tipo !== 'OBRA_LABOR' || f.descripcionobra);
+  const listo = emp && f.idcargo && f.salario && f.fechainicio && (!conFin || f.fechafin) && (f.tipo !== 'OBRA_LABOR' || f.descripcionobra) && (!sinPlazas || f.justificacion.trim());
   return (
     <Modal titulo="Nuevo contrato" onClose={onClose} ancho={860}>
       {crear.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(crear.error, 'No se pudo crear el contrato') }} />}
@@ -97,6 +101,12 @@ export function NuevoContratoModal({ empleado, onClose, onOk }: {
         <Check label="Salario integral (mín. 13 SMMLV)" checked={f.salariointegral} onChange={set('salariointegral')} />
         <Check label="Paga auxilio de transporte" checked={f.auxiliotransporte} onChange={set('auxiliotransporte')} />
       </div>
+      {sinPlazas && (
+        <Field label="Por qué se contrata por encima de las plazas" required>
+          <TextoLargo value={f.justificacion} maxLength={500} onChange={(e) => set('justificacion')(e.target.value)} />
+          <span style={{ fontSize: 11.5, color: '#b45309' }}>{cargo!.nombre} tiene {cargo!.ocupadas} de {cargo!.plazas} plaza(s) ocupada(s): otra persona debe aprobar el contrato.</span>
+        </Field>
+      )}
       <Field label="Observación"><TextoLargo value={f.observacion} maxLength={500} onChange={(e) => set('observacion')(e.target.value)} /></Field>
       <p style={{ fontSize: 12, color: '#64748b' }}>
         Se valida: salario mínimo legal, salario integral ≥ 13 SMMLV, término fijo con el máximo de años configurado, aprendizaje ≤ 2 años y período de prueba ≤ 2 meses (o 1/5 del término).
@@ -119,6 +129,8 @@ export function ContratoDetalleModal({ id, onClose, avisosIniciales }: { id: num
   const [accion, setAccion] = useState<Accion | null>(null);
   const [avisos, setAvisos] = useState<string[] | undefined>(avisosIniciales);
   const [ok, setOk] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const generar = useGenerarDocumento(setError);
   const k = q.data;
   const fila = (l: string, v: ReactNode) => (
     <div><div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>{l}</div><div style={{ fontSize: 13.5 }}>{v}</div></div>
@@ -126,6 +138,7 @@ export function ContratoDetalleModal({ id, onClose, avisosIniciales }: { id: num
   return (
     <Modal titulo={k ? `Contrato ${k.numero} · ${k.empleado}` : 'Contrato'} onClose={onClose} ancho={900}>
       {ok && <Alerta msg={{ tipo: 'ok', texto: ok }} onClose={() => setOk('')} />}
+      {!!error && <Alerta msg={{ tipo: 'err', texto: errorMsg(error) }} onClose={() => setError(null)} />}
       <Avisos avisos={avisos} />
       {!k ? <p>Cargando…</p> : <>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 14 }}>
@@ -143,8 +156,10 @@ export function ContratoDetalleModal({ id, onClose, avisosIniciales }: { id: num
           {k.descripcionobra && fila('Obra o labor', k.descripcionobra)}
           {k.estado === 'TERMINADO' && fila('Retiro', `${fd(k.fechaterminacion)} · ${etiqueta(k.motivoterminacion)}`)}
           {k.observacionterminacion && fila('Observación del retiro', k.observacionterminacion)}
+          {k.autorizacionterminacion && fila('Autorización', <>{k.autorizacionterminacion} <VerArchivo url={k.autorizacionurl} /></>)}
         </div>
         {k.observacion && <p style={{ fontSize: 12.5, color: '#475569' }}><b>Observación:</b> {k.observacion}</p>}
+        <DocumentosDelContrato k={k} puede={puede} />
         <b style={{ fontSize: 13 }}>Otrosíes y prórrogas</b>
         <Tabla filas={k.modificaciones ?? []} clave={(m) => m.idmodificacion} vacio="Sin modificaciones"
           columnas={[
@@ -157,6 +172,10 @@ export function ContratoDetalleModal({ id, onClose, avisosIniciales }: { id: num
                   <div key={c}><b>{CAMPOS_CAMBIO[c] ?? c}:</b> {valorCambio(c, v.antes, cargos.data ?? [])} → {valorCambio(c, v.despues, cargos.data ?? [])}</div>
                 ))}
               </div>
+            ) },
+            { label: '', align: 'right', render: (m) => puede && m.tipo === 'OTROSI' && (
+              <Btn small variant="ghost" icon="print" title="Imprimir el otrosí" disabled={generar.isPending}
+                onClick={() => generar.mutate({ idcontrato: k.idcontrato, codigo: 'OTROSI', idmodificacion: m.idmodificacion })} />
             ) },
           ]} />
         {puede && k.estado === 'VIGENTE' && (
@@ -175,6 +194,7 @@ export function ContratoDetalleModal({ id, onClose, avisosIniciales }: { id: num
 }
 
 function AccionContrato({ k, accion, onClose, onOk }: { k: Contrato; accion: Accion; onClose: () => void; onOk: (t: string, avisos?: string[]) => void }) {
+  const [aut, setAut] = useState(SIN_AUTORIZACION);
   const qc = useQueryClient();
   const cat = useCatalogos();
   const cargos = useCargos(true);
@@ -186,8 +206,9 @@ function AccionContrato({ k, accion, onClose, onOk }: { k: Contrato; accion: Acc
     observacion: '',
   }));
   const set = (c: string) => (v: unknown) => setF((x) => ({ ...x, [c]: v }));
+  const { requisitos, completo } = useRequisitosTerminacion(accion === 'terminar' ? k.idcontrato : null, f.motivo, f.fechaterminacion, aut);
   const m = useMutation({
-    mutationFn: async (): Promise<Contrato> => {
+    mutationFn: async (): Promise<ContratoOSolicitud> => {
       if (accion === 'otrosi') {
         const body: Record<string, unknown> = { fechaefectiva: f.fechaefectiva, descripcion: f.descripcion };
         if (Number(f.salario) !== Number(k.salario)) body.salario = Number(f.salario);
@@ -198,24 +219,24 @@ function AccionContrato({ k, accion, onClose, onOk }: { k: Contrato; accion: Acc
         return gh.post(`/contratos/${k.idcontrato}/otrosi`, body);
       }
       if (accion === 'prorroga') return gh.post(`/contratos/${k.idcontrato}/prorroga`, { fechafin: f.fechafin, descripcion: f.descripcion || undefined });
-      if (accion === 'terminar') return gh.post(`/contratos/${k.idcontrato}/terminar`, { fechaterminacion: f.fechaterminacion, motivo: f.motivo, observacion: f.observacion || undefined });
+      if (accion === 'terminar') return gh.post(`/contratos/${k.idcontrato}/terminar`, { fechaterminacion: f.fechaterminacion, motivo: f.motivo, observacion: f.observacion || undefined, ...(requisitos?.requiereAutorizacion ? aut : {}) });
       return gh.patch(`/contratos/${k.idcontrato}/anular`, { motivo: f.observacion });
     },
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['gh'] });
-      onOk({ otrosi: 'Otrosí registrado', prorroga: 'Prórroga registrada', terminar: 'Contrato terminado', anular: 'Contrato anulado' }[accion], r?.avisos);
+      onOk(r?.pendiente ? POR_APROBAR : { otrosi: 'Otrosí registrado', prorroga: 'Prórroga registrada', terminar: 'Contrato terminado', anular: 'Contrato anulado' }[accion], r?.avisos);
     },
   });
   const titulo = { otrosi: 'Registrar otrosí', prorroga: 'Prorrogar contrato', terminar: 'Terminar contrato', anular: 'Anular contrato' }[accion];
   const valido = accion === 'otrosi' ? f.fechaefectiva && f.descripcion
     : accion === 'prorroga' ? f.fechafin && k.fechafin && f.fechafin > k.fechafin
-      : accion === 'terminar' ? f.fechaterminacion && f.motivo && (!['OTRO', 'JUSTA_CAUSA'].includes(f.motivo) || f.observacion)
+      : accion === 'terminar' ? f.fechaterminacion && f.motivo && (!['OTRO', 'JUSTA_CAUSA'].includes(f.motivo) || f.observacion) && completo
         : f.observacion;
   return (
     <Modal titulo={`${titulo} ${k.numero}`} onClose={onClose} ancho={640}>
       {m.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(m.error) }} />}
       {accion === 'otrosi' && <>
-        <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>Cambie solo lo que modifica el otrosí. El cambio se aplica al contrato al guardarlo y queda en el historial laboral.</p>
+        <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 0 }}>Cambie solo lo que modifica el otrosí. Un cambio de salario, o a un cargo sin plazas libres, queda pendiente hasta que otra persona lo apruebe; los demás se aplican al guardar.</p>
         <Grid cols={2}>
           <Field label="Rige desde" required><Input type="date" value={f.fechaefectiva} min={k.fechainicio} max={k.fechafin ?? undefined} onChange={(e) => set('fechaefectiva')(e.target.value)} /></Field>
           <Field label="Salario"><Input type="number" min={0} value={f.salario} onChange={(e) => set('salario')(e.target.value)} /></Field>
@@ -245,6 +266,7 @@ function AccionContrato({ k, accion, onClose, onOk }: { k: Contrato; accion: Acc
           <Field label="Fecha de terminación" required><Input type="date" value={f.fechaterminacion} min={k.fechainicio} onChange={(e) => set('fechaterminacion')(e.target.value)} /></Field>
           <Field label="Motivo" required><Select value={f.motivo} onChange={set('motivo')} opciones={cat.data?.motivosTerminacion ?? ['RENUNCIA']} /></Field>
         </Grid>
+        <RequisitosTerminacionView r={requisitos} motivo={f.motivo} valor={aut} onChange={setAut} idempleado={k.idempleado} />
         <Field label="Observación" required={['OTRO', 'JUSTA_CAUSA'].includes(f.motivo)}><TextoLargo value={f.observacion} maxLength={500} onChange={(e) => set('observacion')(e.target.value)} /></Field>
         <p style={{ fontSize: 12.5, color: '#64748b' }}>Las solicitudes de ausencia pendientes posteriores se rechazan. Después liquide el contrato en Nómina.</p>
       </>}

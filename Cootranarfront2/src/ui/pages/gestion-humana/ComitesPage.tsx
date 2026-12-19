@@ -12,8 +12,8 @@ import {
  * Comités: Convivencia Laboral (Res. 3461 de 2025) y COPASST / Vigía SST (Res. 2013 de 1986).
  * Las quejas de acoso laboral son confidenciales: solo las ve Gestión Humana / Administrador.
  */
-type Tab = 'convivencia' | 'copasst' | 'quejas' | 'pendientes';
-const TABS: readonly Tab[] = ['convivencia', 'copasst', 'quejas', 'pendientes'];
+type Tab = 'convivencia' | 'copasst' | 'vial' | 'brigada' | 'quejas' | 'pendientes';
+const TABS: readonly Tab[] = ['convivencia', 'copasst', 'vial', 'brigada', 'quejas', 'pendientes'];
 
 interface ComiteFila {
   idcomite: number; tipo: string; nombre: string; fechainicio: string; fechafin: string; estado: 'VIGENTE' | 'CERRADO';
@@ -50,15 +50,28 @@ export const ComitesPage = () => {
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'convivencia', label: 'Convivencia laboral', icon: 'handshake' },
         { id: 'copasst', label: 'COPASST / Vigía SST', icon: 'health_and_safety' },
+        { id: 'vial', label: 'Seguridad vial', icon: 'traffic' },
+        { id: 'brigada', label: 'Brigada', icon: 'local_fire_department' },
         ...(puede ? [{ id: 'quejas' as const, label: 'Quejas de acoso laboral', icon: 'report' }, { id: 'pendientes' as const, label: 'Pendientes', icon: 'notifications_active' }] : []),
       ]} />
       {tab === 'convivencia' && <PanelComite familia={['CONVIVENCIA']} onOk={m.ok} />}
       {tab === 'copasst' && <PanelComite familia={['COPASST', 'VIGIA_SST']} onOk={m.ok} />}
+      {tab === 'vial' && <PanelComite key="vial" familia={['SEGURIDAD_VIAL']} onOk={m.ok} />}
+      {tab === 'brigada' && <PanelComite key="brigada" familia={['BRIGADA']} onOk={m.ok} />}
       {tab === 'quejas' && puede && <TabQuejas onOk={m.ok} />}
       {tab === 'pendientes' && puede && <TabPendientes />}
     </Layout>
   );
 };
+
+const VACIO: Record<string, [string, string]> = {
+  CONVIVENCIA: ['Sin Comité de Convivencia vigente', 'Todo empleador debe conformar el Comité de Convivencia Laboral por períodos de 2 años (Res. 3461 de 2025).'],
+  COPASST: ['Sin COPASST ni Vigía SST vigente', 'Con 10 o más trabajadores se conforma el COPASST; con menos, se designa un Vigía de SST. Período de 2 años (Res. 2013 de 1986).'],
+  SEGURIDAD_VIAL: ['Sin comité de seguridad vial vigente', 'Lo designa la gerencia, con el líder del PESV, para dirigir y revisar el plan (Res. 40595 de 2022).'],
+  BRIGADA: ['Sin brigada de emergencias vigente', 'Personal voluntario o designado en cada sede, con capacitación y simulacros.'],
+};
+/** Se designan, no se eligen por votación. */
+const DESIGNADOS = ['VIGIA_SST', 'SEGURIDAD_VIAL', 'BRIGADA'];
 
 // ── Período vigente e historial de una familia de comités ───────────────
 function PanelComite({ familia, onOk }: { familia: string[]; onOk: (t: string) => void }) {
@@ -69,19 +82,17 @@ function PanelComite({ familia, onOk }: { familia: string[]; onOk: (t: string) =
   const [verId, setVerId] = useState<number | null>(null);
   const [nuevo, setNuevo] = useState(false);
   const id = verId ?? vigente?.idcomite ?? null;
-  const esConvivencia = familia[0] === 'CONVIVENCIA';
+  const [tituloVacio, textoVacio] = VACIO[familia[0]];
 
   return (
     <>
       {lista.isLoading ? <Card><p>Cargando…</p></Card> : !id ? (
         <Card>
-          <CardHeader icon="group_add" title={esConvivencia ? 'Sin Comité de Convivencia vigente' : 'Sin COPASST ni Vigía SST vigente'}>
+          <CardHeader icon="group_add" title={tituloVacio}>
             {puede && <Btn small icon="add" onClick={() => setNuevo(true)}>Conformar período</Btn>}
           </CardHeader>
           <p style={{ fontSize: 13, color: '#475569', margin: 0 }}>
-            {esConvivencia
-              ? 'Todo empleador debe conformar el Comité de Convivencia Laboral por períodos de 2 años (Res. 3461 de 2025).'
-              : 'Con 10 o más trabajadores se conforma el COPASST; con menos, se designa un Vigía de SST. Período de 2 años (Res. 2013 de 1986).'}
+            {textoVacio}
           </p>
         </Card>
       ) : <ComiteDetalleView idcomite={id} onOk={onOk} />}
@@ -187,7 +198,7 @@ function ComiteDetalleView({ idcomite, onOk }: { idcomite: number; onOk: (t: str
           <Btn small variant="ghost" icon="summarize" onClick={() => setModal('informe')}>Informe</Btn>
           {editable && <>
             <Btn small variant="ghost" icon="edit" onClick={() => setModal('editar')}>Editar</Btn>
-            {c.tipo !== 'VIGIA_SST' && <Btn small variant="secondary" icon="how_to_vote" onClick={() => setModal('eleccion')}>Registrar elección</Btn>}
+            {!DESIGNADOS.includes(c.tipo) && <Btn small variant="secondary" icon="how_to_vote" onClick={() => setModal('eleccion')}>Registrar elección</Btn>}
             <Btn small icon="person_add" onClick={() => setModal('integrante')}>Integrante</Btn>
             <Btn small variant="danger" icon="lock" disabled={cerrar.isPending}
               onClick={() => { if (window.confirm('¿Cerrar el período? Después podrá conformar el siguiente.')) cerrar.mutate(); }}>Cerrar período</Btn>
@@ -292,7 +303,7 @@ function IntegranteModal({ comite, onClose, onOk }: { comite: ComiteDetalle; onC
         <Field label="Cargo en el comité"><Select value={f.cargocomite} onChange={set('cargocomite')} vacio="Ninguno" opciones={['PRESIDENTE', 'SECRETARIO']} /></Field>
         <Field label="Desde"><Input type="date" value={f.fechaingreso} onChange={(e) => set('fechaingreso')(e.target.value)} /></Field>
       </Grid>
-      {f.representa === 'TRABAJADORES' && <p style={{ fontSize: 12, color: '#64748b' }}>Los representantes de los trabajadores se eligen por votación: use “Registrar elección” para que queden con su acta.</p>}
+      {f.representa === 'TRABAJADORES' && !DESIGNADOS.includes(comite.tipo) && <p style={{ fontSize: 12, color: '#64748b' }}>Los representantes de los trabajadores se eligen por votación: use “Registrar elección” para que queden con su acta.</p>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
         <Btn variant="secondary" onClick={onClose}>Cerrar</Btn>
         <Btn disabled={!emp || mut.isPending} onClick={() => mut.mutate()}>Agregar</Btn>

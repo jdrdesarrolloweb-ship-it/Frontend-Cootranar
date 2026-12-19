@@ -45,8 +45,13 @@ export function imprimirCertificadoLaboral(c: CertificadoDetalle) {
           <span style="font-size:12px;color:#475569">${escHtml(c.firmante?.cargo || 'Gestión Humana')}</span>
         </div>
       </div>
-      <div style="margin-top:32px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#475569">
-        Código de verificación: <b style="color:#0D3B8E;letter-spacing:0.08em">${escHtml(c.codigo)}</b> · Verifíquelo en ${escHtml(`${window.location.origin}/verificar-certificado/${c.codigo}`)}
+      <div style="margin-top:32px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;display:flex;align-items:center;gap:16px">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=${encodeURIComponent(`${window.location.origin}/verificar-certificado/${c.codigo}`)}" alt="QR verificación" width="84" height="84" style="border-radius:4px;border:1px solid #cbd5e1;background:#fff" />
+        <div style="font-size:12px;color:#475569">
+          <b>Verificación electrónica de autenticidad</b><br/>
+          Código: <b style="color:#0D3B8E;letter-spacing:0.08em">${escHtml(c.codigo)}</b><br/>
+          Escanee el código QR o ingrese a ${escHtml(`${window.location.origin}/verificar-certificado/${c.codigo}`)}
+        </div>
       </div>
     </div>`;
   imprimirDocumento(`Certificado laboral ${c.codigo}`, html);

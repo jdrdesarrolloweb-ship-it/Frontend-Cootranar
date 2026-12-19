@@ -21,14 +21,19 @@ import { TabEstandares0312, TabPeligros, TabPlanSst } from './SstPlaneacion';
 type Tab = 'plan' | 'peligros' | 'examenes' | 'accidentes' | 'epp' | 'dotacion' | 'indicadores' | 'estandares';
 const TABS: readonly Tab[] = ['plan', 'peligros', 'examenes', 'accidentes', 'epp', 'dotacion', 'indicadores', 'estandares'];
 
+/** Datos de salud: solo Gestión Humana y el administrador. */
+const RESERVADAS: readonly Tab[] = ['examenes', 'accidentes'];
+
 export const SstPage = () => {
-  const [tab, setTab] = useTabUrl<Tab>('examenes', TABS);
+  const puede = usePuedeGestionar();
+  const visibles = puede ? TABS : TABS.filter((t) => !RESERVADAS.includes(t));
+  const [tab, setTab] = useTabUrl<Tab>(puede ? 'examenes' : 'plan', visibles);
   const m = useMensaje();
   return (
     <Layout>
       <Encabezado icono="health_and_safety" titulo="SG-SST" subtitulo="Plan anual, matriz de peligros, exámenes ocupacionales, accidentes, EPP, dotación, indicadores y estándares mínimos (Res. 0312/2019)" />
       <Alerta msg={m.msg} onClose={m.cerrar} />
-      <Tabs value={tab} onChange={setTab} tabs={[
+      <Tabs value={tab} onChange={setTab} tabs={([
         { id: 'plan', label: 'Plan anual', icon: 'event_note' },
         { id: 'peligros', label: 'Matriz de peligros', icon: 'report' },
         { id: 'examenes', label: 'Exámenes médicos', icon: 'medical_services' },
@@ -37,7 +42,7 @@ export const SstPage = () => {
         { id: 'dotacion', label: 'Dotación (CST)', icon: 'checkroom' },
         { id: 'indicadores', label: 'Indicadores Res. 0312', icon: 'monitoring' },
         { id: 'estandares', label: 'Estándares mínimos', icon: 'fact_check' },
-      ]} />
+      ] as { id: Tab; label: string; icon: string }[]).filter((t) => visibles.includes(t.id))} />
       {tab === 'plan' && <TabPlanSst onOk={m.ok} onErr={m.err} />}
       {tab === 'peligros' && <TabPeligros onOk={m.ok} onErr={m.err} />}
       {tab === 'estandares' && <TabEstandares0312 onOk={m.ok} onErr={m.err} />}

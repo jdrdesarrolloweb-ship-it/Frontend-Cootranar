@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Layout } from '../../components/layout/Layout';
 import { cont, type Tercero } from '../../../infrastructure/services/contabilidadApi';
 import {
-  Badge, BannerSoloLectura, Btn, BLUE, Card, Kpi, PageHeader, Tabs, TerceroPicker, Valor,
+  Badge, BannerSoloLectura, Btn, BLUE, Card, CardHeader, Kpi, Tabs, TerceroPicker, Valor,
   errorMsg, hoyCO, inicioMes, inputStyle, money, usePermisosContables,
 } from './contUi';
 
@@ -32,6 +33,16 @@ interface ResumenEds {
 interface VehiculoOpt { idvehiculo: number; placa: string; numeromovil: string; espropio: boolean; propietario?: string }
 
 const gal = (n: unknown) => `${Number(n || 0).toLocaleString('es-CO', { maximumFractionDigits: 3 })} gal`;
+
+/** Tarjeta con título y contenido con margen interno. */
+function Seccion({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card style={{ marginBottom: 0 }}>
+      <CardHeader title={title} />
+      <div style={{ padding: 16 }}>{children}</div>
+    </Card>
+  );
+}
 
 export function EstacionCombustiblePage() {
   const qc = useQueryClient();
@@ -183,17 +194,17 @@ export function EstacionCombustiblePage() {
   const data = resumenQ.data;
 
   return (
-    <div style={{ maxWidth: 1320, margin: '0 auto', padding: '16px 20px 40px' }}>
-      <PageHeader
-        title="Estación de Combustible — Servicentro Chapal"
-        subtitle="Control operativo y contable de Gasolina y ACPM (PUC Supersolidaria: 130505 · 413508 · 613508 · 613515 · 613520)"
-        actions={
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} style={{ ...inputStyle, width: 145 }} />
-            <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} style={{ ...inputStyle, width: 145 }} />
-          </div>
-        }
-      />
+    <Layout>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0f172a' }}>Estación de Combustible — Servicentro Chapal</h1>
+          <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>Control operativo y contable de Gasolina y ACPM (PUC Supersolidaria: 130505 · 413508 · 613508 · 613515 · 613520)</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <input type="date" aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} style={{ ...inputStyle, width: 145 }} />
+          <input type="date" aria-label="Hasta" value={hasta} onChange={(e) => setHasta(e.target.value)} style={{ ...inputStyle, width: 145 }} />
+        </div>
+      </div>
 
       {soloLectura && <BannerSoloLectura />}
 
@@ -210,8 +221,8 @@ export function EstacionCombustiblePage() {
 
       <Tabs
         value={tab}
-        onChange={(v) => setTab(v as typeof tab)}
-        items={[
+        onChange={setTab}
+        tabs={[
           { id: 'resumen', label: 'Resumen, Tanques y Conciliación' },
           { id: 'despachos', label: 'Despachos / Tanqueos' },
           { id: 'compras', label: 'Compras Mayorista (Terpel)' },
@@ -222,20 +233,20 @@ export function EstacionCombustiblePage() {
       {tab === 'resumen' && (
         <div style={{ display: 'grid', gap: 16, marginTop: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
-            <Kpi label="Galones despachados" value={gal(data?.indicadores?.galonesdespachados)} />
-            <Kpi label="Ventas del período" value={money(data?.indicadores?.ventasmes ?? 0)} />
-            <Kpi label="Crédito socios (a extracto)" value={money(data?.indicadores?.creditosocios ?? 0)} />
-            <Kpi label="Consumo flota propia" value={money(data?.indicadores?.consumoflotapropia ?? 0)} />
-            <Kpi label="Compras a mayorista" value={money(data?.indicadores?.comprasmes ?? 0)} />
+            <Kpi label="Galones despachados" valor={gal(data?.indicadores?.galonesdespachados)} />
+            <Kpi label="Ventas del período" valor={money(data?.indicadores?.ventasmes ?? 0)} />
+            <Kpi label="Crédito socios (a extracto)" valor={money(data?.indicadores?.creditosocios ?? 0)} />
+            <Kpi label="Consumo flota propia" valor={money(data?.indicadores?.consumoflotapropia ?? 0)} />
+            <Kpi label="Compras a mayorista" valor={money(data?.indicadores?.comprasmes ?? 0)} />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
             {(data?.tanques ?? []).map((t) => {
               const pct = Math.min(100, Math.round((Number(t.galonesactuales) / Math.max(1, Number(t.capacidadgalones))) * 100));
               return (
-                <Card key={t.idtanque} title={`${t.nombre} (${t.codigo})`}>
+                <Seccion key={t.idtanque} title={`${t.nombre} (${t.codigo})`}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <Badge color={t.combustible === 'ACPM' ? 'blue' : 'amber'}>{t.combustible}</Badge>
+                    <Badge tone={t.combustible === 'ACPM' ? 'blue' : 'amber'}>{t.combustible}</Badge>
                     <span style={{ fontSize: 13, fontWeight: 700 }}>{gal(t.galonesactuales)} / {gal(t.capacidadgalones)} ({pct}%)</span>
                   </div>
                   <div style={{ height: 10, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden', marginBottom: 12 }}>
@@ -251,12 +262,12 @@ export function EstacionCombustiblePage() {
                       if (p !== null && !Number.isNaN(Number(p))) mutPrecio.mutate({ id: t.idtanque, precioventa: Number(p) });
                     }}>Cambiar precio venta</Btn>
                   )}
-                </Card>
+                </Seccion>
               );
             })}
           </div>
 
-          <Card title="Conciliación Kárdex de Tanques vs. Contabilidad (13050500003 / 13050500004)">
+          <Seccion title="Conciliación Kárdex de Tanques vs. Contabilidad (13050500003 / 13050500004)">
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
@@ -280,21 +291,21 @@ export function EstacionCombustiblePage() {
                       <td style={{ padding: 8, textAlign: 'right' }}><Valor v={c.kardex} /></td>
                       <td style={{ padding: 8, textAlign: 'right' }}><Valor v={c.contable} /></td>
                       <td style={{ padding: 8, textAlign: 'right' }}>
-                        <Badge color={Math.abs(c.diferencia) < 1 ? 'green' : 'red'}>{money(c.diferencia)}</Badge>
+                        <Badge tone={Math.abs(c.diferencia) < 1 ? 'green' : 'red'}>{money(c.diferencia)}</Badge>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Seccion>
         </div>
       )}
 
       {tab === 'despachos' && (
         <div style={{ display: 'grid', gap: 16, marginTop: 14 }}>
           {!soloLectura && (
-            <Card title="Registrar despacho / tanqueo">
+            <Seccion title="Registrar despacho / tanqueo">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
                 <select value={desp.tipocliente} onChange={(e) => {
                   const tc = e.target.value;
@@ -354,10 +365,10 @@ export function EstacionCombustiblePage() {
                   {mutDespacho.isPending ? 'Contabilizando…' : 'Registrar y contabilizar'}
                 </Btn>
               </div>
-            </Card>
+            </Seccion>
           )}
 
-          <Card title="Historial de despachos">
+          <Seccion title="Historial de despachos">
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                 <thead>
@@ -378,14 +389,14 @@ export function EstacionCombustiblePage() {
                   {(despachosQ.data ?? []).map((d) => (
                     <tr key={d.iddespacho} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: 8 }}>{String(d.fecha).slice(0, 10)}</td>
-                      <td style={{ padding: 8 }}><Badge color={d.tipocliente === 'SOCIO_CREDITO' ? 'blue' : d.tipocliente === 'FLOTA_PROPIA' ? 'amber' : 'green'}>{d.tipocliente}</Badge></td>
+                      <td style={{ padding: 8 }}><Badge tone={d.tipocliente === 'SOCIO_CREDITO' ? 'blue' : d.tipocliente === 'FLOTA_PROPIA' ? 'amber' : 'green'}>{d.tipocliente}</Badge></td>
                       <td style={{ padding: 8 }}>{d.combustible}</td>
                       <td style={{ padding: 8 }}>{d.placa ? `Móvil ${d.numeromovil} (${d.placa})` : d.tercero || 'Consumidor final'}</td>
                       <td style={{ padding: 8, textAlign: 'right' }}>{gal(d.galones)}</td>
                       <td style={{ padding: 8, textAlign: 'right' }}><Valor v={d.valor} /></td>
                       <td style={{ padding: 8, textAlign: 'right' }}><Valor v={d.costototal} /></td>
                       <td style={{ padding: 8 }}>{d.comprobante || '—'}</td>
-                      <td style={{ padding: 8 }}><Badge color={d.estado === 'ANULADO' ? 'red' : 'green'}>{d.estado}</Badge></td>
+                      <td style={{ padding: 8 }}><Badge tone={d.estado === 'ANULADO' ? 'red' : 'green'}>{d.estado}</Badge></td>
                       <td style={{ padding: 8 }}>
                         {puedeAdmin && d.estado !== 'ANULADO' && (
                           <Btn variant="danger" onClick={() => {
@@ -399,14 +410,14 @@ export function EstacionCombustiblePage() {
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Seccion>
         </div>
       )}
 
       {tab === 'compras' && (
         <div style={{ display: 'grid', gap: 16, marginTop: 14 }}>
           {puedeAdmin && (
-            <Card title="Registrar compra al mayorista (Terpel u otro)">
+            <Seccion title="Registrar compra al mayorista (Terpel u otro)">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
                 <select value={cmp.idtanque} onChange={(e) => setCmp({ ...cmp, idtanque: e.target.value })} style={inputStyle}>
                   <option value="">Tanque destino…</option>
@@ -430,10 +441,10 @@ export function EstacionCombustiblePage() {
                   {mutCompra.isPending ? 'Contabilizando…' : 'Registrar compra'}
                 </Btn>
               </div>
-            </Card>
+            </Seccion>
           )}
 
-          <Card title="Historial de compras">
+          <Seccion title="Historial de compras">
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                 <thead>
@@ -479,14 +490,14 @@ export function EstacionCombustiblePage() {
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Seccion>
         </div>
       )}
 
       {tab === 'turnos' && (
         <div style={{ display: 'grid', gap: 16, marginTop: 14 }}>
           {!soloLectura && (
-            <Card title="Cerrar lectura de surtidor (conciliación de mermas / evaporación)">
+            <Seccion title="Cerrar lectura de surtidor (conciliación de mermas / evaporación)">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
                 <select value={trn.idsurtidor} onChange={(e) => {
                   const s = (data?.surtidores ?? []).find((x) => String(x.idsurtidor) === e.target.value);
@@ -507,10 +518,10 @@ export function EstacionCombustiblePage() {
                   {mutTurno.isPending ? 'Cerrando…' : 'Cerrar turno y conciliar'}
                 </Btn>
               </div>
-            </Card>
+            </Seccion>
           )}
 
-          <Card title="Historial de cierres de surtidores">
+          <Seccion title="Historial de cierres de surtidores">
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                 <thead>
@@ -536,7 +547,7 @@ export function EstacionCombustiblePage() {
                       <td style={{ padding: 8, textAlign: 'right' }}>{gal(t.galonesmedidos)}</td>
                       <td style={{ padding: 8, textAlign: 'right' }}>{gal(t.galonesdespachados)}</td>
                       <td style={{ padding: 8, textAlign: 'right' }}>
-                        <Badge color={Number(t.diferenciagalones) === 0 ? 'green' : Number(t.diferenciagalones) > 0 ? 'red' : 'amber'}>
+                        <Badge tone={Number(t.diferenciagalones) === 0 ? 'green' : Number(t.diferenciagalones) > 0 ? 'red' : 'amber'}>
                           {gal(t.diferenciagalones)}
                         </Badge>
                       </td>
@@ -547,9 +558,9 @@ export function EstacionCombustiblePage() {
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Seccion>
         </div>
       )}
-    </div>
+    </Layout>
   );
 }
