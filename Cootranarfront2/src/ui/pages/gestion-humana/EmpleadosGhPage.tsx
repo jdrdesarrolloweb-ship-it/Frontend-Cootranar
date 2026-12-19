@@ -27,7 +27,7 @@ export const EmpleadosGhPage = () => {
   const [params, setParams] = useSearchParams();
   const [texto, setTexto] = useState('');
   const [q, setQ] = useState('');
-  const [estado, setEstado] = useState('ACTIVO');
+  const [estado, setEstado] = useState('');
   const [idarea, setIdarea] = useState('');
   const [semaforo, setSemaforo] = useState(params.get('semaforo') ?? '');
   const [page, setPage] = useState(1);
