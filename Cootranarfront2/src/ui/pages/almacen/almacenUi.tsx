@@ -209,15 +209,50 @@ export function useMensaje() {
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; icon?: string }[]; value: T; onChange: (t: T) => void }) {
   return (
-    <div role="tablist" style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: '1px solid #e2e8f0', overflowX: 'auto' }}>
+    <div
+      role="tablist"
+      className="cootranar-tabs"
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 6,
+        padding: 6,
+        marginBottom: 16,
+        borderRadius: 12,
+        background: '#f1f5f9',
+        border: '1px solid #e2e8f0',
+      }}
+    >
       {tabs.map((t) => {
         const activo = t.id === value;
         return (
-          <button key={t.id} role="tab" aria-selected={activo} onClick={() => onChange(t.id)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 14px', border: 'none', background: 'none', cursor: 'pointer',
-              fontFamily: 'inherit', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap',
-              color: activo ? BLUE : '#64748b', borderBottom: `2px solid ${activo ? BLUE : 'transparent'}`, marginBottom: -1 }}>
-            {t.icon && <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{t.icon}</span>}
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activo}
+            onClick={() => onChange(t.id)}
+            className={activo ? 'cootranar-tab-btn is-active' : 'cootranar-tab-btn'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 13px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              fontSize: 13,
+              fontWeight: activo ? 700 : 600,
+              whiteSpace: 'nowrap',
+              transition: 'background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
+              background: activo ? '#ffffff' : 'transparent',
+              color: activo ? BLUE : '#475569',
+              boxShadow: activo ? '0 1px 3px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(13, 59, 142, 0.12)' : 'none',
+            }}
+          >
+            {t.icon && <span className="material-symbols-outlined" style={{ fontSize: 17 }}>{t.icon}</span>}
             {t.label}
           </button>
         );
