@@ -6,7 +6,9 @@ import {
   Alerta, Avisos, Badge, Btn, Card, CardHeader, Check, EmpleadoPicker, Encabezado, Estado, Field, Grid, Input, Modal,
   Select, SubirArchivo, Tabla, TextoLargo, VerArchivo, errorMsg, etiqueta, fd, fh, hoyCO, money, useCatalogos,
   useMensaje, usePuedeGestionar,
+  IrA,
 } from './ghUi';
+import { ROUTES } from '../../../shared/constants';
 
 export const DisciplinarioPage = () => {
   const puede = usePuedeGestionar();
@@ -24,6 +26,7 @@ export const DisciplinarioPage = () => {
   return (
     <Layout>
       <Encabezado icono="gavel" titulo="Procesos disciplinarios" subtitulo="Debido proceso (CST arts. 111-115, Ley 2466/2025): citación, descargos, decisión e impugnación">
+        <IrA ruta={ROUTES.GH_REGLAMENTO} icono="menu_book">Reglamento interno</IrA>
         {puede && <Btn icon="add" onClick={() => setNuevo(true)}>Abrir proceso</Btn>}
       </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />

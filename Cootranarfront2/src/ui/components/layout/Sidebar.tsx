@@ -86,7 +86,7 @@ const sections: NavSection[] = [
       { path: ROUTES.GH_COBERTURA, label: 'Cobertura', icon: 'person_add', descripcion: 'Turnos y viajes que quedaron sin persona por una ausencia aprobada.' },
       { path: ROUTES.GH_TURNOS, label: 'Turnos', icon: 'calendar_view_week', descripcion: 'Malla de turnos, viajes y descansos; horas extra, recargos y cumplimiento.' },
       { path: ROUTES.GH_APROBACION_HORAS, label: 'Aprobación de horas', icon: 'how_to_reg', descripcion: 'Horas del período aprobadas por el jefe y por Gestión Humana antes de la nómina.' },
-      { path: ROUTES.GH_ALERTAS_OPERACION, label: 'Alertas de operación', icon: 'notifications_active', descripcion: 'Ausentismo, turnos y PESV: lo que hay que resolver hoy, en una sola lista.' },
+      { path: ROUTES.GH_ALERTAS_OPERACION, label: 'Alertas de Gestión Humana', icon: 'notifications_active', descripcion: 'Ausentismo, turnos, PESV, SST, comités, selección y formación: lo que hay que resolver, en una sola lista.' },
       { path: ROUTES.GH_PESV, label: 'PESV conductores', icon: 'health_and_safety', descripcion: 'Habilitación de conductores, exámenes, pruebas, capacitación, comparendos y siniestros.' },
       { path: ROUTES.GH_PESV_FICHA, label: 'Ficha del conductor', icon: 'id_card', descripcion: 'Todo lo del PESV de un conductor: estado, consultas RUNT/SIMIT, pruebas, excesos e historial.' },
       { path: ROUTES.GH_PESV_EQUIPOS, label: 'Equipos PESV', icon: 'biotech', descripcion: 'Alcohosensores y equipos de sustancias con su calibración.' },

@@ -28,9 +28,15 @@ interface AlertasPesv {
   calibraciones: { idequipo: number; equipo: string; vence: string; vencida: boolean }[];
   documentosBuses: { detalle: string; vencido: boolean }[];
 }
-interface Fila { clave: string; modulo: 'Ausentismo' | 'Turnos' | 'PESV'; alerta: string; quien: string; detalle: string; grave: boolean; ir: string }
+interface AlertasCumplimiento {
+  fecha: string;
+  items: { clave: string; modulo: string; alerta: string; quien: string; detalle: string; grave: boolean; ruta: string }[];
+  errores: string[];
+}
+interface Fila { clave: string; modulo: string; alerta: string; quien: string; detalle: string; grave: boolean; ir: string }
+const MODULOS = ['Ausentismo', 'Turnos', 'PESV', 'SST', 'Comités', 'Disciplinario', 'Selección', 'Formación', 'Desempeño', 'Bienestar', 'Indicadores'];
 
-/** Una sola tabla con lo que hay que atender hoy en Ausentismo, Turnos y PESV. */
+/** Una sola tabla con lo que hay que atender en Gestión Humana: operación diaria, cumplimiento y desarrollo. */
 export const AlertasOperacionPage = () => {
   const nav = useNavigate();
   const [modulo, setModulo] = useState('');
@@ -38,6 +44,7 @@ export const AlertasOperacionPage = () => {
   const t = useQuery({ queryKey: ['gh', 'alertas', 'turnos'], queryFn: () => gh.get<AlertasTurnos>('/turnos/alertas') });
   const p = useQuery({ queryKey: ['gh', 'alertas', 'pesv'], queryFn: () => gh.get<AlertasPesv>('/pesv/alertas') });
   const c = useQuery({ queryKey: ['gh', 'coberturas', 'PENDIENTE'], queryFn: () => gh.get<Hueco[]>('/coberturas', { estado: 'PENDIENTE' }), retry: false });
+  const k = useQuery({ queryKey: ['gh', 'alertas', 'cumplimiento'], queryFn: () => gh.get<AlertasCumplimiento>('/alertas/cumplimiento'), retry: false });
 
   const filas: Fila[] = [];
   for (const x of c.data ?? []) {
@@ -59,24 +66,32 @@ export const AlertasOperacionPage = () => {
   for (const x of p.data?.calibraciones ?? []) filas.push({ clave: `ca${x.idequipo}`, modulo: 'PESV', alerta: 'Calibración', quien: x.equipo, grave: x.vencida, ir: ROUTES.GH_PESV_EQUIPOS, detalle: `${x.vencida ? 'Vencida' : 'Vence'} el ${fd(x.vence)}` });
   (p.data?.documentosBuses ?? []).forEach((x, i) => filas.push({ clave: `db${i}`, modulo: 'PESV', alerta: x.vencido ? 'Bus no puede salir' : 'Documento del bus', quien: '—', grave: x.vencido, ir: ROUTES.VEHICULOS, detalle: x.detalle }));
 
+  for (const x of k.data?.items ?? []) filas.push({ clave: `k${x.clave}`, modulo: x.modulo, alerta: x.alerta, quien: x.quien, detalle: x.detalle, grave: x.grave, ir: x.ruta });
+
   const visibles = filas.filter((f) => !modulo || f.modulo === modulo).sort((x, y) => Number(y.grave) - Number(x.grave));
-  const error = [a.error, t.error, p.error].find(Boolean);
+  const error = [a.error, t.error, p.error, k.error].find(Boolean);
+  const modulos = [...MODULOS.filter((m) => filas.some((f) => f.modulo === m)), ...new Set(filas.map((f) => f.modulo).filter((m) => !MODULOS.includes(m)))];
   return (
     <Layout>
-      <Encabezado icono="notifications_active" titulo="Alertas de operación" subtitulo="Ausentismo, turnos y PESV: lo que hay que atender" />
+      <Encabezado icono="notifications_active" titulo="Alertas de Gestión Humana" subtitulo="Operación diaria, SG-SST, comités, disciplinario, selección, formación, bienestar e indicadores: lo que hay que atender" />
       {error && <Alerta msg={{ tipo: 'err', texto: errorMsg(error) }} />}
       <Card>
         <div style={{ width: 220, marginBottom: 12 }}>
           <Select value={modulo} onChange={setModulo} vacio={`Todos los módulos (${filas.length})`}
-            opciones={(['Ausentismo', 'Turnos', 'PESV'] as const).map((x) => ({ value: x, label: `${x} (${filas.filter((f) => f.modulo === x).length})` }))} />
+            opciones={modulos.map((x) => ({ value: x, label: `${x} (${filas.filter((f) => f.modulo === x).length})` }))} />
         </div>
-        <Tabla cargando={a.isLoading || t.isLoading || p.isLoading} filas={visibles} clave={(x) => x.clave} vacio="Sin alertas: todo al día" onFila={(x) => nav(x.ir)}
+        <Tabla cargando={a.isLoading || t.isLoading || p.isLoading || k.isLoading} filas={visibles} clave={(x) => x.clave} vacio="Sin alertas: todo al día" onFila={(x) => nav(x.ir)}
           columnas={[
             { label: 'Módulo', render: (x) => <span style={{ fontSize: 12.5, color: '#475569' }}>{x.modulo}</span> },
             { label: 'Alerta', render: (x) => <Badge tone={x.grave ? 'red' : 'amber'}>{x.alerta}</Badge> },
             { label: 'Quién', render: (x) => <b>{x.quien}</b> },
             { label: 'Detalle', render: (x) => <span style={{ fontSize: 12.5 }}>{x.detalle}</span> },
           ]} />
+        {!!k.data?.errores?.length && (
+          <p style={{ fontSize: 12, color: '#b45309', margin: '10px 0 0' }}>
+            No se pudieron revisar: {k.data.errores.map((e) => e.split(":")[0]).join(", ")}. Las demás alertas sí están completas.
+          </p>
+        )}
       </Card>
     </Layout>
   );

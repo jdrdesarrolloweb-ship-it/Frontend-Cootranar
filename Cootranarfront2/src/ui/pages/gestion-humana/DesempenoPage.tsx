@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Curso } from './DesarrolloPages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import {
@@ -11,7 +12,9 @@ import {
   Alerta, Avisos, Badge, BLUE, Btn, Card, CardHeader, Check, EmpleadoPicker, Encabezado, Estado, Field, Grid, Input,
   Modal, Select, StatCard, SubirArchivo, Tabla, Tabs, TextoLargo, VerArchivo, errorMsg, etiqueta, fd, hh, hoyCO,
   money, useAreas, useCatalogos, useMensaje, usePuedeGestionar, useTabUrl,
+  IrA,
 } from './ghUi';
+import { ROUTES } from '../../../shared/constants';
 
 type Tab = 'ciclos' | 'capacitaciones' | 'plan';
 const TABS: readonly Tab[] = ['ciclos', 'capacitaciones', 'plan'];
@@ -21,7 +24,10 @@ export const DesempenoPage = () => {
   const m = useMensaje();
   return (
     <Layout>
-      <Encabezado icono="grading" titulo="Desempeño y capacitación" subtitulo="Ciclos de evaluación por criterios ponderados, planes de mejora y plan anual de formación" />
+      <Encabezado icono="grading" titulo="Desempeño y capacitación" subtitulo="Ciclos de evaluación por criterios ponderados, planes de mejora y plan anual de formación">
+        <IrA ruta={ROUTES.GH_CURSOS} icono="menu_book">Catálogo de cursos</IrA>
+        <IrA ruta={ROUTES.GH_MATRIZ_FORMACION} icono="grid_on">Matriz de formación</IrA>
+      </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'ciclos', label: 'Evaluación de desempeño', icon: 'grading' },
@@ -254,6 +260,19 @@ export function CalificarModal({ idevaluacion, propio = false, onClose, onOk }: 
               )}
             </div>
           </div>
+          {ev.operacion && (
+            <div style={{ background: '#eff6ff', borderRadius: 8, padding: 10, fontSize: 12.5 }}>
+              <b>Indicadores de operación del período</b> ({fd(ev.operacion.desde)} a {fd(ev.operacion.hasta)})
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>
+                {([
+                  ['Siniestros', ev.operacion.siniestros], ['Comparendos', ev.operacion.comparendos], ['Excesos de velocidad', ev.operacion.excesos],
+                  ['Pruebas positivas', ev.operacion.positivas], ['Días de viaje', ev.operacion.diasViaje],
+                  ['Preoperacionales', ev.operacion.cumplimientoPreoperacional != null ? `${ev.operacion.preoperacionales} (${ev.operacion.cumplimientoPreoperacional} %)` : ev.operacion.preoperacionales],
+                ] as [string, number | string | null][]).map(([l, v]) => <span key={l}>{l}: <b>{v ?? '—'}</b></span>)}
+              </div>
+              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>{ev.operacion.nota}</div>
+            </div>
+          )}
           {(ev.criterios ?? []).map((k) => (
             <div key={k.idcriterio} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px 10px', background: '#f8fafc', borderRadius: 8 }}>
               <div>
@@ -332,11 +351,12 @@ function CapacitacionModal({ id, onClose, onOk }: { id: number | null; onClose: 
   const qc = useQueryClient();
   const cat = useCatalogos();
   const areas = useAreas(true);
+  const cursos = useQuery({ queryKey: ['gh', 'cursos'], queryFn: () => gh.get<Curso[]>('/capacitaciones/catalogo') });
   const detalle = useQuery({ queryKey: ['gh', 'capacitacion', id], enabled: !!id, queryFn: () => gh.get<CapacitacionGeneral>(`/capacitaciones/${id}`) });
   const [init, setInit] = useState(!id);
   const [f, setF] = useState({
     tema: '', descripcion: '', fecha: hoyCO(), horas: '2', modalidad: 'PRESENCIAL', facilitador: '',
-    categoria: 'FORMACION', estado: 'REALIZADA', idarea: '', costo: '', soporteurl: null as string | null,
+    categoria: 'FORMACION', estado: 'REALIZADA', idarea: '', costo: '', soporteurl: null as string | null, idcurso: '',
   });
   const [asistentes, setAsistentes] = useState<{ idempleado: number; empleado: string; aprobo: boolean; calificacion: string }[]>([]);
   const [pick, setPick] = useState<{ idempleado: number; nombrecompleto: string } | null>(null);
@@ -347,7 +367,7 @@ function CapacitacionModal({ id, onClose, onOk }: { id: number | null; onClose: 
     setF({
       tema: k.tema, descripcion: k.descripcion ?? '', fecha: k.fecha, horas: String(k.horas), modalidad: k.modalidad,
       facilitador: k.facilitador ?? '', categoria: k.categoria, estado: k.estado, idarea: k.idarea ? String(k.idarea) : '',
-      costo: k.costo ? String(k.costo) : '', soporteurl: k.soporteurl,
+      costo: k.costo ? String(k.costo) : '', soporteurl: k.soporteurl, idcurso: k.idcurso ? String(k.idcurso) : '',
     });
     if (Array.isArray(k.asistentes)) {
       setAsistentes(k.asistentes.map((a) => ({ idempleado: a.idempleado, empleado: a.empleado, aprobo: a.aprobo, calificacion: a.calificacion ?? '' })));
@@ -357,7 +377,7 @@ function CapacitacionModal({ id, onClose, onOk }: { id: number | null; onClose: 
   const mut = useMutation({
     mutationFn: () => {
       const body = {
-        ...f, horas: Number(f.horas), idarea: f.idarea ? Number(f.idarea) : null, costo: f.costo ? Number(f.costo) : null,
+        ...f, horas: Number(f.horas), idarea: f.idarea ? Number(f.idarea) : null, costo: f.costo ? Number(f.costo) : null, idcurso: f.idcurso ? Number(f.idcurso) : null,
         asistentes: asistentes.map((a) => ({ idempleado: a.idempleado, aprobo: a.aprobo, calificacion: a.calificacion ? Number(a.calificacion) : null })),
       };
       return id ? gh.put(`/capacitaciones/${id}`, body) : gh.post('/capacitaciones', body);
@@ -368,6 +388,11 @@ function CapacitacionModal({ id, onClose, onOk }: { id: number | null; onClose: 
   return (
     <Modal titulo={id ? 'Editar capacitación' : 'Nueva capacitación'} onClose={onClose} ancho={760}>
       {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
+      <Field label="Curso del catálogo">
+        <Select value={f.idcurso} vacio="No corresponde a un curso obligatorio"
+          onChange={(v) => { const c = (cursos.data ?? []).find((x) => String(x.idcurso) === v); setF({ ...f, idcurso: v, ...(c ? { tema: f.tema || c.nombre, categoria: c.categoria, horas: String(Number(c.horas)) } : {}) }); }}
+          opciones={(cursos.data ?? []).filter((c) => c.activo || String(c.idcurso) === f.idcurso).map((c) => ({ value: c.idcurso, label: `${c.nombre} (${c.codigo})` }))} />
+      </Field>
       <Field label="Tema" required><Input value={f.tema} onChange={(e) => setF({ ...f, tema: e.target.value })} /></Field>
       <Grid cols={4}>
         <Field label="Categoría" required><Select value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} opciones={cat.data?.categoriasCapacitacion ?? ['FORMACION', 'SST', 'INDUCCION', 'SEGURIDAD_VIAL']} /></Field>

@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { gh } from '../../../infrastructure/services/gestionHumanaApi';
 import {
-  Alerta, Badge, BLUE, Btn, Card, CardHeader, EmpleadoPicker, Encabezado, Estado, Field, Grid, Input, Modal, Select, StatCard,
+  Alerta, Badge, BLUE, Btn, Card, CardHeader, Check, EmpleadoPicker, Encabezado, Estado, Field, Grid, Input, Modal, Select, StatCard,
   SubirArchivo, Tabla, Tabs, TextoLargo, VerArchivo, errorMsg, etiqueta, exportarExcel, fd, hoyCO, money, useCatalogos,
   useMensaje, usePuedeGestionar, useTabUrl,
+  IrA,
 } from './ghUi';
+import { ROUTES } from '../../../shared/constants';
 
 /** Bienestar laboral: programa de actividades y encuestas de clima laboral anónimas. */
 type Tab = 'actividades' | 'encuestas';
@@ -18,7 +20,9 @@ export const BienestarPage = () => {
   const m = useMensaje();
   return (
     <Layout>
-      <Encabezado icono="volunteer_activism" titulo="Bienestar laboral" subtitulo="Programa de bienestar (cobertura, presupuesto y satisfacción) y encuestas de clima laboral anónimas" />
+      <Encabezado icono="volunteer_activism" titulo="Bienestar laboral" subtitulo="Programa de bienestar (cobertura, presupuesto y satisfacción) y encuestas de clima laboral anónimas">
+        <IrA ruta={ROUTES.GH_RECONOCIMIENTOS} icono="military_tech">Reconocimientos</IrA>
+      </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'actividades', label: 'Actividades', icon: 'celebration' },
@@ -35,6 +39,7 @@ interface ActividadBienestar {
   idactividad: number; nombre: string; categoria: string; fecha: string; lugar: string | null; descripcion: string | null; responsable: string | null;
   presupuesto: string | null; costo: string | null; aliado: string | null; estado: string; satisfaccion: string | null; soporteurl: string | null;
   numparticipantes?: number; participantes?: { idempleado: number; nombrecompleto: string; documento: string; cargo: string | null; area: string | null }[];
+  cupos?: number | null; inscritos?: { idempleado: number; asistio: boolean | null; nombrecompleto: string; cargo: string | null }[];
 }
 interface ResumenBienestar {
   anio: number; actividades: ActividadBienestar[];
@@ -97,12 +102,14 @@ function ActividadForm({ inicial, soloLectura, onClose, onOk }: { inicial: Activ
     nombre: inicial?.nombre ?? '', categoria: inicial?.categoria ?? 'RECREACION', fecha: inicial?.fecha ?? hoyCO(), lugar: inicial?.lugar ?? '',
     descripcion: inicial?.descripcion ?? '', responsable: inicial?.responsable ?? '', presupuesto: inicial?.presupuesto ?? '', costo: inicial?.costo ?? '',
     aliado: inicial?.aliado ?? '', estado: inicial?.estado ?? 'PROGRAMADA', satisfaccion: inicial?.satisfaccion ?? '', soporteurl: inicial?.soporteurl ?? null as string | null,
+    cupos: inicial?.cupos != null ? String(inicial.cupos) : '',
   });
+  const [asistio, setAsistio] = useState<number[]>((inicial?.inscritos ?? []).filter((i) => i.asistio).map((i) => i.idempleado));
   const [part, setPart] = useState(inicial?.participantes?.map((p) => ({ idempleado: p.idempleado, nombrecompleto: p.nombrecompleto })) ?? []);
   const set = (k: keyof typeof f) => (v: string | null) => setF((p) => ({ ...p, [k]: v }));
   const guardar = useMutation({
     mutationFn: () => {
-      const body = { ...f, participantes: part.map((p) => p.idempleado) };
+      const body = { ...f, cupos: f.cupos ? Number(f.cupos) : null, participantes: part.map((p) => p.idempleado) };
       return inicial ? gh.put(`/bienestar/actividades/${inicial.idactividad}`, body) : gh.post('/bienestar/actividades', body);
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'bienestar'] }); onOk(inicial ? 'Actividad actualizada' : 'Actividad registrada'); },
@@ -111,7 +118,12 @@ function ActividadForm({ inicial, soloLectura, onClose, onOk }: { inicial: Activ
     mutationFn: () => gh.del(`/bienestar/actividades/${inicial?.idactividad}`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'bienestar'] }); onOk('Actividad eliminada'); },
   });
-  const err = guardar.error || eliminar.error;
+  const asistencia = useMutation({
+    mutationFn: () => gh.post(`/bienestar/actividades/${inicial?.idactividad}/asistencia`, { asistentes: asistio }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'bienestar'] }); onOk('Asistencia registrada'); },
+  });
+  const err = guardar.error || eliminar.error || asistencia.error;
+  const inscritos = inicial?.inscritos ?? [];
   const ro = soloLectura;
   return (
     <Modal titulo={inicial ? inicial.nombre : 'Nueva actividad de bienestar'} onClose={onClose} ancho={780}>
@@ -127,6 +139,7 @@ function ActividadForm({ inicial, soloLectura, onClose, onOk }: { inicial: Activ
         <Field label="Satisfacción (1 a 5)"><Input disabled={ro} type="number" min={1} max={5} step={0.1} value={f.satisfaccion} onChange={(e) => set('satisfaccion')(e.target.value)} /></Field>
         <Field label="Presupuesto"><Input disabled={ro} type="number" min={0} value={f.presupuesto} onChange={(e) => set('presupuesto')(e.target.value)} /></Field>
         <Field label="Costo real"><Input disabled={ro} type="number" min={0} value={f.costo} onChange={(e) => set('costo')(e.target.value)} /></Field>
+        <Field label="Cupos (vacío: sin límite)"><Input disabled={ro} type="number" min={1} value={f.cupos} onChange={(e) => set('cupos')(e.target.value)} /></Field>
         <Field label="Soporte">{ro ? <VerArchivo url={f.soporteurl} /> : <SubirArchivo value={f.soporteurl} onChange={set('soporteurl')} />}</Field>
       </Grid>
       <Field label="Descripción"><TextoLargo disabled={ro} rows={2} value={f.descripcion} onChange={(e) => set('descripcion')(e.target.value)} /></Field>
@@ -141,6 +154,20 @@ function ActividadForm({ inicial, soloLectura, onClose, onOk }: { inicial: Activ
           ))}
         </div>
       </Field>
+      {!!inscritos.length && (
+        <Field label={`Inscritos desde el autoservicio (${inscritos.length}${inicial?.cupos ? ` de ${inicial.cupos} cupos` : ''})`}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4 }}>
+            {inscritos.map((i) => (
+              <Check key={i.idempleado} label={i.nombrecompleto} disabled={ro || !inicial || inicial.fecha > hoyCO()} checked={asistio.includes(i.idempleado)}
+                onChange={(v) => setAsistio(v ? [...asistio, i.idempleado] : asistio.filter((x) => x !== i.idempleado))} />
+            ))}
+          </div>
+          {!ro && inicial && inicial.fecha <= hoyCO() && inicial.estado !== 'CANCELADA' && (
+            <div style={{ marginTop: 6 }}><Btn small variant="secondary" icon="how_to_reg" disabled={asistencia.isPending} onClick={() => asistencia.mutate()}>Guardar asistencia ({asistio.length})</Btn></div>
+          )}
+          {inicial && inicial.fecha > hoyCO() && <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 4 }}>La asistencia se marca el día de la actividad o después.</div>}
+        </Field>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 14 }}>
         <div>{!ro && inicial && inicial.estado !== 'REALIZADA' && (
           <Btn variant="danger" icon="delete" disabled={eliminar.isPending} onClick={() => { if (window.confirm('¿Eliminar la actividad?')) eliminar.mutate(); }}>Eliminar</Btn>

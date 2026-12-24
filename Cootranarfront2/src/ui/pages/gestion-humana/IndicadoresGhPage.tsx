@@ -6,7 +6,9 @@ import {
   Alerta, Badge, BLUE, Btn, Card, CardHeader, Check, EmpleadoPicker, Encabezado, Field, Input, Modal, StatCard, Tabla,
   Tabs, errorMsg, escHtml, etiqueta, exportarExcel, fd, hoyCO, imprimirDocumento, money, useMensaje, usePuedeGestionar,
   useTabUrl,
+  IrA,
 } from './ghUi';
+import { ROUTES } from '../../../shared/constants';
 
 /** Imprime un certificado laboral oficial con su código de verificación. */
 export function imprimirCertificadoLaboral(c: CertificadoDetalle) {
@@ -80,6 +82,7 @@ export const IndicadoresGhPage = () => {
     <Layout>
       <Encabezado icono="analytics" titulo="Indicadores y certificados" subtitulo="Planta, rotación, ausentismo, vencimientos y expedición de certificados laborales">
         <Input type="number" value={anio} onChange={(e) => setAnio(Number(e.target.value) || anio)} style={{ width: 95 }} />
+        <IrA ruta={ROUTES.GH_INDICADORES_METAS} icono="flag">Metas</IrA>
         {d && <Btn variant="secondary" icon="download" onClick={exportar}>Exportar Excel</Btn>}
       </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />

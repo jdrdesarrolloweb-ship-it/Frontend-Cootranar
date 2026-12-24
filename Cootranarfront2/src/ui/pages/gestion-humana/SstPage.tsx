@@ -15,7 +15,9 @@ import {
   Alerta, Badge, BLUE, Btn, Card, CardHeader, Check, EmpleadoPicker, Encabezado, Estado, Field, Grid, Input, Modal,
   Select, StatCard, SubirArchivo, Tabla, Tabs, TextoLargo, VerArchivo, errorMsg, etiqueta, exportarExcel, fd, fh,
   hoyCO, money, useCatalogos, useMensaje, usePuedeGestionar, useTabUrl,
+  IrA,
 } from './ghUi';
+import { ROUTES } from '../../../shared/constants';
 import { TabEstandares0312, TabPeligros, TabPlanSst } from './SstPlaneacion';
 
 type Tab = 'plan' | 'peligros' | 'examenes' | 'accidentes' | 'epp' | 'dotacion' | 'indicadores' | 'estandares';
@@ -31,7 +33,11 @@ export const SstPage = () => {
   const m = useMensaje();
   return (
     <Layout>
-      <Encabezado icono="health_and_safety" titulo="SG-SST" subtitulo="Plan anual, matriz de peligros, exámenes ocupacionales, accidentes, EPP, dotación, indicadores y estándares mínimos (Res. 0312/2019)" />
+      <Encabezado icono="health_and_safety" titulo="SG-SST" subtitulo="Plan anual, matriz de peligros, exámenes ocupacionales, accidentes, EPP, dotación, indicadores y estándares mínimos (Res. 0312/2019)">
+        <IrA ruta={ROUTES.GH_SST_ACTOS} icono="report">Actos inseguros</IrA>
+        <IrA ruta={ROUTES.GH_SST_EMERGENCIAS} icono="emergency">Emergencias</IrA>
+        <IrA ruta={ROUTES.GH_SST_VIGILANCIA} icono="monitor_heart">Psicosocial y vigilancia</IrA>
+      </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Tabs value={tab} onChange={setTab} tabs={([
         { id: 'plan', label: 'Plan anual', icon: 'event_note' },

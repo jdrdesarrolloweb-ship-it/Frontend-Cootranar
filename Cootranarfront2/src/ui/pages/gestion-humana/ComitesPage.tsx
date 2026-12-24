@@ -32,7 +32,13 @@ interface Eleccion {
   ideleccion: number; fechaconvocatoria: string; fechavotacion: string; votantes: number; votosblanco: number; votosnulos: number; actaurl: string | null;
   resultados: { idempleado: number; nombre: string; votos: number; elegido: boolean; calidad: string | null }[];
 }
+interface Convocatoria {
+  idconvocatoria: number; titulo: string; fechainicio: string; fechafin: string; estado: string; votos: number;
+  candidatos: { id: number; nombre: string; cargo?: string | null }[];
+  escrutinio: { totalVotos: number; fechaCierre: string; resultados: { id: number; nombre: string; votos: number }[] } | null;
+}
 interface ComiteDetalle extends Omit<ComiteFila, 'integrantes' | 'reuniones'> {
+  convocatorias?: Convocatoria[];
   actaconformacionurl: string | null; reglamentourl: string | null; observacion: string | null; trabajadoresActivos: number;
   composicion: { requerida: { porParte: number; suplentes: boolean; vigia?: boolean; nota: string }; avisos: string[] };
   integrantes: Integrante[]; elecciones: Eleccion[]; reuniones: Reunion[]; compromisos: Compromiso[]; avisos?: string[];
@@ -160,7 +166,7 @@ function ComiteDetalleView({ idcomite, onOk }: { idcomite: number; onOk: (t: str
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['gh', 'comites', idcomite], queryFn: () => gh.get<ComiteDetalle>(`/comites/${idcomite}`) });
   const c = q.data;
-  const [modal, setModal] = useState<null | 'editar' | 'integrante' | 'eleccion' | 'reunion' | 'informe'>(null);
+  const [modal, setModal] = useState<null | 'editar' | 'integrante' | 'eleccion' | 'reunion' | 'informe' | 'votacion'>(null);
   const [verReunion, setVerReunion] = useState<number | null>(null);
   const [retirar, setRetirar] = useState<Integrante | null>(null);
   const [avisos, setAvisos] = useState<string[]>([]);
@@ -174,11 +180,15 @@ function ComiteDetalleView({ idcomite, onOk }: { idcomite: number; onOk: (t: str
     mutationFn: ({ id, estado }: { id: number; estado: string }) => gh.patch(`/comites/compromisos/${id}`, { estado }),
     onSuccess: () => { refrescar(); onOk('Compromiso actualizado'); },
   });
+  const cerrarVoto = useMutation({
+    mutationFn: (id: number) => gh.patch(`/comites/convocatorias/${id}/cerrar`),
+    onSuccess: () => { refrescar(); onOk('Votación cerrada: revise el escrutinio y registre la elección con el acta'); },
+  });
   if (!c) return <Card><p>{q.error ? errorMsg(q.error) : 'Cargando…'}</p></Card>;
   const vigente = c.estado === 'VIGENTE';
   const editable = puede && vigente;
   const activos = c.integrantes.filter((i) => !i.fecharetiro);
-  const err = cerrar.error || cargo.error || compromiso.error;
+  const err = cerrar.error || cargo.error || compromiso.error || cerrarVoto.error;
 
   return (
     <>
@@ -257,6 +267,31 @@ function ComiteDetalleView({ idcomite, onOk }: { idcomite: number; onOk: (t: str
         </Card>
       )}
 
+      {!DESIGNADOS.includes(c.tipo) && (editable || !!c.convocatorias?.length) && (
+        <Card>
+          <CardHeader icon="ballot" title="Votación electrónica secreta">
+            {editable && <Btn small variant="secondary" icon="add" onClick={() => setModal('votacion')}>Abrir votación</Btn>}
+          </CardHeader>
+          <Tabla filas={c.convocatorias ?? []} clave={(v) => v.idconvocatoria} vacio="Sin votaciones electrónicas. Los trabajadores votan desde Mi Gestión Humana."
+            columnas={[
+              { label: 'Votación', render: (v) => <b>{v.titulo}</b> },
+              { label: 'Período', render: (v) => `${fd(v.fechainicio)} — ${fd(v.fechafin)}` },
+              { label: 'Votos', align: 'right', render: (v) => v.votos },
+              {
+                label: 'Resultado', render: (v) => (v.escrutinio
+                  ? <span style={{ fontSize: 12 }}>{v.escrutinio.resultados.map((r) => `${r.nombre}: ${r.votos}`).join(' · ')}</span>
+                  : <span style={{ fontSize: 12, color: '#64748b' }}>{v.candidatos.length} candidatos · reservado hasta el cierre</span>),
+              },
+              {
+                label: 'Estado', render: (v) => (v.estado === 'CERRADA' ? <Estado v="CERRADA" /> : editable
+                  ? <Btn small variant="secondary" icon="lock" disabled={cerrarVoto.isPending}
+                      onClick={() => { if (window.confirm('¿Cerrar la votación y hacer el escrutinio? Nadie más podrá votar.')) cerrarVoto.mutate(v.idconvocatoria); }}>Cerrar votación</Btn>
+                  : <Estado v={v.estado} />),
+              },
+            ]} />
+        </Card>
+      )}
+
       {c.elecciones.length > 0 && (
         <Card>
           <CardHeader icon="how_to_vote" title="Elecciones de los representantes de los trabajadores" />
@@ -277,6 +312,7 @@ function ComiteDetalleView({ idcomite, onOk }: { idcomite: number; onOk: (t: str
       {modal === 'eleccion' && <EleccionModal comite={c} onClose={() => setModal(null)} onOk={(a) => { setModal(null); setAvisos(a); onOk('Elección registrada'); }} />}
       {modal === 'reunion' && <ReunionModal comite={c} onClose={() => setModal(null)} onOk={(a) => { setModal(null); setAvisos(a); onOk('Acta registrada'); }} />}
       {modal === 'informe' && <InformeModal comite={c} onClose={() => setModal(null)} />}
+      {modal === 'votacion' && <VotacionModal idcomite={c.idcomite} onClose={() => setModal(null)} onOk={() => { setModal(null); refrescar(); onOk('Votación abierta: los trabajadores ya pueden votar desde su perfil'); }} />}
       {verReunion && <ReunionDetalleModal idreunion={verReunion} onClose={() => setVerReunion(null)} />}
       {retirar && <RetirarModal integrante={retirar} onClose={() => setRetirar(null)} onOk={(a) => { setRetirar(null); setAvisos(a); onOk('Integrante retirado'); }} />}
     </>
@@ -728,5 +764,42 @@ function TabPendientes() {
           { label: 'Fecha', render: (p) => fd(p.fecha) },
         ]} />
     </Card>
+  );
+}
+
+/** Abre una votación electrónica secreta: cada trabajador activo vota una vez desde su autoservicio. */
+function VotacionModal({ idcomite, onClose, onOk }: { idcomite: number; onClose: () => void; onOk: () => void }) {
+  const [f, setF] = useState({ titulo: '', fechainicio: hoyCO(), fechafin: '' });
+  const [cands, setCands] = useState<{ idempleado: number; nombre: string }[]>([]);
+  const mut = useMutation({
+    mutationFn: () => gh.post(`/comites/${idcomite}/convocatorias`, { ...f, candidatos: cands.map((x, i) => ({ id: i + 1, idempleado: x.idempleado, nombre: x.nombre })) }),
+    onSuccess: onOk,
+  });
+  return (
+    <Modal titulo="Abrir votación electrónica" onClose={onClose} ancho={600}>
+      {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
+      <Field label="Título" required><Input value={f.titulo} maxLength={160} placeholder="Elección de representantes 2027-2029" onChange={(e) => setF({ ...f, titulo: e.target.value })} /></Field>
+      <Grid cols={2}>
+        <Field label="Abre" required><Input type="date" value={f.fechainicio} onChange={(e) => setF({ ...f, fechainicio: e.target.value })} /></Field>
+        <Field label="Cierra" required><Input type="date" min={f.fechainicio} value={f.fechafin} onChange={(e) => setF({ ...f, fechafin: e.target.value })} /></Field>
+      </Grid>
+      <Field label={`Candidatos inscritos (${cands.length})`} required>
+        <EmpleadoPicker value={null} estado="ACTIVO" placeholder="Agregar candidato…"
+          onChange={(e) => { if (e && !cands.some((x) => x.idempleado === e.idempleado)) setCands([...cands, { idempleado: e.idempleado, nombre: e.nombrecompleto }]); }} />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+          {cands.map((x) => (
+            <span key={x.idempleado} style={{ background: '#eef2ff', borderRadius: 999, padding: '3px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {x.nombre}
+              <button type="button" onClick={() => setCands(cands.filter((y) => y.idempleado !== x.idempleado))} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b' }}>×</button>
+            </span>
+          ))}
+        </div>
+      </Field>
+      <p style={{ fontSize: 12, color: '#64748b' }}>El voto es secreto: el sistema guarda quién votó, pero no por quién. Los resultados se ven al cerrar la votación.</p>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn icon="how_to_vote" disabled={!f.titulo.trim() || !f.fechafin || cands.length < 2 || mut.isPending} onClick={() => mut.mutate()}>Abrir votación</Btn>
+      </div>
+    </Modal>
   );
 }

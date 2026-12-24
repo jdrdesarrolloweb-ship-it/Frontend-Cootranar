@@ -69,6 +69,8 @@ import { CoberturaPage } from '../pages/gestion-humana/CoberturaPage';
 import { VacacionesSaldosPage } from '../pages/gestion-humana/VacacionesSaldosPage';
 import { AprobacionHorasPage } from '../pages/gestion-humana/AprobacionHorasPage';
 import { AlertasOperacionPage } from '../pages/gestion-humana/AlertasOperacionPage';
+import { SstActosPage, SstEmergenciasPage, SstVigilanciaPage } from '../pages/gestion-humana/SstRegistrosPages';
+import { CursosPage, IndicadoresMetasPage, MatrizFormacionPage, ReconocimientosPage, ReglamentoPage, RequisicionesPage } from '../pages/gestion-humana/DesarrolloPages';
 import { SstPage } from '../pages/gestion-humana/SstPage';
 import { ComitesPage } from '../pages/gestion-humana/ComitesPage';
 import { BienestarPage } from '../pages/gestion-humana/BienestarPage';
@@ -197,10 +199,18 @@ export const AppRouter = () => {
             <Route path={ROUTES.GH_DESEMPENO} element={<DesempenoPage />} />
             <Route path={ROUTES.GH_INDICADORES} element={<IndicadoresGhPage />} />
             <Route path={ROUTES.GH_REGLAS} element={<ReglasLaboralesPage />} />
+            <Route path={ROUTES.GH_REQUISICIONES} element={<RequisicionesPage />} />
+            <Route path={ROUTES.GH_CURSOS} element={<CursosPage />} />
+            <Route path={ROUTES.GH_MATRIZ_FORMACION} element={<MatrizFormacionPage />} />
+            <Route path={ROUTES.GH_RECONOCIMIENTOS} element={<ReconocimientosPage />} />
+            <Route path={ROUTES.GH_INDICADORES_METAS} element={<IndicadoresMetasPage />} />
           </Route>
           {/* SG-SST: incluye rol especializado SST */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'SST']} />}>
             <Route path={ROUTES.GH_SST} element={<SstPage />} />
+            <Route path={ROUTES.GH_SST_ACTOS} element={<SstActosPage />} />
+            <Route path={ROUTES.GH_SST_EMERGENCIAS} element={<SstEmergenciasPage />} />
+            <Route path={ROUTES.GH_SST_VIGILANCIA} element={<SstVigilanciaPage />} />
           </Route>
           {/* Comités: incluye Comité de Convivencia y SST */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'SST', 'COMITE_CONVIVENCIA']} />}>
@@ -224,6 +234,7 @@ export const AppRouter = () => {
           </Route>
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'GESTION_HUMANA', 'DIRECTOR_GH']} />}>
             <Route path={ROUTES.GH_DISCIPLINARIO} element={<DisciplinarioPage />} />
+            <Route path={ROUTES.GH_REGLAMENTO} element={<ReglamentoPage />} />
             <Route path={ROUTES.GH_APROBACIONES} element={<AprobacionesPage />} />
             <Route path={ROUTES.GESTION_EMPLEADOS} element={<GestionEmpleadosPage />} />
             <Route path={ROUTES.CONDUCTORES} element={<ConductoresPage />} />

@@ -5,9 +5,10 @@ import { Layout } from '../../components/layout/Layout';
 import { ROUTES } from '../../../shared/constants';
 import { gh, type Candidato, type PostulacionDetalle, type PostulacionFila, type Vacante } from '../../../infrastructure/services/gestionHumanaApi';
 import {
-  Alerta, Avisos, Badge, Btn, Card, CardHeader, Encabezado, Estado, Field, Grid, Input, Modal, Select, StatCard,
+  Alerta, Avisos, Badge, Btn, Card, CardHeader, Check, Encabezado, Estado, Field, Grid, Input, Modal, Select, StatCard,
   SubirArchivo, Tabla, Tabs, TextoLargo, VerArchivo, errorMsg, etiqueta, fd, fh, hoyCO, money, useCargos, useCatalogos,
   useCiudades, useMensaje, usePuedeGestionar, useTabUrl,
+  IrA,
 } from './ghUi';
 
 type Tab = 'vacantes' | 'candidatos' | 'indicadores';
@@ -18,7 +19,9 @@ export const SeleccionPage = () => {
   const m = useMensaje();
   return (
     <Layout>
-      <Encabezado icono="person_search" titulo="Selección e ingreso" subtitulo="Vacantes, candidatos, entrevistas, pruebas y contratación" />
+      <Encabezado icono="person_search" titulo="Selección e ingreso" subtitulo="Vacantes, candidatos, entrevistas, pruebas y contratación">
+        <IrA ruta={ROUTES.GH_REQUISICIONES} icono="assignment_add">Requisiciones</IrA>
+      </Encabezado>
       <Alerta msg={m.msg} onClose={m.cerrar} />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'vacantes', label: 'Vacantes', icon: 'work' },
@@ -56,7 +59,7 @@ function TabVacantes({ onOk }: { onOk: (t: string) => void }) {
           { label: 'Postulados', align: 'right', render: (v) => `${v.postulados} (${v.enproceso} activos)` },
           { label: 'Salario', align: 'right', render: (v) => v.salario ? money(v.salario) : '—' },
           { label: 'Apertura', render: (v) => fd(v.fechaapertura) },
-          { label: 'Estado', render: (v) => <Estado v={v.estado} /> },
+          { label: 'Estado', render: (v) => <><Estado v={v.estado} />{v.publica && <div style={{ fontSize: 11, color: '#15803d' }}>En el portal</div>}</> },
           { label: '', align: 'right', render: (v) => puede && v.estado === 'ABIERTA' && <Btn small variant="ghost" icon="edit" onClick={() => setModalVac(v)} /> },
         ]} />
       {modalVac && <VacanteModal inicial={modalVac === 'nueva' ? null : modalVac} onClose={() => setModalVac(null)} onOk={(t) => { setModalVac(null); onOk(t); }} />}
@@ -70,8 +73,11 @@ function VacanteModal({ inicial, onClose, onOk }: { inicial: Vacante | null; onC
   const cargos = useCargos(true);
   const ciudades = useCiudades();
   const cat = useCatalogos();
+  const reqs = useQuery({ queryKey: ['gh', 'requisiciones', 'APROBADA'], queryFn: () => gh.get<{ idrequisicion: number; idcargo: number; cargo: string; plazas: number; motivo: string }[]>('/seleccion/requisiciones', { estado: 'APROBADA' }) });
   const [avisos, setAvisos] = useState<string[]>([]);
+  const [publica, setPublica] = useState(inicial?.publica ?? false);
   const [f, setF] = useState({
+    idrequisicion: inicial?.idrequisicion ? String(inicial.idrequisicion) : '',
     idcargo: inicial?.idcargo ? String(inicial.idcargo) : '', plazas: String(inicial?.plazas ?? 1),
     tipocontrato: inicial?.tipocontrato ?? 'INDEFINIDO', salario: inicial?.salario ? String(inicial.salario) : '',
     idciudad: inicial?.idciudad ? String(inicial.idciudad) : '', fechaapertura: inicial?.fechaapertura ?? hoyCO(),
@@ -80,7 +86,10 @@ function VacanteModal({ inicial, onClose, onOk }: { inicial: Vacante | null; onC
   const set = <K extends keyof typeof f>(k: K) => (v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const mut = useMutation({
     mutationFn: () => {
-      const body = { ...f, idcargo: Number(f.idcargo), plazas: Number(f.plazas) || 1, salario: f.salario ? Number(f.salario) : null, idciudad: f.idciudad ? Number(f.idciudad) : null };
+      const body = {
+        ...f, idcargo: Number(f.idcargo), plazas: Number(f.plazas) || 1, salario: f.salario ? Number(f.salario) : null, idciudad: f.idciudad ? Number(f.idciudad) : null,
+        idrequisicion: f.idrequisicion ? Number(f.idrequisicion) : null, publica,
+      };
       return inicial ? gh.put<Vacante>(`/seleccion/vacantes/${inicial.idvacante}`, body) : gh.post<Vacante>('/seleccion/vacantes', body);
     },
     onSuccess: (r) => {
@@ -92,6 +101,13 @@ function VacanteModal({ inicial, onClose, onOk }: { inicial: Vacante | null; onC
     <Modal titulo={inicial ? `Editar ${inicial.codigo}` : 'Nueva vacante'} onClose={onClose} ancho={660}>
       {mut.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(mut.error) }} />}
       <Avisos avisos={avisos} />
+      {!inicial && (
+        <Field label="Requisición aprobada">
+          <Select value={f.idrequisicion} vacio="Sin requisición"
+            onChange={(v) => { const r = (reqs.data ?? []).find((x) => String(x.idrequisicion) === v); setF((x) => ({ ...x, idrequisicion: v, ...(r ? { idcargo: String(r.idcargo), plazas: String(r.plazas) } : {}) })); }}
+            opciones={(reqs.data ?? []).map((r) => ({ value: r.idrequisicion, label: `REQ-${r.idrequisicion} · ${r.cargo} · ${r.plazas} plaza(s) · ${r.motivo.toLowerCase()}` }))} />
+        </Field>
+      )}
       <Grid cols={2}>
         <Field label="Cargo" required><Select value={f.idcargo} onChange={set('idcargo')} vacio="Seleccione cargo…" opciones={(cargos.data ?? []).map((c) => ({ value: c.idcargo, label: `${c.nombre} (${c.area})` }))} /></Field>
         <Field label="Ciudad"><Select value={f.idciudad} onChange={set('idciudad')} vacio="Sin especificar" opciones={(ciudades.data ?? []).map((c) => ({ value: c.idciudad, label: c.nombre }))} /></Field>
@@ -104,6 +120,7 @@ function VacanteModal({ inicial, onClose, onOk }: { inicial: Vacante | null; onC
       </Grid>
       <Field label="Descripción"><TextoLargo rows={2} value={f.descripcion} onChange={(e) => set('descripcion')(e.target.value)} /></Field>
       <Field label="Requisitos"><TextoLargo rows={2} value={f.requisitos} onChange={(e) => set('requisitos')(e.target.value)} /></Field>
+      <div style={{ marginTop: 8 }}><Check label="Publicar en el portal de empleo" checked={publica} onChange={setPublica} /></div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
         <Btn variant="secondary" onClick={onClose}>Cerrar</Btn>
         <Btn disabled={!f.idcargo || mut.isPending} onClick={() => mut.mutate()}>Guardar</Btn>
@@ -181,8 +198,12 @@ function PostulacionModal({ idpostulacion, onClose, onOk }: { idpostulacion: num
   const [puntaje, setPuntaje] = useState('');
   const [resp, setResp] = useState('');
   const [desc, setDesc] = useState('');
-  const [fechaIng, setFechaIng] = useState(hoyCO());
+  const [fechaIng, setFechaIng] = useState('');
   const [avisos, setAvisos] = useState<string[]>([]);
+  const [fuente, setFuente] = useState('RUNT');
+  const [novedad, setNovedad] = useState(false);
+  const [oferta, setOferta] = useState(false);
+  const [rechazo, setRechazo] = useState('');
 
   const mover = useMutation({
     mutationFn: () => gh.patch<PostulacionDetalle>(`/seleccion/postulaciones/${idpostulacion}/etapa`, { etapa, motivodescarte: motivo || undefined }),
@@ -191,11 +212,12 @@ function PostulacionModal({ idpostulacion, onClose, onOk }: { idpostulacion: num
   const addAct = useMutation({
     mutationFn: () => gh.post(`/seleccion/postulaciones/${idpostulacion}/actividades`, {
       tipo: actTipo, puntaje: puntaje ? Number(puntaje) : null, responsable: resp || undefined, descripcion: desc || undefined,
+      ...(actTipo === 'VERIFICACION' ? { fuente, connovedad: novedad } : {}),
     }),
-    onSuccess: () => { setPuntaje(''); setDesc(''); qc.invalidateQueries({ queryKey: ['gh', 'seleccion'] }); onOk('Actividad registrada'); },
+    onSuccess: () => { setPuntaje(''); setDesc(''); setNovedad(false); qc.invalidateQueries({ queryKey: ['gh', 'seleccion'] }); onOk('Actividad registrada'); },
   });
   const contratar = useMutation({
-    mutationFn: () => gh.post<{ idempleado: number; idtramite: number; avisos: string[] }>(`/seleccion/postulaciones/${idpostulacion}/contratar`, { fechaingreso: fechaIng }),
+    mutationFn: () => gh.post<{ idempleado: number; idtramite: number; avisos: string[] }>(`/seleccion/postulaciones/${idpostulacion}/contratar`, { fechaingreso: fechaIng || undefined }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['gh', 'seleccion'] });
       qc.invalidateQueries({ queryKey: ['gh', 'tramites'] });
@@ -204,17 +226,46 @@ function PostulacionModal({ idpostulacion, onClose, onOk }: { idpostulacion: num
     },
   });
 
+  const responder = useMutation({
+    mutationFn: (respuesta: 'ACEPTADA' | 'RECHAZADA') => gh.patch(`/seleccion/postulaciones/${idpostulacion}/oferta/respuesta`, { respuesta, motivo: rechazo || undefined }),
+    onSuccess: (_, r) => { setRechazo(''); qc.invalidateQueries({ queryKey: ['gh', 'seleccion'] }); onOk(r === 'ACEPTADA' ? 'Oferta aceptada: ya puede contratar' : 'Oferta rechazada: la postulación quedó descartada'); },
+  });
+  const conOferta = !!p && 'ofertasalario' in p;
+  const verif = (p?.actividades ?? []).filter((a) => a.tipo === 'VERIFICACION');
+  const puedeContratar = !!p && p.etapa === 'SELECCIONADO' && (!conOferta || p.ofertarespuesta === 'ACEPTADA');
+
   return (
     <Modal titulo={p ? `${p.candidato} — ${p.cargo}` : 'Postulación'} onClose={onClose} ancho={740}>
       {!p ? <p>Cargando…</p> : (
         <div style={{ display: 'grid', gap: 12 }}>
-          {(mover.error || addAct.error || contratar.error) && <Alerta msg={{ tipo: 'err', texto: errorMsg(mover.error || addAct.error || contratar.error) }} />}
+          {(mover.error || addAct.error || contratar.error || responder.error) && <Alerta msg={{ tipo: 'err', texto: errorMsg(mover.error || addAct.error || contratar.error || responder.error) }} />}
           <Avisos avisos={avisos} />
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
             <Estado v={p.etapa} />
             <span>Puntaje promedio: <b>{p.puntaje ?? '—'}</b></span>
             {p.idempleado && <Btn small variant="secondary" icon="badge" onClick={() => nav(`${ROUTES.GH_EMPLEADOS}/${p.idempleado}`)}>Ver hoja de vida</Btn>}
           </div>
+          {p.esconduccion && (
+            <div style={{ fontSize: 12.5, color: '#475569' }}>
+              Cargo de conducción: antes de seleccionar se exige verificación en RUNT y SIMIT.{' '}
+              {(['RUNT', 'SIMIT'] as const).map((s) => { const a = verif.find((x) => x.fuente === s); return <span key={s} style={{ marginRight: 8 }}>{s}: {a ? (a.connovedad ? <b style={{ color: '#b45309' }}>con novedad</b> : <b style={{ color: '#15803d' }}>sin novedad</b>) : <b style={{ color: '#b91c1c' }}>pendiente</b>}</span>; })}
+            </div>
+          )}
+          {conOferta && p.ofertasalario && (
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: 10, borderRadius: 8, fontSize: 13 }}>
+              <b>Oferta:</b> {money(Number(p.ofertasalario))} · inicia {fd(p.ofertafechainicio)} · enviada {fd(p.ofertafecha)}
+              {p.ofertacondiciones && <div style={{ fontSize: 12, color: '#475569' }}>{p.ofertacondiciones}</div>}
+              <div style={{ marginTop: 6 }}>
+                {p.ofertarespuesta ? <Badge tone={p.ofertarespuesta === 'ACEPTADA' ? 'green' : 'red'}>{p.ofertarespuesta.toLowerCase()} {fd(p.ofertafecharespuesta)}</Badge> : puede && p.etapa === 'SELECCIONADO' && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <Btn small variant="success" icon="check" disabled={responder.isPending} onClick={() => responder.mutate('ACEPTADA')}>Aceptó</Btn>
+                    <Input placeholder="Motivo si la rechazó" value={rechazo} onChange={(e) => setRechazo(e.target.value)} />
+                    <Btn small variant="secondary" disabled={!rechazo.trim() || responder.isPending} onClick={() => responder.mutate('RECHAZADA')}>Rechazó</Btn>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {puede && p.etapa !== 'CONTRATADO' && (
             <div style={{ background: '#f8fafc', padding: 10, borderRadius: 8, display: 'grid', gap: 8 }}>
@@ -227,10 +278,16 @@ function PostulacionModal({ idpostulacion, onClose, onOk }: { idpostulacion: num
                 <div style={{ flex: 1 }}><Input placeholder={etapa === 'DESCARTADO' ? 'Motivo del descarte (obligatorio)' : 'Observación opcional'} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>
                 <Btn small disabled={!etapa || mover.isPending} onClick={() => mover.mutate()}>Mover</Btn>
               </div>
-              {p.etapa === 'SELECCIONADO' && (
+              {p.etapa === 'SELECCIONADO' && conOferta && !p.ofertasalario && (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid #e2e8f0' }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 700 }}>Siguiente paso: enviar la oferta con salario y fecha de inicio.</span>
+                  <Btn small icon="send" onClick={() => setOferta(true)}>Hacer oferta</Btn>
+                </div>
+              )}
+              {puedeContratar && (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid #e2e8f0' }}>
                   <span style={{ fontSize: 12.5, fontWeight: 700, color: '#15803d' }}>Contratar e iniciar ingreso:</span>
-                  <Input type="date" value={fechaIng} onChange={(e) => setFechaIng(e.target.value)} style={{ width: 155 }} />
+                  <Input type="date" value={fechaIng || p.ofertafechainicio || hoyCO()} onChange={(e) => setFechaIng(e.target.value)} style={{ width: 155 }} />
                   <Btn small variant="success" icon="how_to_reg" disabled={contratar.isPending} onClick={() => contratar.mutate()}>Contratar</Btn>
                 </div>
               )}
@@ -241,13 +298,19 @@ function PostulacionModal({ idpostulacion, onClose, onOk }: { idpostulacion: num
             <div style={{ background: '#f8fafc', padding: 10, borderRadius: 8, display: 'grid', gap: 8 }}>
               <b style={{ fontSize: 12.5 }}>Registrar entrevista, prueba o nota</b>
               <Grid cols={3}>
-                <Select value={actTipo} onChange={setActTipo} opciones={cat.data?.tiposActividad ?? ['ENTREVISTA', 'PRUEBA', 'REFERENCIA', 'NOTA']} />
+                <Select value={actTipo} onChange={setActTipo} opciones={(cat.data?.tiposActividad ?? ['ENTREVISTA', 'PRUEBA', 'REFERENCIA', 'NOTA']).map((t) => ({ value: t, label: t === 'VERIFICACION' ? 'Verificación RUNT / SIMIT' : etiqueta(t) }))} />
                 <Input type="number" min={0} max={100} placeholder="Puntaje (0-100)" value={puntaje} onChange={(e) => setPuntaje(e.target.value)} />
                 <Input placeholder="Responsable" value={resp} onChange={(e) => setResp(e.target.value)} />
               </Grid>
+              {actTipo === 'VERIFICACION' && (
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <div style={{ width: 140 }}><Select value={fuente} onChange={setFuente} opciones={['RUNT', 'SIMIT']} /></div>
+                  <Check label="Se encontró novedad (multas, suspensión, licencia vencida…)" checked={novedad} onChange={setNovedad} />
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8 }}>
-                <Input placeholder="Descripción / observaciones" value={desc} onChange={(e) => setDesc(e.target.value)} />
-                <Btn small variant="secondary" icon="add" disabled={addAct.isPending} onClick={() => addAct.mutate()}>Agregar</Btn>
+                <Input placeholder={novedad && actTipo === 'VERIFICACION' ? 'Describa la novedad (obligatorio)' : 'Descripción / observaciones'} value={desc} onChange={(e) => setDesc(e.target.value)} />
+                <Btn small variant="secondary" icon="add" disabled={addAct.isPending || (actTipo === 'VERIFICACION' && novedad && !desc.trim())} onClick={() => addAct.mutate()}>Agregar</Btn>
               </div>
             </div>
           )}
@@ -255,12 +318,36 @@ function PostulacionModal({ idpostulacion, onClose, onOk }: { idpostulacion: num
           <Tabla filas={p.actividades} clave={(a) => a.idactividad} vacio="Sin actividades"
             columnas={[
               { label: 'Fecha', render: (a) => fh(a.fecha) },
-              { label: 'Tipo', render: (a) => <Badge tone="blue">{etiqueta(a.tipo)}</Badge> },
+              { label: 'Tipo', render: (a) => <><Badge tone="blue">{etiqueta(a.tipo)}</Badge>{a.fuente && <div style={{ fontSize: 11, color: a.connovedad ? '#b45309' : '#15803d' }}>{a.fuente} · {a.connovedad ? 'con novedad' : 'sin novedad'}</div>}</> },
               { label: 'Puntaje', align: 'right', render: (a) => a.puntaje ?? '—' },
               { label: 'Detalle', render: (a) => <>{a.etapa ? <b>{etiqueta(a.etapa)} · </b> : null}{a.descripcion ?? '—'}{a.responsable && <span style={{ color: '#64748b' }}> ({a.responsable})</span>}</> },
             ]} />
         </div>
       )}
+      {oferta && p && <OfertaModal idpostulacion={idpostulacion} salario={p.salario} onClose={() => setOferta(false)} onOk={() => { setOferta(false); onOk('Oferta registrada'); }} />}
+    </Modal>
+  );
+}
+
+function OfertaModal({ idpostulacion, salario, onClose, onOk }: { idpostulacion: number; salario: string | null; onClose: () => void; onOk: () => void }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState({ salario: salario ? String(Number(salario)) : '', fechainicio: hoyCO(), condiciones: '' });
+  const r = useMutation({
+    mutationFn: () => gh.post(`/seleccion/postulaciones/${idpostulacion}/oferta`, { ...f, salario: Number(f.salario) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'seleccion'] }); onOk(); },
+  });
+  return (
+    <Modal titulo="Oferta laboral" onClose={onClose} ancho={520}>
+      {r.error && <Alerta msg={{ tipo: 'err', texto: errorMsg(r.error) }} />}
+      <Grid cols={2}>
+        <Field label="Salario" required><Input type="number" min={1} value={f.salario} onChange={(e) => setF({ ...f, salario: e.target.value })} /></Field>
+        <Field label="Fecha de inicio" required><Input type="date" min={hoyCO()} value={f.fechainicio} onChange={(e) => setF({ ...f, fechainicio: e.target.value })} /></Field>
+      </Grid>
+      <Field label="Condiciones (jornada, tipo de contrato, sede…)"><TextoLargo rows={3} value={f.condiciones} maxLength={2000} onChange={(e) => setF({ ...f, condiciones: e.target.value })} /></Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+        <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>
+        <Btn icon="send" disabled={!(Number(f.salario) > 0) || !f.fechainicio || r.isPending} onClick={() => r.mutate()}>Registrar oferta</Btn>
+      </div>
     </Modal>
   );
 }

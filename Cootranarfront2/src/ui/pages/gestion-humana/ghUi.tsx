@@ -4,6 +4,7 @@ import { gh, type Area, type Cargo, type Catalogos, type EmpleadoFila, type Pagi
 import { archivosApi } from '../../../infrastructure/services/vehiculosApi';
 import { httpClient } from '../../../infrastructure/api/httpClient';
 import { useAuth } from '../../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { Badge, Btn, errorMsg, inputStyle } from '../contabilidad/contUi';
 
 export * from '../contabilidad/contUi';
@@ -306,6 +307,12 @@ export function Avisos({ avisos }: { avisos?: string[] | null }) {
 }
 
 /** Título de página con ícono y acciones a la derecha. */
+/** Botón de encabezado que lleva a una página relacionada (registro propio, no pestaña). */
+export function IrA({ ruta, icono, children }: { ruta: string; icono: string; children: React.ReactNode }) {
+  const nav = useNavigate();
+  return <Btn variant="secondary" icon={icono} onClick={() => nav(ruta)}>{children}</Btn>;
+}
+
 export function Encabezado({ icono, titulo, subtitulo, children }: { icono: string; titulo: string; subtitulo?: string; children?: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>

@@ -327,6 +327,7 @@ export interface Vacante {
   idciudad: number | null; descripcion: string | null; requisitos: string | null; fechaapertura: string; fechacierre: string | null;
   estado: 'ABIERTA' | 'CERRADA' | 'CANCELADA'; motivocierre: string | null;
   cargo: string; area: string; ciudad: string | null; postulados: number; enproceso: number; contratados: number;
+  publica?: boolean; idrequisicion?: number | null;
   postulaciones?: PostulacionFila[]; avisos?: string[];
 }
 export interface PostulacionFila {
@@ -336,7 +337,13 @@ export interface PostulacionFila {
 }
 export interface PostulacionDetalle extends PostulacionFila {
   codigo: string; idcargo: number; salario: string | null; tipocontrato: string | null; estadovacante: string; cargo: string;
-  actividades: { idactividad: number; tipo: string; fecha: string; etapa: string | null; puntaje: string | null; responsable: string | null; descripcion: string | null; soporteurl: string | null }[];
+  actividades: {
+    idactividad: number; tipo: string; fecha: string; etapa: string | null; puntaje: string | null; responsable: string | null; descripcion: string | null; soporteurl: string | null;
+    fuente?: 'RUNT' | 'SIMIT' | null; connovedad?: boolean | null;
+  }[];
+  esconduccion?: boolean;
+  ofertasalario?: string | null; ofertacondiciones?: string | null; ofertafecha?: string | null; ofertafechainicio?: string | null;
+  ofertarespuesta?: 'ACEPTADA' | 'RECHAZADA' | null; ofertafecharespuesta?: string | null;
   avisos?: string[];
 }
 export interface Candidato {
@@ -399,12 +406,18 @@ export interface EvaluacionDesempeno {
   empleado: string; documento: string; cargo: string | null; area: string | null; evaluador: string | null;
   ciclo: string; estadociclo: string; desde: string; hasta: string; fechalimite: string | null;
   criterios?: { idcriterio: number; nombre: string; descripcion: string | null; peso: number }[]; escala?: number;
+  operacion?: IndicadoresOperacion | null;
+}
+/** Indicadores objetivos del conductor en el período evaluado (PESV y operación). */
+export interface IndicadoresOperacion {
+  desde: string; hasta: string; siniestros: number | null; comparendos: number | null; excesos: number | null; positivas: number | null;
+  preoperacionales: number | null; diasViaje: number | null; cumplimientoPreoperacional: number | null; nota: string;
 }
 export interface CapacitacionGeneral {
   idcapacitacion: number; tema: string; descripcion: string | null; fecha: string; horas: string; modalidad: 'PRESENCIAL' | 'VIRTUAL';
   facilitador: string | null; soporteurl: string | null; categoria: string; estado: string; idarea: number | null; area: string | null;
   costo: string | null; asistentes: number | { idempleado: number; aprobo: boolean; calificacion: string | null; empleado: string; documento: string; cargo: string | null }[];
-  aprobados?: number;
+  aprobados?: number; idcurso?: number | null;
 }
 
 // ── Módulo 12: Certificados Laborales ───────────────────────────────────
