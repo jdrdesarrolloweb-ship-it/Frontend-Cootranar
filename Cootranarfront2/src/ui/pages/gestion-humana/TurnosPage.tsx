@@ -46,9 +46,10 @@ function Chip({ x }: { x: Programacion }) {
   const titulo = viaje
     ? `Viaje ${x.viaje?.codigoviaje ?? ''} · ${x.viaje?.ruta ?? x.lugar ?? ''} · ${x.viaje?.placa ?? ''}`
     : `${x.nombreturno ?? 'Horario manual'}${x.lugar ? ` · ${x.lugar}` : ''}`;
+  const borrador = x.publicada === false;
   return (
-    <div title={`${titulo}\n${hora(x.inicio)} a ${hora(x.fin)} (${hh(x.horas)})${x.observacion ? `\n${x.observacion}` : ''}`}
-      style={{ background: `${color}1a`, borderLeft: `3px solid ${color}`, color: '#0f172a', borderRadius: 4, padding: '2px 5px', fontSize: 11, lineHeight: 1.3, textAlign: 'left' }}>
+    <div title={`${titulo}\n${hora(x.inicio)} a ${hora(x.fin)} (${hh(x.horas)})${x.observacion ? `\n${x.observacion}` : ''}${borrador ? '\nSin publicar: el trabajador aún no lo ve' : ''}`}
+      style={{ background: `${color}1a`, borderLeft: `3px ${borrador ? 'dotted' : 'solid'} ${color}`, color: '#0f172a', borderRadius: 4, padding: '2px 5px', fontSize: 11, lineHeight: 1.3, textAlign: 'left', opacity: borrador ? 0.75 : 1 }}>
       <b style={{ color }}>{viaje ? <span className="material-symbols-outlined" style={{ fontSize: 12, verticalAlign: -2 }}>directions_bus</span> : x.turno ?? 'Manual'}</b>{' '}
       {hora(x.inicio)}–{hora(x.fin)}
       {viaje && <div style={{ color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>{x.viaje?.ruta ?? x.lugar}</div>}
@@ -91,6 +92,14 @@ function MallaSemanal() {
   }, [d]);
   const ausenciaDe = (id: number, f: string) => d?.ausencias.find((a) => a.idempleado === id && a.fechainicio <= f && a.fechafin >= f);
   const festivo = (f: string) => d?.festivos.includes(f) ?? false;
+  const jornada = d?.limites?.[0]?.jornadaSemanal ?? 42;
+  const maxExtra = d?.limites?.[0]?.maxExtraSemana ?? 12;
+  const qc = useQueryClient();
+  const publicar = useMutation({
+    mutationFn: () => gh.post<{ publicadas: number; notificados: number }>('/turnos/programacion/publicar', { desde: lunes, hasta: domingo }),
+    onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['gh', 'malla'] }); m.ok(`${r.publicadas} programación(es) publicadas; ${r.notificados} persona(s) notificadas`); },
+    onError: (e) => m.err(e),
+  });
   const resultado = (r: { creadas: number; avisos: string[] }, texto: string) => {
     setAvisos(r.avisos); m.ok(texto.replace('{n}', String(r.creadas)));
   };
@@ -113,6 +122,7 @@ function MallaSemanal() {
             <Btn small icon="playlist_add" onClick={() => setMasivo(true)} disabled={!empleados.length}>Asignar en bloque</Btn>
             <Btn small variant="secondary" icon="content_copy" onClick={() => setCopiar(true)}>Copiar semana</Btn>
             <Btn small variant="danger" icon="delete_sweep" onClick={() => setBorrar(true)} disabled={!empleados.length}>Borrar en bloque</Btn>
+            {!!d?.sinPublicar && <Btn small icon="campaign" disabled={publicar.isPending} onClick={() => publicar.mutate()}>Publicar y avisar ({d.sinPublicar})</Btn>}
           </>}
         </CardHeader>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
@@ -140,7 +150,8 @@ function MallaSemanal() {
                   <tbody>
                     {empleados.map((e) => {
                       const total = dias.reduce((s, f) => s + (items.get(`${e.idempleado}|${f}`) ?? []).reduce((a, x) => a + x.horas, 0), 0);
-                      const exceso = total > 42;
+                      const exceso = total > jornada;
+                      const sobreLimite = total > jornada + maxExtra;
                       return (
                         <tr key={e.idempleado} style={{ borderTop: '1px solid #f1f5f9' }}>
                           <td style={{ padding: '6px 8px', position: 'sticky', left: 0, background: 'white', zIndex: 1 }}>
@@ -166,7 +177,8 @@ function MallaSemanal() {
                               </td>
                             );
                           })}
-                          <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700, color: exceso ? '#b91c1c' : '#0f172a' }} title={exceso ? 'Supera la jornada semanal de 42 h' : undefined}>{hh(total)}</td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700, color: sobreLimite ? '#b91c1c' : exceso ? '#b45309' : '#0f172a' }}
+                            title={sobreLimite ? `Supera ${jornada} h + ${maxExtra} h extra semanales` : exceso ? `${hh(total - jornada)} sobre la jornada de ${jornada} h` : undefined}>{hh(total)}</td>
                         </tr>
                       );
                     })}
@@ -175,7 +187,8 @@ function MallaSemanal() {
               </div>
             )}
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 11.5, color: '#64748b', marginTop: 10 }}>
-          <span>Jornada máxima 42 h/semana (Ley 2101). Nocturno desde las 19:00. Dominicales y festivos con recargo.</span>
+          <span>Jornada vigente {jornada} h/semana y hasta {maxExtra} h extra. Nocturno desde las 19:00. Dominicales y festivos con recargo.</span>
+          <span>Los turnos con borde punteado están sin publicar: el trabajador no los ve hasta que se publiquen.</span>
           <span>Los viajes se programan desde la celda de un conductor; el PESV bloquea a los inhabilitados y los excesos de conducción.</span>
         </div>
       </Card>

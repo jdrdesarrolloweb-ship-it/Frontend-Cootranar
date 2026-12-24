@@ -152,6 +152,7 @@ function ConductoresTab() {
           {lector && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
               <Btn variant="secondary" icon="badge" onClick={() => nav(`${ROUTES.GH_EMPLEADOS}/${ver.idempleado}`)}>Hoja de vida</Btn>
+              <Btn variant="secondary" icon="id_card" onClick={() => nav(`${ROUTES.GH_PESV_FICHA}?id=${ver.idempleado}`)}>Ficha PESV</Btn>
               {gestiona && <Btn variant="secondary" icon="stethoscope" onClick={() => { setVer(null); nav(`${ROUTES.GH_PESV}?tab=evaluaciones&idempleado=${ver.idempleado}`); }}>Exámenes</Btn>}
               {gestiona && admiteExcepcion(ver) && <Btn icon="gpp_maybe" onClick={() => { setExcepcion(ver); setVer(null); }}>Autorizar excepción</Btn>}
             </div>

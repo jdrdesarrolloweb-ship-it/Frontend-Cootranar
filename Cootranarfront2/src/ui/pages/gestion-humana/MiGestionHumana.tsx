@@ -25,6 +25,7 @@ import { CalificarModal } from './DesempenoPage';
 import { imprimirCertificadoLaboral } from './IndicadoresGhPage';
 import { MiParticipacion } from './MiParticipacion';
 import { ChecklistPanel } from './ExpedienteEmpleado';
+import { AprobacionHoras } from './AprobacionHorasPage';
 
 type SubTab = 'ausencias' | 'hoja' | 'documentos' | 'turnos' | 'desempeno' | 'procesos' | 'participacion';
 
@@ -120,6 +121,7 @@ export function MiGestionHumana() {
         <div style={{ display: 'grid', gap: 16 }}>
           <MiInspeccion onOk={m.ok} />
           <MisTurnos />
+          <AprobacionHoras jefe />
           <MiHabilitacion />
           <MiSst />
         </div>

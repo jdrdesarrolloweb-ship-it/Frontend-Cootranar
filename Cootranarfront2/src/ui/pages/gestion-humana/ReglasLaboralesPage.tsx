@@ -20,6 +20,8 @@ const OPCIONES: Record<string, { value: string; label: string }[]> = {
   PESV_CAPACITACION_BLOQUEA: [{ value: 'false', label: 'Solo alerta' }, { value: 'true', label: 'Inhabilita al conductor' }],
   PRORROGA_AUTOMATICA: [{ value: 'true', label: 'Registrar sola' }, { value: 'false', label: 'Registrar a mano' }],
   INGRESO_BLOQUEA_TURNO: [{ value: 'true', label: 'No dejar asignar' }, { value: 'false', label: 'Dejar asignar' }],
+  TURNOS_LIMITES_BLOQUEAN: [{ value: 'true', label: 'No dejar programar' }, { value: 'false', label: 'Solo avisar' }],
+  TURNOS_NOMINA_SOLO_APROBADAS: [{ value: 'true', label: 'Solo horas aprobadas' }, { value: 'false', label: 'Todas las horas' }],
 };
 
 /** Reglas laborales con fecha de vigencia y parámetros de política interna. */
@@ -32,6 +34,8 @@ export const ReglasLaboralesPage = () => {
   const reglas = useQuery({ queryKey: ['gh', 'reglas'], queryFn: () => gh.get<ReglaLaboral[]>('/reglas-laborales') });
   const parametros = useQuery({ queryKey: ['gh', 'parametros'], queryFn: () => gh.get<ParametroGh[]>('/parametros') });
   const filas = (reglas.data ?? []).filter((r) => anteriores || r.estado !== 'ANTERIOR');
+  const [anio, setAnio] = useState(Number(hoyCO().slice(0, 4)));
+  const festivos = useQuery({ queryKey: ['gh', 'festivos', anio], queryFn: () => gh.get<{ anio: number; festivos: { fecha: string; dia: string }[] }>('/turnos/festivos', { anio }) });
   const error = reglas.error ?? parametros.error;
   return (
     <Layout>
@@ -61,6 +65,18 @@ export const ReglasLaboralesPage = () => {
             { label: 'Parámetro', render: (p) => p.descripcion },
             { label: 'Valor', align: 'right', render: (p) => <b>{OPCIONES[p.clave]?.find((o) => o.value === p.valor)?.label ?? p.valor}</b> },
           ]} />
+      </Card>
+      <Card>
+        <CardHeader icon="event" title={`Festivos ${anio}`}>
+          <Btn small variant="ghost" icon="chevron_left" onClick={() => setAnio(anio - 1)}>{anio - 1}</Btn>
+          <Btn small variant="ghost" icon="chevron_right" onClick={() => setAnio(anio + 1)}>{anio + 1}</Btn>
+        </CardHeader>
+        <Tabla cargando={festivos.isLoading} filas={festivos.data?.festivos ?? []} clave={(x) => x.fecha} vacio="Sin festivos"
+          columnas={[
+            { label: 'Fecha', render: (x) => <b>{fd(x.fecha)}</b> },
+            { label: 'Día', render: (x) => x.dia },
+          ]} />
+        <p style={{ fontSize: 12, color: '#64748b', margin: '10px 0 0' }}>Festivos de Colombia (Ley 51 de 1983, con traslado al lunes). Las horas trabajadas en estas fechas se liquidan con recargo dominical y festivo.</p>
       </Card>
       {regla && <ReglaModal regla={regla === 'nueva' ? null : regla} onClose={() => setRegla(null)} onOk={(t) => { setRegla(null); m.ok(t); }} />}
       {parametro && <ParametroModal p={parametro} onClose={() => setParametro(null)} onOk={() => { setParametro(null); m.ok('Parámetro actualizado'); }} />}

@@ -63,6 +63,12 @@ import { AprobacionesPage } from '../pages/gestion-humana/AprobacionesPage';
 import { AusentismoPage } from '../pages/gestion-humana/AusentismoPage';
 import { TurnosPage } from '../pages/gestion-humana/TurnosPage';
 import { PesvPage } from '../pages/gestion-humana/PesvPage';
+import { PesvFichaPage } from '../pages/gestion-humana/PesvFichaPage';
+import { PesvEquiposPage } from '../pages/gestion-humana/PesvEquiposPage';
+import { CoberturaPage } from '../pages/gestion-humana/CoberturaPage';
+import { VacacionesSaldosPage } from '../pages/gestion-humana/VacacionesSaldosPage';
+import { AprobacionHorasPage } from '../pages/gestion-humana/AprobacionHorasPage';
+import { AlertasOperacionPage } from '../pages/gestion-humana/AlertasOperacionPage';
 import { SstPage } from '../pages/gestion-humana/SstPage';
 import { ComitesPage } from '../pages/gestion-humana/ComitesPage';
 import { BienestarPage } from '../pages/gestion-humana/BienestarPage';
@@ -182,6 +188,9 @@ export const AppRouter = () => {
             <Route path={ROUTES.GH_PLANTILLAS} element={<PlantillasContratoPage />} />
             <Route path={ROUTES.GH_AUSENTISMO} element={<AusentismoPage />} />
             <Route path={ROUTES.GH_TURNOS} element={<TurnosPage />} />
+            <Route path={ROUTES.GH_VACACIONES} element={<VacacionesSaldosPage />} />
+            <Route path={ROUTES.GH_APROBACION_HORAS} element={<AprobacionHorasPage />} />
+            <Route path={ROUTES.GH_ALERTAS_OPERACION} element={<AlertasOperacionPage />} />
             <Route path={ROUTES.GH_BIENESTAR} element={<BienestarPage />} />
             <Route path={ROUTES.GH_SELECCION} element={<SeleccionPage />} />
             <Route path={ROUTES.GH_TRAMITES} element={<TramitesPage />} />
@@ -203,6 +212,15 @@ export const AppRouter = () => {
           {/* PESV: Operador (despacho) solo ve habilitación/verificación; Líder PESV gestiona bloqueos */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'LIDER_PESV', 'OPERADOR']} />}>
             <Route path={ROUTES.GH_PESV} element={<PesvPage />} />
+          </Route>
+          {/* Ficha y equipos PESV: sin despacho (la ficha muestra datos de salud) */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'LIDER_PESV']} />}>
+            <Route path={ROUTES.GH_PESV_FICHA} element={<PesvFichaPage />} />
+            <Route path={ROUTES.GH_PESV_EQUIPOS} element={<PesvEquiposPage />} />
+          </Route>
+          {/* Cobertura de ausencias: Gestión Humana y despacho */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'GESTION_HUMANA', 'DIRECTOR_GH', 'OPERADOR']} />}>
+            <Route path={ROUTES.GH_COBERTURA} element={<CoberturaPage />} />
           </Route>
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'GESTION_HUMANA', 'DIRECTOR_GH']} />}>
             <Route path={ROUTES.GH_DISCIPLINARIO} element={<DisciplinarioPage />} />

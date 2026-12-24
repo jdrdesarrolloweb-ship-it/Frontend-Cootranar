@@ -16,8 +16,14 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.GH_PLANTILLAS, label: 'Plantillas de documentos', seccion: 'Gestión Humana', icono: 'description' },
   { ruta: ROUTES.GH_APROBACIONES, label: 'Aprobaciones', seccion: 'Gestión Humana', icono: 'fact_check' },
   { ruta: ROUTES.GH_AUSENTISMO, label: 'Ausentismo', seccion: 'Gestión Humana', icono: 'event_busy' },
+  { ruta: ROUTES.GH_VACACIONES, label: 'Saldos de vacaciones', seccion: 'Gestión Humana', icono: 'beach_access' },
+  { ruta: ROUTES.GH_COBERTURA, label: 'Cobertura de ausencias', seccion: 'Gestión Humana', icono: 'person_add' },
   { ruta: ROUTES.GH_TURNOS, label: 'Turnos', seccion: 'Gestión Humana', icono: 'calendar_view_week' },
+  { ruta: ROUTES.GH_APROBACION_HORAS, label: 'Aprobación de horas', seccion: 'Gestión Humana', icono: 'how_to_reg' },
+  { ruta: ROUTES.GH_ALERTAS_OPERACION, label: 'Alertas de operación', seccion: 'Gestión Humana', icono: 'notifications_active' },
   { ruta: ROUTES.GH_PESV, label: 'PESV conductores', seccion: 'Gestión Humana', icono: 'health_and_safety' },
+  { ruta: ROUTES.GH_PESV_FICHA, label: 'Ficha PESV del conductor', seccion: 'Gestión Humana', icono: 'id_card' },
+  { ruta: ROUTES.GH_PESV_EQUIPOS, label: 'Equipos PESV', seccion: 'Gestión Humana', icono: 'biotech' },
   { ruta: ROUTES.GH_SST, label: 'SG-SST', seccion: 'Gestión Humana', icono: 'medical_services' },
   { ruta: ROUTES.GH_COMITES, label: 'Comités', seccion: 'Gestión Humana', icono: 'groups' },
   { ruta: ROUTES.GH_BIENESTAR, label: 'Bienestar y clima', seccion: 'Gestión Humana', icono: 'volunteer_activism' },
@@ -137,6 +143,8 @@ export const TODAS_LAS_RUTAS = CATALOGO_PAGINAS.map((p) => p.ruta);
 const RUTAS_GESTION_HUMANA = [
   ROUTES.GH, ROUTES.GH_EMPLEADOS, ROUTES.GH_CONTRATOS, ROUTES.GH_VENCIMIENTOS, ROUTES.GH_PLANTILLAS, ROUTES.GH_AUSENTISMO,
   ROUTES.GH_TURNOS, ROUTES.GH_PESV, ROUTES.GH_SST, ROUTES.GH_SELECCION,
+  ROUTES.GH_VACACIONES, ROUTES.GH_COBERTURA, ROUTES.GH_APROBACION_HORAS, ROUTES.GH_ALERTAS_OPERACION,
+  ROUTES.GH_PESV_FICHA, ROUTES.GH_PESV_EQUIPOS,
   ROUTES.GH_TRAMITES, ROUTES.GH_DESEMPENO, ROUTES.GH_INDICADORES, ROUTES.GH_ESTRUCTURA,
   ROUTES.GH_COMITES, ROUTES.GH_BIENESTAR, ROUTES.GH_REGLAS,
 ];
@@ -269,7 +277,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
   }
   if (r === 'OPERADOR') {
     // Despacho: verificación PESV de los conductores antes de cada salida
-    return [ROUTES.DASHBOARD, ROUTES.GH_PESV];
+    return [ROUTES.DASHBOARD, ROUTES.GH_PESV, ROUTES.GH_COBERTURA];
   }
   return [];
 }

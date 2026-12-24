@@ -128,11 +128,14 @@ function ExamenModal({ inicial, onClose, onOk }: { inicial: ExamenOcupacional | 
     fechavencimiento: inicial?.fechavencimiento ?? '', entidad: inicial?.entidad ?? '', medico: inicial?.medico ?? '',
     restricciones: inicial?.restricciones ?? '', recomendaciones: inicial?.recomendaciones ?? '',
     observacion: inicial?.observacion ?? '', soporteurl: inicial?.soporteurl ?? (null as string | null),
+    sinnocturno: !!inicial?.sinnocturno, sinconducir: !!inicial?.sinconducir,
+    maxhorasdia: inicial?.maxhorasdia != null ? String(inicial.maxhorasdia) : '', restriccionhasta: inicial?.restriccionhasta?.slice(0, 10) ?? '',
   });
   const set = <K extends keyof typeof f>(k: K) => (v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const conRestriccion = f.concepto === 'APTO_RESTRICCIONES';
   const mut = useMutation({
     mutationFn: () => {
-      const body = { ...f, idempleado: emp?.idempleado, fechavencimiento: f.fechavencimiento || null };
+      const body = { ...f, idempleado: emp?.idempleado, fechavencimiento: f.fechavencimiento || null, maxhorasdia: f.maxhorasdia || null, restriccionhasta: f.restriccionhasta || null };
       return inicial ? gh.put(`/sst/examenes/${inicial.idexamen}`, body) : gh.post('/sst/examenes', body);
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'sst'] }); onOk(inicial ? 'Examen actualizado' : 'Examen registrado'); },
@@ -151,7 +154,20 @@ function ExamenModal({ inicial, onClose, onOk }: { inicial: ExamenOcupacional | 
         <Field label="IPS / Entidad"><Input value={f.entidad} onChange={(e) => set('entidad')(e.target.value)} /></Field>
         <Field label="Médico ocupacional"><Input value={f.medico} onChange={(e) => set('medico')(e.target.value)} /></Field>
       </Grid>
-      <Field label="Restricciones" required={f.concepto === 'APTO_RESTRICCIONES'}><TextoLargo rows={2} value={f.restricciones} onChange={(e) => set('restricciones')(e.target.value)} /></Field>
+      <Field label="Restricciones" required={conRestriccion}><TextoLargo rows={2} value={f.restricciones} onChange={(e) => set('restricciones')(e.target.value)} /></Field>
+      {conRestriccion && (
+        <>
+          <Grid cols={2}>
+            <Field label="Máximo de horas por día"><Input type="number" min={1} max={24} step={0.5} value={f.maxhorasdia} onChange={(e) => set('maxhorasdia')(e.target.value)} /></Field>
+            <Field label="Restricción hasta"><Input type="date" min={f.fecha} value={f.restriccionhasta} onChange={(e) => set('restriccionhasta')(e.target.value)} /></Field>
+          </Grid>
+          <div style={{ display: 'flex', gap: 18, margin: '4px 0 8px' }}>
+            <Check label="No puede trabajar de noche" checked={f.sinnocturno} onChange={set('sinnocturno')} />
+            <Check label="No puede conducir" checked={f.sinconducir} onChange={set('sinconducir')} />
+          </div>
+          <p style={{ fontSize: 12, color: '#64748b', margin: '0 0 8px' }}>Turnos no deja programar lo que estas restricciones impiden mientras estén vigentes.</p>
+        </>
+      )}
       <Field label="Recomendaciones"><TextoLargo rows={2} value={f.recomendaciones} onChange={(e) => set('recomendaciones')(e.target.value)} /></Field>
       <Field label="Soporte (certificado de aptitud)"><SubirArchivo value={f.soporteurl} onChange={set('soporteurl')} idempleado={emp?.idempleado} /></Field>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>

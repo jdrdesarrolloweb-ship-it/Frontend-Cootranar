@@ -8,6 +8,7 @@ import {
   Card, CardHeader, Btn, Tabla, Alerta, Modal, Field, Grid, Badge, useMensaje, Select, Input, TextoLargo, Check, Estado, SubirArchivo, VerArchivo,
   EmpleadoPicker, ConductorSelect, VehiculoPicker, useCatalogos, useConductores, usePuedeGestionar, errorMsg, etiqueta, fd, fh, money, hoyCO, exportarExcel,
 } from './ghUi';
+import type { EquipoPesv } from './PesvEquiposPage';
 
 const TIPOS_EVALUACION = ['EXAMEN_MEDICO', 'PSICOSENSOMETRICO', 'PRUEBA_TEORICA', 'PRUEBA_PRACTICA'];
 const RESULTADOS = ['APTO', 'APTO_RESTRICCIONES', 'NO_APTO'];
@@ -168,15 +169,19 @@ function PruebaModal({ onClose, onOk }: { onClose: () => void; onOk: (t: string)
   const invalidar = useInvalidarPesv();
   const [f, setF] = useState({
     idempleado: '', fechahora: ahora(), tipo: 'ALCOHOL', motivo: 'ALEATORIA', resultado: 'NEGATIVO', valor: '', responsable: '', accion: '',
-    vehiculo: null as { idvehiculo: number | string; placa: string } | null, soporteurl: null as string | null,
+    vehiculo: null as { idvehiculo: number | string; placa: string } | null, soporteurl: null as string | null, idequipo: '', protocolo: '',
   });
   const set = <K extends keyof typeof f>(k: K) => (v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
   const [error, setError] = useState('');
   const positivo = f.resultado === 'POSITIVO';
+  const equipos = useQuery({ queryKey: ['gh', 'pesv', 'equipos', 'activos'], queryFn: () => gh.get<EquipoPesv[]>('/pesv/equipos', { activos: true }) });
+  const deTipo = (equipos.data ?? []).filter((q) => q.activo && q.tipo === f.tipo);
+  const sinEquipo = deTipo.length > 0 && !f.idequipo;
   const guardar = useMutation({
     mutationFn: () => gh.post('/pesv/pruebas', {
       idempleado: Number(f.idempleado), fechahora: f.fechahora, tipo: f.tipo, motivo: f.motivo, resultado: f.resultado, valor: f.valor || null,
       responsable: f.responsable || null, accion: f.accion || null, idvehiculo: f.vehiculo ? Number(f.vehiculo.idvehiculo) : null, soporteurl: f.soporteurl,
+      idequipo: f.idequipo ? Number(f.idequipo) : null, protocolo: f.protocolo || null,
     }),
     onSuccess: () => { invalidar(); onOk(positivo ? 'Prueba positiva registrada: el conductor queda inhabilitado' : 'Prueba registrada'); },
     onError: (e) => setError(errorMsg(e)),
@@ -187,19 +192,28 @@ function PruebaModal({ onClose, onOk }: { onClose: () => void; onOk: (t: string)
       <Grid cols={2}>
         <Field label="Conductor" required><ConductorSelect value={f.idempleado} onChange={set('idempleado')} /></Field>
         <Field label="Fecha y hora" required><Input type="datetime-local" value={f.fechahora} max={ahora()} onChange={(e) => set('fechahora')(e.target.value)} /></Field>
-        <Field label="Prueba" required><Select value={f.tipo} onChange={set('tipo')} opciones={['ALCOHOL', 'SUSTANCIAS']} /></Field>
+        <Field label="Prueba" required><Select value={f.tipo} onChange={(v) => setF((s) => ({ ...s, tipo: v, idequipo: '' }))} opciones={['ALCOHOL', 'SUSTANCIAS']} /></Field>
         <Field label="Motivo" required><Select value={f.motivo} onChange={set('motivo')} opciones={MOTIVOS} /></Field>
         <Field label="Resultado" required><Select value={f.resultado} onChange={set('resultado')} opciones={['NEGATIVO', 'POSITIVO']} /></Field>
         <Field label="Valor / lectura"><Input value={f.valor} maxLength={40} placeholder="Ej. 0,00 mg/L" onChange={(e) => set('valor')(e.target.value)} /></Field>
         <Field label="Bus"><VehiculoPicker value={f.vehiculo as never} onChange={(v) => set('vehiculo')(v)} /></Field>
         <Field label="Responsable de la prueba"><Input value={f.responsable} maxLength={100} onChange={(e) => set('responsable')(e.target.value)} /></Field>
+        <Field label="Equipo" required={deTipo.length > 0}>
+          <Select value={f.idequipo} onChange={set('idequipo')} vacio={deTipo.length ? 'Elija el equipo' : 'Sin equipos registrados'}
+            opciones={deTipo.map((q) => ({ value: String(q.idequipo), label: `${q.nombre} (${q.serie})${q.calibracionVigente ? '' : ' · calibración vencida'}` }))} />
+        </Field>
       </Grid>
       <Field label="Acción tomada" required={positivo} style={{ marginTop: 10 }}>
         <TextoLargo value={f.accion} maxLength={300} placeholder={positivo ? 'Retiro de la operación, remisión a EPS/ARL, notificación…' : ''} onChange={(e) => set('accion')(e.target.value)} />
       </Field>
+      {positivo && (
+        <Field label="Protocolo aplicado" required style={{ marginTop: 10 }}>
+          <TextoLargo value={f.protocolo} maxLength={2000} placeholder="Contraprueba a los 15 minutos, testigo, firma del conductor, remisión…" onChange={(e) => set('protocolo')(e.target.value)} />
+        </Field>
+      )}
       <Field label="Soporte" style={{ marginTop: 10 }}><SubirArchivo value={f.soporteurl} onChange={set('soporteurl')} idempleado={Number(f.idempleado) || undefined} /></Field>
       {positivo && <Alerta msg={{ tipo: 'err', texto: 'Un positivo inhabilita al conductor para despacho y se notifica a Gestión Humana.' }} />}
-      <Pie onClose={onClose} onGuardar={() => { setError(''); guardar.mutate(); }} guardando={guardar.isPending} deshabilitado={!f.idempleado || (positivo && !f.accion.trim())} />
+      <Pie onClose={onClose} onGuardar={() => { setError(''); guardar.mutate(); }} guardando={guardar.isPending} deshabilitado={!f.idempleado || sinEquipo || (positivo && (!f.accion.trim() || !f.protocolo.trim()))} />
     </Modal>
   );
 }

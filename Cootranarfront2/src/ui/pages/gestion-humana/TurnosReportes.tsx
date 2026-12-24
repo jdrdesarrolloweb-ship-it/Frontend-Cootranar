@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { gh, type Categoria, type Cumplimiento, type HorasReporte, type Turno } from '../../../infrastructure/services/gestionHumanaApi';
 import {
-  Card, CardHeader, Btn, Tabla, Alerta, Modal, Field, Grid, Badge, Kpi, useMensaje, Select, Input, Estado, useAreas, usePuedeGestionar, usePlantillas,
+  Card, CardHeader, Btn, Tabla, Alerta, Modal, Field, Grid, Badge, Kpi, useMensaje, Select, Input, Estado, useAreas, useCargos, usePuedeGestionar, usePlantillas, Check,
   errorMsg, etiqueta, fd, fh, hh, money, hoyCO, lunesISO, sumarDiasISO, exportarExcel,
 } from './ghUi';
 
@@ -31,6 +31,7 @@ export function PlantillasTurno() {
           { label: 'Nombre', render: (t) => t.nombre },
           { label: 'Horario', render: (t) => `${t.horainicio} a ${t.horafin}${t.cruzaMedianoche ? ' (día siguiente)' : ''}` },
           { label: 'Descanso', align: 'right', render: (t) => `${t.descansominutos} min` },
+          { label: 'Aplica a', render: (t) => <span style={{ fontSize: 12.5 }}>{t.cargos?.length ? t.cargos.join(', ') : 'Todos los cargos'}</span> },
           { label: 'Horas', align: 'right', render: (t) => hh(t.horas) },
           { label: 'Nocturnas', align: 'right', render: (t) => (t.nocturnas ? hh(t.nocturnas) : '—') },
           { label: 'Estado', render: (t) => <Badge tone={t.activo ? 'green' : 'gray'}>{t.activo ? 'Activo' : 'Inactivo'}</Badge> },
@@ -56,11 +57,13 @@ function PlantillaModal({ t, onClose, onOk }: { t: Turno | null; onClose: () => 
     codigo: t?.codigo ?? '', nombre: t?.nombre ?? '', horainicio: t?.horainicio ?? '06:00', horafin: t?.horafin ?? '14:00',
     descansominutos: String(t?.descansominutos ?? 60), color: t?.color ?? '#0D3B8E',
   });
+  const cargos = useCargos(true);
+  const [idcargos, setIdcargos] = useState<number[]>(t?.idcargos ?? []);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const [error, setError] = useState('');
   const guardar = useMutation({
     mutationFn: () => {
-      const body = { ...f, descansominutos: Number(f.descansominutos) || 0 };
+      const body = { ...f, descansominutos: Number(f.descansominutos) || 0, idcargos };
       return t ? gh.put(`/turnos/plantillas/${t.idturno}`, body) : gh.post('/turnos/plantillas', body);
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['gh', 'turnos', 'plantillas'] }); onOk(`Turno ${f.codigo.toUpperCase()} guardado`); },
@@ -77,6 +80,14 @@ function PlantillaModal({ t, onClose, onOk }: { t: Turno | null; onClose: () => 
         <Field label="Descanso (minutos)"><Input type="number" min={0} max={240} value={f.descansominutos} onChange={(e) => set('descansominutos')(e.target.value)} /></Field>
         <Field label="Color"><Input type="color" value={f.color} onChange={(e) => set('color')(e.target.value)} style={{ height: 38, padding: 2 }} /></Field>
       </Grid>
+      <Field label="Cargos a los que aplica (ninguno marcado = todos)">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', maxHeight: 140, overflowY: 'auto', padding: '6px 2px' }}>
+          {(cargos.data ?? []).map((c) => (
+            <Check key={c.idcargo} label={c.nombre} checked={idcargos.includes(c.idcargo)}
+              onChange={(v) => setIdcargos((x) => (v ? [...x, c.idcargo] : x.filter((y) => y !== c.idcargo)))} />
+          ))}
+        </div>
+      </Field>
       {t && <p style={{ fontSize: 12, color: '#64748b' }}>El cambio aplica a las nuevas asignaciones; lo ya programado conserva su horario.</p>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
         <Btn variant="secondary" onClick={onClose}>Cancelar</Btn>

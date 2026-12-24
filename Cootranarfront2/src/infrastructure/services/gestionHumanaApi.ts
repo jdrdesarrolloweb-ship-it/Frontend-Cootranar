@@ -139,16 +139,17 @@ export interface Catalogos {
 export type Categoria = 'HO' | 'RN' | 'RDDF' | 'RNDF' | 'HED' | 'HEN' | 'HEDDF' | 'HENDF';
 export interface Turno {
   idturno: number; codigo: string; nombre: string; horainicio: string; horafin: string; descansominutos: number; color: string;
-  activo: boolean; horas: number; nocturnas: number; cruzaMedianoche: boolean;
+  activo: boolean; horas: number; nocturnas: number; cruzaMedianoche: boolean; idcargos?: number[]; cargos?: string[];
 }
 export interface Programacion {
   idprogramacion: number; idempleado: number; fecha: string; tipo: 'TURNO' | 'VIAJE' | 'DESCANSO'; idturno: number | null;
   inicio: string | null; fin: string | null; descansominutos: number; idviaje: number | null; lugar: string | null; observacion: string | null;
-  turno: string | null; nombreturno: string | null; color: string | null; horas: number;
+  turno: string | null; nombreturno: string | null; color: string | null; horas: number; publicada?: boolean;
   viaje?: { idviaje: number; codigoviaje: string; ruta: string; placa: string; numeromovil: string | null } | null;
 }
 export interface Malla {
-  desde: string; hasta: string; festivos: string[]; items: Programacion[];
+  desde: string; hasta: string; festivos: string[]; items: Programacion[]; sinPublicar?: number;
+  limites?: { semana: string; jornadaSemanal: number; maxExtraSemana: number }[];
   empleados: { idempleado: number; nombrecompleto: string; documento: string; cargo: string | null; area: string | null; estado: string; esconductor: boolean }[];
   ausencias: { idausencia: number; idempleado: number; tipo: string; nombretipo: string; estado: 'APROBADA' | 'SOLICITADA'; fechainicio: string; fechafin: string }[];
 }
@@ -282,6 +283,7 @@ export interface ExamenOcupacional {
   restricciones: string | null; recomendaciones: string | null; fechavencimiento: string | null;
   entidad: string | null; medico: string | null; soporteurl: string | null; observacion: string | null;
   empleado: string; documento: string; cargo: string | null; estadoempleado: string; ultimo: boolean;
+  sinnocturno?: boolean; sinconducir?: boolean; maxhorasdia?: number | string | null; restriccionhasta?: string | null;
 }
 export interface AlertaExamen {
   idempleado: number; empleado: string; cargo: string | null; estado: string; fechavencimiento?: string; detalle: string;
