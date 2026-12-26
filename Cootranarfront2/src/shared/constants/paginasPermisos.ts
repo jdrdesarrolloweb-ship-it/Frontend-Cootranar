@@ -227,6 +227,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_TESORERIA,
       ROUTES.CONT_CONCILIACION,
       ROUTES.CONT_CARTERA,
+      ROUTES.CONT_APORTES,
       ROUTES.CONT_CAJA_MENOR_NIIF,
       ROUTES.CONT_FACTURAS,
       ROUTES.CONT_ESTADOS,
