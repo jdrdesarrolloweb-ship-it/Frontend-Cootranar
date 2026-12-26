@@ -6,41 +6,48 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { ROUTES } from '../../../shared/constants';
 import {
   Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, GuiaFlujo, Kpi, Modal, Tabla, Tabs, Valor, exportarExcel,
-  hoyCO, inicioMes, inputStyle, money, useMensaje, usePermisosContables, useTabUrl,
+  hoyCO, inicioMes, inputStyle, money, pedirMotivo, useMensaje, usePermisosContables, useTabUrl,
 } from './contUi';
 
-type Tab = 'bancos' | 'conciliacion' | 'cxp' | 'cxc';
-const TABS_TESORERIA: readonly Tab[] = ['bancos', 'conciliacion', 'cxp', 'cxc'];
+type Tab = 'bancos' | 'cxp';
+const TABS_TESORERIA: readonly Tab[] = ['bancos', 'cxp'];
+const BANNER_TESORERIA = 'Solo Tesorería, Contador o Administrador pueden crear cuentas bancarias, conciliar extractos o ejecutar pagos CxP.';
+
+/** Conciliación bancaria en su propia página: emparejar extracto contra libros y aprobar el mes (requisito del cierre). */
+export const ConciliacionBancariaPage = () => {
+  const { puedeTesoreria } = usePermisosContables();
+  return <Layout>{!puedeTesoreria && <BannerSoloLectura motivo={BANNER_TESORERIA} />}<Conciliacion /></Layout>;
+};
+
+/** Cartera (CxC) en su propia página. */
+export const CarteraPage = () => <Layout><Cartera /></Layout>;
 
 export const TesoreriaPage = () => {
   const [tab, setTab] = useTabUrl<Tab>('bancos', TABS_TESORERIA);
   const { puedeTesoreria } = usePermisosContables();
   return (
     <Layout>
-      {!puedeTesoreria && <BannerSoloLectura motivo="Solo Tesorería, Contador o Administrador pueden crear cuentas bancarias, conciliar extractos o ejecutar pagos CxP." />}
+      {!puedeTesoreria && <BannerSoloLectura motivo={BANNER_TESORERIA} />}
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'bancos', label: 'Bancos y transferencias', icon: 'account_balance' },
-        { id: 'conciliacion', label: 'Conciliación bancaria', icon: 'fact_check' },
         { id: 'cxp', label: 'Cuentas por pagar', icon: 'request_quote' },
-        { id: 'cxc', label: 'Cartera (CxC)', icon: 'credit_score' },
       ]} />
       <GuiaFlujo
         titulo="Tesorería"
         pasos={[
           { n: 1, texto: 'Cuentas bancarias', onClick: () => setTab('bancos') },
-          { n: 2, texto: 'Importar y conciliar extracto', onClick: () => setTab('conciliacion') },
+          { n: 2, texto: 'Importar y conciliar extracto', to: ROUTES.CONT_CONCILIACION },
           { n: 3, texto: 'Pagar proveedores (CxP)', onClick: () => setTab('cxp') },
         ]}
         acciones={[
+          { label: 'Cartera (CxC)', to: ROUTES.CONT_CARTERA, icon: 'credit_score' },
           { label: 'Caja menor', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=cajamenor`, icon: 'payments' },
           { label: 'Deterioro y planes NIIF', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=deterioro`, icon: 'trending_down' },
           { label: 'Sucursales', to: `${ROUTES.CONT_CAJA_MENOR_NIIF}?tab=sucursales`, icon: 'store' },
         ]}
       />
       {tab === 'bancos' && <Bancos />}
-      {tab === 'conciliacion' && <Conciliacion />}
       {tab === 'cxp' && <CuentasPorPagar />}
-      {tab === 'cxc' && <Cartera />}
     </Layout>
   );
 };
@@ -117,7 +124,7 @@ function Bancos() {
 function Conciliacion() {
   const qc = useQueryClient();
   const m = useMensaje();
-  const { puedeTesoreria } = usePermisosContables();
+  const { puedeTesoreria, puedeContabilizar } = usePermisosContables();
   const bancos = useBancos();
   const [id, setId] = useState<number | null>(null);
   const [desde, setDesde] = useState(inicioMes());
@@ -135,6 +142,27 @@ function Conciliacion() {
   });
   const auto = useMutation({ mutationFn: () => cont.post(`/bancos/${idb}/conciliacion/auto`, { desde, hasta }), onSuccess: (r: any) => { m.ok(`${r.pares} partida(s) conciliadas automáticamente`); refrescar(); }, onError: (e) => m.err(e) });
   const manual = useMutation({ mutationFn: ({ idlinea, idmovimiento }: { idlinea: number; idmovimiento: number | null }) => cont.patch(`/extractos/${idlinea}/conciliar`, { idmovimiento }), onSuccess: () => { setSelLinea(null); refrescar(); }, onError: (e) => m.err(e) });
+  // Aprobación del mes de la fecha final: queda la foto de saldos y partidas pendientes, y el cierre la exige.
+  const anioMes = { anio: Number(hasta.slice(0, 4)), mes: Number(hasta.slice(5, 7)) };
+  const mesQ = useQuery({ queryKey: ['cont', 'conciliacion-mes', anioMes.anio, anioMes.mes], queryFn: () => cont.get<any[]>('/conciliaciones', anioMes) });
+  const delMes = (mesQ.data ?? []).find((c: any) => c.idcuentabancaria === idb);
+  const aprobar = useMutation({
+    mutationFn: () => {
+      const obs = window.prompt('Observación de la conciliación del mes (obligatoria si quedan partidas sin emparejar):');
+      if (obs === null) return Promise.resolve(null);
+      return cont.post(`/bancos/${idb}/conciliacion/aprobar`, { ...anioMes, observacion: obs.trim() || undefined });
+    },
+    onSuccess: (r) => { if (r) { m.ok('Conciliación del mes aprobada'); refrescar(); } },
+    onError: (e) => m.err(e),
+  });
+  const anular = useMutation({
+    mutationFn: (idconciliacion: number) => {
+      const motivo = pedirMotivo('anular la aprobación de la conciliación');
+      return motivo ? cont.patch(`/conciliaciones/${idconciliacion}/anular`, { motivo }) : Promise.resolve(null);
+    },
+    onSuccess: (r) => { if (r) { m.ok('Aprobación anulada'); refrescar(); } },
+    onError: (e) => m.err(e),
+  });
   const contabilizar = useMutation({ mutationFn: () => cont.post(`/extractos/${contra!.idlinea}/contabilizar`, { idcuentacontra: contra!.idcuenta }), onSuccess: () => { m.ok('Partida contabilizada y conciliada'); setContra(null); refrescar(); }, onError: (e) => m.err(e) });
   const d = q.data;
   return (
@@ -155,6 +183,16 @@ function Conciliacion() {
               <Kpi label="Saldo en libros" valor={money(d.saldoLibros)} /><Kpi label="Saldo extracto" valor={money(d.saldoExtracto)} />
               <Kpi label="Diferencia" valor={money(d.saldoLibros - d.saldoExtracto)} tono={d.saldoLibros === d.saldoExtracto ? '#15803d' : '#b91c1c'} />
               <Kpi label="Pendientes extracto / libros" valor={`${d.pendientesExtracto} / ${d.pendientesLibros}`} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 12px', marginBottom: 12, borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 13 }}>
+              <b>Conciliación de {String(anioMes.mes).padStart(2, '0')}/{anioMes.anio}:</b>
+              {delMes?.estado === 'APROBADA'
+                ? <><Badge tone="green">Aprobada</Badge><span style={{ color: '#64748b' }}>{delMes.conciliacion?.observacion ?? ''}</span>
+                    {puedeContabilizar && <Btn small variant="ghost" icon="undo" disabled={anular.isPending} onClick={() => anular.mutate(delMes.conciliacion.idconciliacion)}>Anular aprobación</Btn>}</>
+                : delMes
+                  ? <><Badge tone="amber">Sin aprobar</Badge><span style={{ color: '#64748b' }}>El cierre del mes la exige.</span>
+                      {puedeContabilizar && <Btn small icon="verified" disabled={aprobar.isPending} onClick={() => aprobar.mutate()}>Aprobar conciliación del mes</Btn>}</>
+                  : <span style={{ color: '#64748b' }}>La cuenta no tiene movimientos contables en el mes.</span>}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
               <div style={{ flex: '1 1 420px', minWidth: 0 }}>

@@ -4,7 +4,7 @@ import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import {
   Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, FiltroFechas, Grid, Kpi, Modal, Tabla, Valor,
-  Tabs, useCuentasMovimiento, usePermisosContables, useTabUrl, escHtml, exportarExcel, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
+  useCuentasMovimiento, usePermisosContables, escHtml, exportarExcel, hoyCO, imprimirDocumento, inicioMes, inputStyle, money, pedirMotivo, tablaHtml, useMensaje,
 } from './contUi';
 import { CargosSocio, ConceptosCargo, Expresos, ProducidoAgencias, Traslados } from './ExtractoBusesPanels';
 import { AportesSociales } from './AportesSociales';
@@ -27,18 +27,9 @@ export const CargosSocioPage = () => <Layout><CargosSocio /></Layout>;
 export const ExpresosPage = () => <Layout><Expresos /></Layout>;
 export const TrasladosRecaudoPage = () => <Layout><Traslados /></Layout>;
 export const ProducidoAgenciasPage = () => <Layout><ProducidoAgencias /></Layout>;
-export const ExtractosSociosPage = () => {
-  const [tab, setTab] = useTabUrl<'extractos' | 'aportes'>('extractos', ['extractos', 'aportes']);
-  return (
-    <Layout>
-      <Tabs value={tab} onChange={setTab} tabs={[
-        { id: 'extractos', label: 'Extractos de socios', icon: 'description' },
-        { id: 'aportes', label: 'Aportes sociales', icon: 'savings' },
-      ]} />
-      {tab === 'extractos' ? <Extractos /> : <AportesSociales />}
-    </Layout>
-  );
-};
+export const ExtractosSociosPage = () => <Layout><Extractos /></Layout>;
+/** Aportes sociales (capital de los asociados) en su propia página. */
+export const AportesSocialesPage = () => <Layout><AportesSociales /></Layout>;
 export const VehiculosSociosPage = () => <Layout><Vehiculos /></Layout>;
 export const ConceptosExtractoPage = () => <Layout><Conceptos /></Layout>;
 

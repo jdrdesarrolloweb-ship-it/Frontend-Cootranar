@@ -108,6 +108,8 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
 
   // Tesorería
   { ruta: ROUTES.CONT_TESORERIA, label: 'Bancos y CxP', seccion: 'Tesorería', icono: 'account_balance_wallet' },
+  { ruta: ROUTES.CONT_CONCILIACION, label: 'Conciliación bancaria', seccion: 'Tesorería', icono: 'fact_check' },
+  { ruta: ROUTES.CONT_CARTERA, label: 'Cartera (CxC)', seccion: 'Tesorería', icono: 'credit_score' },
   { ruta: ROUTES.CONT_CAJA_MENOR_NIIF, label: 'Caja menor, NIIF y sedes', seccion: 'Tesorería', icono: 'payments' },
   { ruta: ROUTES.TRAZABILIDAD_PAGOS, label: 'Trazabilidad Pagos', seccion: 'Tesorería', icono: 'timeline' },
 
@@ -116,23 +118,33 @@ export const CATALOGO_PAGINAS: PaginaPermiso[] = [
   { ruta: ROUTES.CONT_COMPROBANTES, label: 'Comprobantes', seccion: 'Contabilidad', icono: 'receipt_long' },
   { ruta: ROUTES.CONT_FACTURAS, label: 'Facturación electrónica', seccion: 'Contabilidad', icono: 'receipt' },
   { ruta: ROUTES.CONT_INTEGRACIONES, label: 'Integraciones', seccion: 'Contabilidad', icono: 'sync' },
+  { ruta: ROUTES.CONT_SIN_CONTABILIZAR, label: 'Documentos sin contabilizar', seccion: 'Contabilidad', icono: 'pending_actions' },
   { ruta: ROUTES.CONT_LIBROS, label: 'Libros contables', seccion: 'Contabilidad', icono: 'menu_book' },
   { ruta: ROUTES.CONT_ESTADOS, label: 'Estados financieros', seccion: 'Contabilidad', icono: 'account_balance' },
   { ruta: ROUTES.CONT_IMPUESTOS, label: 'Impuestos y UVT', seccion: 'Contabilidad', icono: 'percent' },
+  { ruta: ROUTES.CONT_EXOGENA, label: 'Información exógena', seccion: 'Contabilidad', icono: 'description' },
   { ruta: ROUTES.CONT_NOMINA, label: 'Nómina, PILA y DIAN', seccion: 'Contabilidad', icono: 'badge' },
   { ruta: ROUTES.CONT_ACTIVOS, label: 'Activos fijos y diferidos', seccion: 'Contabilidad', icono: 'inventory_2' },
   { ruta: ROUTES.CONT_PRESUPUESTOS, label: 'Presupuestos', seccion: 'Contabilidad', icono: 'savings' },
   { ruta: ROUTES.CONT_FLOTA, label: 'Mantenimiento y rodamiento', seccion: 'Contabilidad', icono: 'build' },
   { ruta: ROUTES.CONT_EDS, label: 'Estación de combustible (EDS)', seccion: 'Contabilidad', icono: 'local_gas_station' },
   { ruta: ROUTES.CONT_CUENTAS, label: 'Plan de cuentas (PUC)', seccion: 'Contabilidad', icono: 'account_tree' },
+  { ruta: ROUTES.CONT_CENTROS, label: 'Centros de costo', seccion: 'Contabilidad', icono: 'hub' },
   { ruta: ROUTES.CONT_TERCEROS, label: 'Terceros', seccion: 'Contabilidad', icono: 'groups' },
   { ruta: ROUTES.CONT_CONFIGURACION, label: 'Configuración y cierre', seccion: 'Contabilidad', icono: 'settings' },
+  { ruta: ROUTES.CONT_ENCOMIENDAS, label: 'Encomiendas', seccion: 'Contabilidad', icono: 'package_2' },
   { ruta: ROUTES.CONT_LIQUIDACIONES, label: 'Extractos por bus', seccion: 'Contabilidad', icono: 'request_quote' },
   { ruta: ROUTES.CONT_EXT_CARGOS, label: 'Cargos al socio', seccion: 'Contabilidad', icono: 'receipt_long' },
   { ruta: ROUTES.CONT_EXT_EXPRESOS, label: 'Expresos', seccion: 'Contabilidad', icono: 'airport_shuttle' },
   { ruta: ROUTES.CONT_EXT_TRASLADOS, label: 'Traslados de recaudo', seccion: 'Contabilidad', icono: 'swap_horiz' },
   { ruta: ROUTES.CONT_EXT_AGENCIAS, label: 'Producido por agencia', seccion: 'Contabilidad', icono: 'storefront' },
   { ruta: ROUTES.CONT_EXT_SOCIOS, label: 'Extractos de socios', seccion: 'Contabilidad', icono: 'contact_page' },
+  { ruta: ROUTES.CONT_APORTES, label: 'Aportes sociales', seccion: 'Contabilidad', icono: 'savings' },
+
+  // Revisoría fiscal
+  { ruta: ROUTES.CONT_REV_EXCEPCIONES, label: 'Excepciones', seccion: 'Revisoría fiscal', icono: 'rule' },
+  { ruta: ROUTES.CONT_REV_HALLAZGOS, label: 'Hallazgos', seccion: 'Revisoría fiscal', icono: 'find_in_page' },
+  { ruta: ROUTES.CONT_REV_INTEGRIDAD, label: 'Integridad y cierres', seccion: 'Revisoría fiscal', icono: 'fact_check' },
   { ruta: ROUTES.CONT_EXT_VEHICULOS, label: 'Vehículos propios y de socios', seccion: 'Contabilidad', icono: 'directions_bus' },
   { ruta: ROUTES.CONT_EXT_CONCEPTOS, label: 'Descuentos y cargos', seccion: 'Contabilidad', icono: 'tune' },
 
@@ -213,6 +225,8 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CAJA,
       ROUTES.TRAZABILIDAD_PAGOS,
       ROUTES.CONT_TESORERIA,
+      ROUTES.CONT_CONCILIACION,
+      ROUTES.CONT_CARTERA,
       ROUTES.CONT_CAJA_MENOR_NIIF,
       ROUTES.CONT_FACTURAS,
       ROUTES.CONT_ESTADOS,
@@ -226,8 +240,10 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT,
       ROUTES.CONT_COMPROBANTES,
       ROUTES.CONT_FACTURAS,
+      ROUTES.CONT_SIN_CONTABILIZAR,
       ROUTES.CONT_LIBROS,
       ROUTES.CONT_TERCEROS,
+      ROUTES.CONT_CENTROS,
     ];
   }
   if (r === 'REVISOR_FISCAL') {
@@ -243,6 +259,15 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_IMPUESTOS,
       ROUTES.CONT_CUENTAS,
       ROUTES.CONT_TERCEROS,
+      ROUTES.CONT_CENTROS,
+      ROUTES.CONT_EXOGENA,
+      ROUTES.CONT_CONCILIACION,
+      ROUTES.CONT_SIN_CONTABILIZAR,
+      ROUTES.CONT_ENCOMIENDAS,
+      ROUTES.CONT_CONFIGURACION,
+      ROUTES.CONT_REV_EXCEPCIONES,
+      ROUTES.CONT_REV_HALLAZGOS,
+      ROUTES.CONT_REV_INTEGRIDAD,
       ROUTES.AUDITORIA,
     ];
   }

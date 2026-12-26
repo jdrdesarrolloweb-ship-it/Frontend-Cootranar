@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../../components/layout/Layout';
 import { cont } from '../../../infrastructure/services/contabilidadApi';
 import { ROUTES } from '../../../shared/constants';
-import { Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, Grid, GuiaFlujo, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, useMensaje, usePermisosContables, useTabUrl } from './contUi';
+import { Alerta, Badge, BannerSoloLectura, Btn, Card, CardHeader, CuentaSelect, Field, Grid, GuiaFlujo, MESES, Modal, Paginador, Tabla, Tabs, Valor, fecha, hoyCO, inputStyle, money, pedirMotivo, useMensaje, usePermisosContables, useTabUrl } from './contUi';
 import { TiposComprobante } from './ComplementosContables';
 import { ResolucionesPanel, UnificarPanel } from './HerramientasContables';
+import { AsistenteCierre, BitacoraPeriodo, nombrePeriodo } from './CierreMensual';
 
 type Tab = 'periodos' | 'empresa' | 'parametros' | 'tipos' | 'resoluciones' | 'unificar' | 'usuarios' | 'auditoria';
 const TABS_CONFIG: readonly Tab[] = ['periodos', 'empresa', 'parametros', 'tipos', 'resoluciones', 'unificar', 'usuarios', 'auditoria'];
@@ -52,14 +53,24 @@ export const ConfiguracionContablePage = () => {
 function Periodos({ admin }: { admin: boolean }) {
   const qc = useQueryClient();
   const m = useMensaje();
-  const { puedeContabilizar } = usePermisosContables();
+  const { puedeContabilizar, esRevisor } = usePermisosContables();
   const [anio, setAnio] = useState(Number(hoyCO().slice(0, 4)));
+  const [asistente, setAsistente] = useState<any | null>(null);
+  const [bitacora, setBitacora] = useState<any | null>(null);
   const q = useQuery({ queryKey: ['cont', 'periodos', anio], queryFn: () => cont.get<any[]>('/periodos', { anio }) });
   const inv = () => qc.invalidateQueries({ queryKey: ['cont'] });
   const accion = useMutation({
-    mutationFn: ({ id, que }: { id: number; que: 'cerrar' | 'reabrir' }) => cont.patch(`/periodos/${id}/${que}`),
-    onSuccess: (_r, v) => { m.ok(v.que === 'cerrar' ? 'Período cerrado: ya no admite registros' : 'Período reabierto'); inv(); }, onError: (e) => m.err(e),
+    mutationFn: ({ id, que, body }: { id: number; que: 'reabrir' | 'visto-bueno'; body: Record<string, string> }) => cont.patch(`/periodos/${id}/${que}`, body),
+    onSuccess: (_r, v) => { m.ok(v.que === 'reabrir' ? 'Período reabierto: se avisó al revisor fiscal' : 'Visto bueno registrado'); inv(); }, onError: (e) => m.err(e),
   });
+  const reabrir = (p: any) => {
+    const motivo = pedirMotivo(`reabrir ${nombrePeriodo(p)} (se avisa al revisor fiscal)`);
+    if (motivo) accion.mutate({ id: p.idperiodo, que: 'reabrir', body: { motivo } });
+  };
+  const vistoBueno = (p: any) => {
+    const obs = window.prompt(`Visto bueno del cierre de ${nombrePeriodo(p)}. Observación (opcional):`);
+    if (obs !== null) accion.mutate({ id: p.idperiodo, que: 'visto-bueno', body: obs.trim() ? { observacion: obs.trim() } : {} });
+  };
   const crear = useMutation({ mutationFn: () => cont.post('/periodos/anio', { anio }), onSuccess: () => { m.ok('Períodos del año creados'); inv(); }, onError: (e) => m.err(e) });
   const cierre = useMutation({
     mutationFn: () => cont.post('/cierre-ejercicio', { anio }),
@@ -81,11 +92,23 @@ function Periodos({ admin }: { admin: boolean }) {
           { label: 'Estado', render: (p: any) => <Badge tone={p.estado === 'ABIERTO' ? 'green' : 'gray'}>{p.estado}</Badge> },
           { label: 'Pendientes', render: (p: any) => (p.eventospendientes || p.borradores ? <Badge tone="amber">{p.eventospendientes} eventos · {p.borradores} borradores</Badge> : '—') },
           { label: 'Cierre', render: (p: any) => (p.fechacierre ? `${fecha(p.fechacierre)} · ${p.cerradopornombre ?? ''}` : '—') },
-          { label: '', render: (p: any) => p.estado === 'ABIERTO'
-            ? (puedeContabilizar ? <Btn small variant="secondary" icon="lock" onClick={() => { if (window.confirm(`¿Cerrar ${MESES[p.mes - 1]} ${p.anio}? No se podrán registrar más comprobantes con esa fecha.`)) accion.mutate({ id: p.idperiodo, que: 'cerrar' }); }}>Cerrar</Btn> : null)
-            : admin && <Btn small variant="ghost" icon="lock_open" onClick={() => accion.mutate({ id: p.idperiodo, que: 'reabrir' })}>Reabrir</Btn> },
+          { label: 'Revisor fiscal', render: (p: any) => (p.estado !== 'CERRADO' ? '—'
+            : p.fechavistobueno ? <Badge tone="blue">Visto bueno {fecha(p.fechavistobueno, false)}</Badge>
+              : esRevisor ? <Btn small icon="verified" disabled={accion.isPending} onClick={() => vistoBueno(p)}>Dar visto bueno</Btn>
+                : <Badge tone="amber">Pendiente</Badge>) },
+          { label: '', align: 'right', render: (p: any) => (
+            <span style={{ display: 'inline-flex', gap: 6 }}>
+              {p.estado === 'ABIERTO'
+                ? <Btn small variant="secondary" icon="checklist" onClick={() => setAsistente(p)}>{puedeContabilizar ? 'Cerrar' : 'Revisar cierre'}</Btn>
+                : admin && <Btn small variant="ghost" icon="lock_open" disabled={accion.isPending} onClick={() => reabrir(p)}>Reabrir</Btn>}
+              <Btn small variant="ghost" icon="history" title="Bitácora del período" onClick={() => setBitacora(p)} />
+            </span>
+          ) },
         ]} />
       </Card>
+      {asistente && <AsistenteCierre periodo={asistente} esAdmin={admin} onClose={() => setAsistente(null)}
+        onCerrado={(r: any) => { setAsistente(null); m.ok(r?.forzado ? `${nombrePeriodo(asistente)} cerrado con pendientes: quedó en la bitácora` : `${nombrePeriodo(asistente)} cerrado: ya no admite registros`); inv(); }} />}
+      {bitacora && <BitacoraPeriodo periodo={bitacora} onClose={() => setBitacora(null)} />}
       {distribuir && <DistribucionExcedentes anio={anio} admin={admin} onClose={() => setDistribuir(false)} onOk={(r) => { m.ok(`Aplicación registrada (${r.comprobante})`); setDistribuir(false); inv(); }} />}
     </>
   );

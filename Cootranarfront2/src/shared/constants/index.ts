@@ -74,6 +74,17 @@ export const ROUTES = {
   CONT_EXT_SOCIOS: '/contabilidad/extractos/socios',
   CONT_EXT_VEHICULOS: '/contabilidad/extractos/vehiculos',
   CONT_EXT_CONCEPTOS: '/contabilidad/extractos/descuentos-y-cargos',
+  // Páginas propias (antes pestañas) y módulos de cierre, revisoría y encomiendas
+  CONT_CONCILIACION: '/contabilidad/conciliacion-bancaria',
+  CONT_CARTERA: '/contabilidad/cartera',
+  CONT_CENTROS: '/contabilidad/centros-de-costo',
+  CONT_EXOGENA: '/contabilidad/exogena',
+  CONT_APORTES: '/contabilidad/aportes-sociales',
+  CONT_SIN_CONTABILIZAR: '/contabilidad/documentos-sin-contabilizar',
+  CONT_ENCOMIENDAS: '/contabilidad/encomiendas',
+  CONT_REV_EXCEPCIONES: '/contabilidad/revisoria/excepciones',
+  CONT_REV_HALLAZGOS: '/contabilidad/revisoria/hallazgos',
+  CONT_REV_INTEGRIDAD: '/contabilidad/revisoria/integridad',
   // Gestión Humana (ms-gestion-humana)
   GH: '/gestion-humana',
   GH_ESTRUCTURA: '/gestion-humana/estructura',

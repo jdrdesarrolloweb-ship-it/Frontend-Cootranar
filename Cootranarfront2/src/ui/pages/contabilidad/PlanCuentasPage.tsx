@@ -8,8 +8,11 @@ import {
 } from './contUi';
 import { NivelesPucPanel } from './HerramientasContables';
 
-type TabPuc = 'puc' | 'conceptos' | 'centros' | 'niveles';
-const TABS_PUC: readonly TabPuc[] = ['puc', 'conceptos', 'centros', 'niveles'];
+type TabPuc = 'puc' | 'conceptos' | 'niveles';
+const TABS_PUC: readonly TabPuc[] = ['puc', 'conceptos', 'niveles'];
+
+/** Centros de costo en su propia página (vehículo, agencia, punto de venta, estación, área). */
+export const CentrosCostoPage = () => <Layout><Centros /></Layout>;
 
 export const PlanCuentasPage = () => {
   const [tab, setTab] = useTabUrl<TabPuc>('puc', TABS_PUC);
@@ -18,12 +21,10 @@ export const PlanCuentasPage = () => {
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'puc', label: 'Plan de cuentas', icon: 'account_tree' },
         { id: 'conceptos', label: 'Cuentas por operación', icon: 'tune' },
-        { id: 'centros', label: 'Centros de costo', icon: 'hub' },
         { id: 'niveles', label: 'Niveles del PUC', icon: 'stacked_bar_chart' },
       ]} />
       {tab === 'puc' && <Puc />}
       {tab === 'conceptos' && <Conceptos />}
-      {tab === 'centros' && <Centros />}
       {tab === 'niveles' && <NivelesPucPanel />}
     </Layout>
   );

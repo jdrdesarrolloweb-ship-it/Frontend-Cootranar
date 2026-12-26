@@ -11,8 +11,11 @@ import {
 import { RentaPanel } from './ComplementosContables';
 import { ReasignarBasesPanel } from './HerramientasContables';
 
-type Tab = 'config' | 'iva' | 'retenciones' | 'exogena' | 'ica' | 'renta' | 'bases';
-const TABS_IMPUESTOS: readonly Tab[] = ['iva', 'retenciones', 'exogena', 'ica', 'renta', 'bases', 'config'];
+type Tab = 'config' | 'iva' | 'retenciones' | 'ica' | 'renta' | 'bases';
+const TABS_IMPUESTOS: readonly Tab[] = ['iva', 'retenciones', 'ica', 'renta', 'bases', 'config'];
+
+/** Información exógena (medios magnéticos DIAN) en su propia página. */
+export const ExogenaPage = () => <Layout><Exogena /></Layout>;
 
 export const ImpuestosPage = () => {
   const [tab, setTab] = useTabUrl<Tab>('iva', TABS_IMPUESTOS);
@@ -20,7 +23,7 @@ export const ImpuestosPage = () => {
     <Layout>
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'iva', label: 'IVA', icon: 'percent' }, { id: 'retenciones', label: 'Retenciones y certificados', icon: 'receipt' },
-        { id: 'exogena', label: 'Información exógena', icon: 'description' }, { id: 'ica', label: 'ICA', icon: 'location_city' },
+        { id: 'ica', label: 'ICA', icon: 'location_city' },
         { id: 'renta', label: 'Impuesto de renta', icon: 'account_balance' },
         { id: 'bases', label: 'Reasignar bases', icon: 'calculate' },
         { id: 'config', label: 'UVT y tarifas', icon: 'settings' },
@@ -30,7 +33,8 @@ export const ImpuestosPage = () => {
         pasos={[
           { n: 1, texto: 'Registrar UVT y tarifas', onClick: () => setTab('config') },
           { n: 2, texto: 'Revisar IVA y Retenciones', onClick: () => setTab('iva') },
-          { n: 3, texto: 'Generar Exógena / Renta RTE', onClick: () => setTab('exogena') },
+          { n: 3, texto: 'Generar exógena', to: ROUTES.CONT_EXOGENA },
+          { n: 4, texto: 'Renta RTE', onClick: () => setTab('renta') },
         ]}
         acciones={[
           { label: 'Facturación electrónica', to: ROUTES.CONT_FACTURAS, icon: 'receipt' },
@@ -40,7 +44,6 @@ export const ImpuestosPage = () => {
       <p style={{ fontSize: 12, color: '#64748b', marginTop: -6 }}>Informes de apoyo para las declaraciones. Deben ser revisados por el contador frente a las especificaciones vigentes de la DIAN y del municipio.</p>
       {tab === 'iva' && <Iva />}
       {tab === 'retenciones' && <Retenciones />}
-      {tab === 'exogena' && <Exogena />}
       {tab === 'ica' && <Ica />}
       {tab === 'renta' && <RentaPanel />}
       {tab === 'bases' && <ReasignarBasesPanel />}

@@ -31,10 +31,13 @@ import { ContabilidadDashboardPage } from '../pages/contabilidad/ContabilidadDas
 import { ComprobantesPage } from '../pages/contabilidad/ComprobantesPage';
 import { LibrosPage } from '../pages/contabilidad/LibrosPage';
 import { EstadosFinancierosPage } from '../pages/contabilidad/EstadosFinancierosPage';
-import { PlanCuentasPage } from '../pages/contabilidad/PlanCuentasPage';
+import { PlanCuentasPage, CentrosCostoPage } from '../pages/contabilidad/PlanCuentasPage';
+import { DocumentosSinContabilizarPage } from '../pages/contabilidad/DocumentosSinContabilizarPage';
+import { EncomiendasContablesPage } from '../pages/contabilidad/EncomiendasContablesPage';
+import { RevisoriaExcepcionesPage, RevisoriaHallazgosPage, RevisoriaIntegridadPage } from '../pages/contabilidad/RevisoriaPages';
 import { TercerosPage } from '../pages/contabilidad/TercerosPage';
-import { TesoreriaPage } from '../pages/contabilidad/TesoreriaPage';
-import { ImpuestosPage } from '../pages/contabilidad/ImpuestosPage';
+import { TesoreriaPage, ConciliacionBancariaPage, CarteraPage } from '../pages/contabilidad/TesoreriaPage';
+import { ImpuestosPage, ExogenaPage } from '../pages/contabilidad/ImpuestosPage';
 import { ActivosPage, PresupuestosPage, NominaPage } from '../pages/contabilidad/GestionContablePages';
 import { TesoreriaNiifPage } from '../pages/contabilidad/TesoreriaNiifPage';
 import { FlotaPage } from '../pages/contabilidad/FlotaPage';
@@ -43,7 +46,7 @@ import { IntegracionesPage } from '../pages/contabilidad/IntegracionesPage';
 import { ConfiguracionContablePage } from '../pages/contabilidad/ConfiguracionContablePage';
 import { FacturasElectronicasPage } from '../pages/contabilidad/FacturasElectronicasPage';
 import {
-  LiquidacionPropietariosPage, CargosSocioPage, ExpresosPage, TrasladosRecaudoPage, ProducidoAgenciasPage, ExtractosSociosPage,
+  LiquidacionPropietariosPage, CargosSocioPage, ExpresosPage, TrasladosRecaudoPage, ProducidoAgenciasPage, ExtractosSociosPage, AportesSocialesPage,
   VehiculosSociosPage, ConceptosExtractoPage,
 } from '../pages/contabilidad/LiquidacionPropietariosPage';
 import { OficinasEncomiendasPage } from '../pages/oficinas-encomiendas/OficinasEncomiendasPage';
@@ -162,6 +165,9 @@ export const AppRouter = () => {
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
             <Route path={ROUTES.CONT_TESORERIA} element={<TesoreriaPage />} />
+            <Route path={ROUTES.CONT_CONCILIACION} element={<ConciliacionBancariaPage />} />
+            <Route path={ROUTES.CONT_CARTERA} element={<CarteraPage />} />
+            <Route path={ROUTES.CONT_APORTES} element={<AportesSocialesPage />} />
             <Route path={ROUTES.CONT_CAJA_MENOR_NIIF} element={<TesoreriaNiifPage />} />
             <Route path={ROUTES.CONT_FACTURAS} element={<FacturasElectronicasPage />} />
             <Route path={ROUTES.CONT_LIQUIDACIONES} element={<LiquidacionPropietariosPage />} />
@@ -370,11 +376,18 @@ export const AppRouter = () => {
             <Route path={ROUTES.CONT_LIBROS} element={<LibrosPage />} />
             <Route path={ROUTES.CONT_ESTADOS} element={<EstadosFinancierosPage />} />
             <Route path={ROUTES.CONT_INTEGRACIONES} element={<IntegracionesPage />} />
+            <Route path={ROUTES.CONT_SIN_CONTABILIZAR} element={<DocumentosSinContabilizarPage />} />
           </Route>
 
           {/* Contabilidad (Administrador, Contador, Auxiliar Contable y Revisor Fiscal) */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.CONT_CUENTAS} element={<PlanCuentasPage />} />
+            <Route path={ROUTES.CONT_CENTROS} element={<CentrosCostoPage />} />
+            <Route path={ROUTES.CONT_EXOGENA} element={<ExogenaPage />} />
+            <Route path={ROUTES.CONT_ENCOMIENDAS} element={<EncomiendasContablesPage />} />
+            <Route path={ROUTES.CONT_REV_EXCEPCIONES} element={<RevisoriaExcepcionesPage />} />
+            <Route path={ROUTES.CONT_REV_HALLAZGOS} element={<RevisoriaHallazgosPage />} />
+            <Route path={ROUTES.CONT_REV_INTEGRIDAD} element={<RevisoriaIntegridadPage />} />
             <Route path={ROUTES.CONT_TERCEROS} element={<TercerosPage />} />
             <Route path={ROUTES.CONT_IMPUESTOS} element={<ImpuestosPage />} />
             <Route path={ROUTES.CONT_ACTIVOS} element={<ActivosPage />} />

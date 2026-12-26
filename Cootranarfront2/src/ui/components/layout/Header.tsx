@@ -66,6 +66,16 @@ const getPageHeaderInfo = (pathname: string) => {
     [ROUTES.CONT_EXT_SOCIOS]: 'Extractos de Socios',
     [ROUTES.CONT_EXT_VEHICULOS]: 'Vehículos Propios y de Socios',
     [ROUTES.CONT_EXT_CONCEPTOS]: 'Descuentos y Cargos',
+    [ROUTES.CONT_CONCILIACION]: 'Conciliación Bancaria',
+    [ROUTES.CONT_CARTERA]: 'Cartera (CxC)',
+    [ROUTES.CONT_CENTROS]: 'Centros de Costo',
+    [ROUTES.CONT_EXOGENA]: 'Información Exógena',
+    [ROUTES.CONT_APORTES]: 'Aportes Sociales',
+    [ROUTES.CONT_SIN_CONTABILIZAR]: 'Documentos sin Contabilizar',
+    [ROUTES.CONT_ENCOMIENDAS]: 'Encomiendas en Contabilidad',
+    [ROUTES.CONT_REV_EXCEPCIONES]: 'Revisoría Fiscal · Excepciones',
+    [ROUTES.CONT_REV_HALLAZGOS]: 'Revisoría Fiscal · Hallazgos',
+    [ROUTES.CONT_REV_INTEGRIDAD]: 'Revisoría Fiscal · Integridad y Cierres',
   };
   const esExtracto = pathname === ROUTES.CONT_LIQUIDACIONES || pathname.startsWith('/contabilidad/extractos/');
   if (titulosContables[pathname]) {
