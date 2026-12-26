@@ -263,6 +263,8 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_CENTROS,
       ROUTES.CONT_EXOGENA,
       ROUTES.CONT_CONCILIACION,
+      ROUTES.CONT_CARTERA,
+      ROUTES.CONT_APORTES,
       ROUTES.CONT_SIN_CONTABILIZAR,
       ROUTES.CONT_ENCOMIENDAS,
       ROUTES.CONT_CONFIGURACION,
