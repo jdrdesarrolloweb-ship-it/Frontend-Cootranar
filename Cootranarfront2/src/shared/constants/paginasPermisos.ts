@@ -251,6 +251,10 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_EXOGENA,
       ROUTES.CONT_APORTES,
       ROUTES.CONT_ENCOMIENDAS,
+      // Revisoría fiscal en consulta: no marca excepciones, ni registra, responde o cierra hallazgos
+      ROUTES.CONT_REV_EXCEPCIONES,
+      ROUTES.CONT_REV_HALLAZGOS,
+      ROUTES.CONT_REV_INTEGRIDAD,
     ];
   }
   if (r === 'REVISOR_FISCAL') {
