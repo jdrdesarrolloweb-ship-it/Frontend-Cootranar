@@ -245,6 +245,12 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_LIBROS,
       ROUTES.CONT_TERCEROS,
       ROUTES.CONT_CENTROS,
+      // Consulta (el backend no le permite aprobar conciliaciones ni registrar aportes o siniestros)
+      ROUTES.CONT_CONCILIACION,
+      ROUTES.CONT_CARTERA,
+      ROUTES.CONT_EXOGENA,
+      ROUTES.CONT_APORTES,
+      ROUTES.CONT_ENCOMIENDAS,
     ];
   }
   if (r === 'REVISOR_FISCAL') {
