@@ -165,9 +165,6 @@ export const AppRouter = () => {
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.TRAZABILIDAD_PAGOS} element={<TrazabilidadPagosPage />} />
             <Route path={ROUTES.CONT_TESORERIA} element={<TesoreriaPage />} />
-            <Route path={ROUTES.CONT_CONCILIACION} element={<ConciliacionBancariaPage />} />
-            <Route path={ROUTES.CONT_CARTERA} element={<CarteraPage />} />
-            <Route path={ROUTES.CONT_APORTES} element={<AportesSocialesPage />} />
             <Route path={ROUTES.CONT_CAJA_MENOR_NIIF} element={<TesoreriaNiifPage />} />
             <Route path={ROUTES.CONT_FACTURAS} element={<FacturasElectronicasPage />} />
             <Route path={ROUTES.CONT_LIQUIDACIONES} element={<LiquidacionPropietariosPage />} />
@@ -369,6 +366,23 @@ export const AppRouter = () => {
             />
           </Route>
 
+          {/* Conciliación, cartera y aportes: tesorería opera; el Auditor consulta */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'TESORERA', 'TESORERIA', 'REVISOR_FISCAL', 'AUDITOR']} />}>
+            <Route path={ROUTES.CONT_CONCILIACION} element={<ConciliacionBancariaPage />} />
+            <Route path={ROUTES.CONT_CARTERA} element={<CarteraPage />} />
+            <Route path={ROUTES.CONT_APORTES} element={<AportesSocialesPage />} />
+          </Route>
+
+          {/* Centros, exógena, encomiendas y revisoría fiscal: el Auditor consulta */}
+          <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL', 'AUDITOR']} />}>
+            <Route path={ROUTES.CONT_CENTROS} element={<CentrosCostoPage />} />
+            <Route path={ROUTES.CONT_EXOGENA} element={<ExogenaPage />} />
+            <Route path={ROUTES.CONT_ENCOMIENDAS} element={<EncomiendasContablesPage />} />
+            <Route path={ROUTES.CONT_REV_EXCEPCIONES} element={<RevisoriaExcepcionesPage />} />
+            <Route path={ROUTES.CONT_REV_HALLAZGOS} element={<RevisoriaHallazgosPage />} />
+            <Route path={ROUTES.CONT_REV_INTEGRIDAD} element={<RevisoriaIntegridadPage />} />
+          </Route>
+
           {/* Contabilidad lectura auditoría (incluye Auditor) */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL', 'AUDITOR']} />}>
             <Route path={ROUTES.CONT} element={<ContabilidadDashboardPage />} />
@@ -382,12 +396,6 @@ export const AppRouter = () => {
           {/* Contabilidad (Administrador, Contador, Auxiliar Contable y Revisor Fiscal) */}
           <Route element={<PrivateRoute allowedRoles={['ADMINISTRADOR', 'CONTADOR', 'AUXILIAR_CONTABLE', 'REVISOR_FISCAL']} />}>
             <Route path={ROUTES.CONT_CUENTAS} element={<PlanCuentasPage />} />
-            <Route path={ROUTES.CONT_CENTROS} element={<CentrosCostoPage />} />
-            <Route path={ROUTES.CONT_EXOGENA} element={<ExogenaPage />} />
-            <Route path={ROUTES.CONT_ENCOMIENDAS} element={<EncomiendasContablesPage />} />
-            <Route path={ROUTES.CONT_REV_EXCEPCIONES} element={<RevisoriaExcepcionesPage />} />
-            <Route path={ROUTES.CONT_REV_HALLAZGOS} element={<RevisoriaHallazgosPage />} />
-            <Route path={ROUTES.CONT_REV_INTEGRIDAD} element={<RevisoriaIntegridadPage />} />
             <Route path={ROUTES.CONT_TERCEROS} element={<TercerosPage />} />
             <Route path={ROUTES.CONT_IMPUESTOS} element={<ImpuestosPage />} />
             <Route path={ROUTES.CONT_ACTIVOS} element={<ActivosPage />} />

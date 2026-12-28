@@ -285,8 +285,13 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
     ];
   }
   if (r === 'AUDITOR') {
-    // Consulta de la auditoría del sistema (cambios de datos y accesos)
-    return [ROUTES.DASHBOARD, ROUTES.AUDITORIA];
+    // Consulta de la auditoría del sistema (cambios de datos y accesos) y de las páginas de cierre y revisoría
+    return [
+      ROUTES.DASHBOARD, ROUTES.AUDITORIA,
+      ROUTES.CONT_SIN_CONTABILIZAR, ROUTES.CONT_CENTROS, ROUTES.CONT_CONCILIACION, ROUTES.CONT_CARTERA,
+      ROUTES.CONT_EXOGENA, ROUTES.CONT_APORTES, ROUTES.CONT_ENCOMIENDAS,
+      ROUTES.CONT_REV_EXCEPCIONES, ROUTES.CONT_REV_HALLAZGOS, ROUTES.CONT_REV_INTEGRIDAD,
+    ];
   }
   if (r === 'AUXILIAR_ADMINISTRATIVA') {
     return [
