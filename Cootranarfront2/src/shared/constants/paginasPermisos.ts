@@ -231,56 +231,29 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONT_CAJA_MENOR_NIIF,
       ROUTES.CONT_FACTURAS,
       ROUTES.CONT_ESTADOS,
+      ROUTES.CONT_LIQUIDACIONES,
+      ROUTES.CONT_EXT_SOCIOS,
+      ROUTES.CONT_EDS,
+      ROUTES.CONT_NOMINA,
     ];
   }
   if (r === 'AUXILIAR_CONTABLE') {
+    // Consulta de toda la contabilidad; el backend solo le deja escribir borradores de comprobantes,
+    // terceros, centros, gastos de caja menor, cargos/expresos/traslados, flota y EDS.
+    // Configuración y cierre queda para el contador.
     return [
       ROUTES.DASHBOARD,
       ROUTES.CAJA,
       ROUTES.TRAZABILIDAD_PAGOS,
-      ROUTES.CONT,
-      ROUTES.CONT_COMPROBANTES,
-      ROUTES.CONT_FACTURAS,
-      ROUTES.CONT_SIN_CONTABILIZAR,
-      ROUTES.CONT_LIBROS,
-      ROUTES.CONT_TERCEROS,
-      ROUTES.CONT_CENTROS,
-      // Consulta (el backend no le permite aprobar conciliaciones ni registrar aportes o siniestros)
-      ROUTES.CONT_CONCILIACION,
-      ROUTES.CONT_CARTERA,
-      ROUTES.CONT_EXOGENA,
-      ROUTES.CONT_APORTES,
-      ROUTES.CONT_ENCOMIENDAS,
-      // Revisoría fiscal en consulta: no marca excepciones, ni registra, responde o cierra hallazgos
-      ROUTES.CONT_REV_EXCEPCIONES,
-      ROUTES.CONT_REV_HALLAZGOS,
-      ROUTES.CONT_REV_INTEGRIDAD,
+      ...TODAS_LAS_RUTAS.filter((ruta) => ruta.startsWith(ROUTES.CONT) && ruta !== ROUTES.CONT_CONFIGURACION),
     ];
   }
   if (r === 'REVISOR_FISCAL') {
+    // Lectura total de la contabilidad; solo escribe su dictamen (excepciones, hallazgos, visto bueno)
     return [
       ROUTES.DASHBOARD,
-      ROUTES.REPORTE_INGRESOS,
       ROUTES.TRAZABILIDAD_PAGOS,
-      ROUTES.CONT,
-      ROUTES.CONT_COMPROBANTES,
-      ROUTES.CONT_FACTURAS,
-      ROUTES.CONT_LIBROS,
-      ROUTES.CONT_ESTADOS,
-      ROUTES.CONT_IMPUESTOS,
-      ROUTES.CONT_CUENTAS,
-      ROUTES.CONT_TERCEROS,
-      ROUTES.CONT_CENTROS,
-      ROUTES.CONT_EXOGENA,
-      ROUTES.CONT_CONCILIACION,
-      ROUTES.CONT_CARTERA,
-      ROUTES.CONT_APORTES,
-      ROUTES.CONT_SIN_CONTABILIZAR,
-      ROUTES.CONT_ENCOMIENDAS,
-      ROUTES.CONT_CONFIGURACION,
-      ROUTES.CONT_REV_EXCEPCIONES,
-      ROUTES.CONT_REV_HALLAZGOS,
-      ROUTES.CONT_REV_INTEGRIDAD,
+      ...TODAS_LAS_RUTAS.filter((ruta) => ruta.startsWith(ROUTES.CONT)),
       ROUTES.AUDITORIA,
     ];
   }
@@ -288,6 +261,8 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
     // Consulta de la auditoría del sistema (cambios de datos y accesos) y de las páginas de cierre y revisoría
     return [
       ROUTES.DASHBOARD, ROUTES.AUDITORIA,
+      ROUTES.CONT, ROUTES.CONT_COMPROBANTES, ROUTES.CONT_LIBROS, ROUTES.CONT_ESTADOS,
+      ROUTES.CONT_INTEGRACIONES, ROUTES.CONT_FACTURAS, ROUTES.CONT_CUENTAS, ROUTES.CONT_TERCEROS,
       ROUTES.CONT_SIN_CONTABILIZAR, ROUTES.CONT_CENTROS, ROUTES.CONT_CONCILIACION, ROUTES.CONT_CARTERA,
       ROUTES.CONT_EXOGENA, ROUTES.CONT_APORTES, ROUTES.CONT_ENCOMIENDAS,
       ROUTES.CONT_REV_EXCEPCIONES, ROUTES.CONT_REV_HALLAZGOS, ROUTES.CONT_REV_INTEGRIDAD,
@@ -305,7 +280,7 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
       ROUTES.CONTENIDO_WEB,
     ];
   }
-  if (r === 'GESTION_HUMANA') {
+  if (r === 'GESTION_HUMANA' || r === 'DIRECTOR_GH') {
     return [
       ROUTES.DASHBOARD,
       ...RUTAS_GESTION_HUMANA,
@@ -332,6 +307,24 @@ export function obtenerRutasPorDefecto(rol?: string | null): string[] {
   if (r === 'OPERADOR') {
     // Despacho: verificación PESV de los conductores antes de cada salida
     return [ROUTES.DASHBOARD, ROUTES.GH_PESV, ROUTES.GH_COBERTURA];
+  }
+  if (r === 'JEFE') {
+    return [ROUTES.DASHBOARD, ROUTES.GH];
+  }
+  if (r === 'SST') {
+    return [
+      ROUTES.DASHBOARD, ROUTES.GH, ROUTES.GH_SST, ROUTES.GH_SST_ACTOS, ROUTES.GH_SST_EMERGENCIAS,
+      ROUTES.GH_SST_VIGILANCIA, ROUTES.GH_COMITES,
+    ];
+  }
+  if (r === 'LIDER_PESV') {
+    return [ROUTES.DASHBOARD, ROUTES.GH, ROUTES.GH_PESV, ROUTES.GH_PESV_FICHA, ROUTES.GH_PESV_EQUIPOS];
+  }
+  if (r === 'COMITE_CONVIVENCIA') {
+    return [ROUTES.DASHBOARD, ROUTES.GH_COMITES];
+  }
+  if (r === 'CONDUCTOR') {
+    return [ROUTES.DASHBOARD];
   }
   return [];
 }

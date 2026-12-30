@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '../../shared/constants';
 import { getAuthUser, getAuthToken, isTokenExpired, clearAuthStorage } from '../../shared/utils/authUtils';
 import { usePermisos } from '../context/PermisosContext';
+import { TODAS_LAS_RUTAS } from '../../shared/constants/paginasPermisos';
 
 interface PrivateRouteProps {
   allowedRoles?: string[];
@@ -24,8 +25,10 @@ export const PrivateRoute = ({ allowedRoles }: PrivateRouteProps) => {
   const alias = rol === 'EMPLEADO_ENCOMIENDAS' ? 'ENCOMIENDAS' : rol;
   const esPersonalizado = Boolean(personalizado[rol] || personalizado[alias]);
 
-  // Si el rol tiene permisos personalizados en BD, manda la matriz dinámica; si no, usa allowedRoles por defecto
-  const permitido = esPersonalizado
+  // Una sola fuente de verdad con el menú: si la ruta está en el catálogo de páginas, decide la matriz
+  // del rol (personalizada en BD o la de paginasPermisos.ts). allowedRoles solo aplica a rutas fuera del catálogo.
+  const enCatalogo = TODAS_LAS_RUTAS.some((r) => location.pathname === r || location.pathname.startsWith(`${r}/`));
+  const permitido = esPersonalizado || enCatalogo
     ? tieneAccesoRuta(location.pathname, rol)
     : (!allowedRoles || allowedRoles.includes(rol));
 
