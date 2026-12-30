@@ -150,7 +150,12 @@ export const TaquillaPage = () => {
           // RESERVADO para mi propio asiento — no hacer nada
           return prev;
         }
-        // No es mío — actualizar normalmente el mapa de asientos
+        // No es mío. LIBRE puede significar «vendido» (al vender, el asiento vuelve a
+        // LIBRE y la ocupación queda en el tiquete): se consulta el estado real.
+        if (nuevoEstado === 'LIBRE') {
+          setTimeout(() => refrescarMapa(), 300);
+          return prev;
+        }
         setAsientos(prevA => prevA.map(a =>
           a.idasientoviaje === idasientoviaje ? { ...a, estado: nuevoEstado } : a
         ));
