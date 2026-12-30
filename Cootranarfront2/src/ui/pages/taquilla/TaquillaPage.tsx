@@ -403,26 +403,53 @@ export const TaquillaPage = () => {
     try {
       const esMio = asientosReservados.includes(id) || asientosPendientesRef.current.has(id);
       if (esMio) {
-        // Liberar — el asiento es mío (confirmado o pendiente de confirmación Realtime)
+        // Liberar — el asiento es mío
         asientosPendientesRef.current.delete(id);
         await asientosApiService.liberarAsientos(viajeSeleccionado.idviaje, [id]);
-        // NO quitar localmente — Realtime enviará LIBRE y el callback lo quitará
         setAsientosReservados(prev => prev.filter(x => x !== id));
+        setAsientos(prev => prev.map(a => a.idasientoviaje === id ? { ...a, estado: 'LIBRE' } : a));
       } else {
-        // Reservar — marcar como pendiente, NO pintar aún
+        // Reservar — se pinta como mío apenas el backend confirma la reserva.
+        // No se espera a Realtime: si el aviso no llega, el asiento quedaba
+        // RESERVADO en la base y bloqueado en pantalla como si fuera de otro.
         asientosPendientesRef.current.add(id);
         await asientosApiService.reservarAsientos({ idviaje: viajeSeleccionado.idviaje, asientos: [id] });
-        // NO agregar a asientosReservados aquí — Realtime confirmará y el callback lo pintará
-        // Así taquilla y plataforma ecommerce pintan al mismo tiempo (cuando Realtime llega)
+        asientosPendientesRef.current.delete(id);
+        setAsientosReservados(prev => prev.includes(id) ? prev : [...prev, id]);
       }
     } catch (err: any) {
-      // Si falló, quitar de pendientes
+      // Si falló, quitar de pendientes y avisar (p. ej. otro vendedor lo tomó primero)
       asientosPendientesRef.current.delete(id);
       console.error('[Taquilla] Error al reservar/liberar asiento:', err);
+      alert(err?.response?.data?.message || 'No se pudo reservar el asiento; puede que otro vendedor lo haya tomado.');
     } finally {
       setReservandoAsiento(null);
+      refrescarMapa();
     }
   };
+
+  // Refresca el mapa sin tocar los asientos que este vendedor tiene reservados.
+  // Sirve de respaldo cuando Realtime no entrega los cambios de otros vendedores.
+  const refrescarMapa = useCallback(async () => {
+    const idviaje = viajeRef.current;
+    if (!idviaje) return;
+    try {
+      const res = await asientosApiService.obtenerAsientosViaje(idviaje);
+      const nuevos: any[] = res.data?.data?.asientos || res.data?.asientos || [];
+      if (!nuevos.length || viajeRef.current !== idviaje) return;
+      const mios = new Set(asientosReservadosRef.current);
+      setAsientos(prev => prev.map(a => {
+        if (mios.has(a.idasientoviaje)) return a;
+        return nuevos.find((n: any) => n.idasientoviaje === a.idasientoviaje) ?? a;
+      }));
+    } catch { /* silencioso */ }
+  }, []);
+
+  useEffect(() => {
+    if (pasoActual !== 'seleccion-asientos' || !viajeSeleccionado) return;
+    const t = setInterval(refrescarMapa, 15000);
+    return () => clearInterval(t);
+  }, [pasoActual, viajeSeleccionado, refrescarMapa]);
 
   // ── Paso 4 ────────────────────────────────────────────────────────────────
   const handleContinuarAPasajeros = async () => {
