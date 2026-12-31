@@ -18,7 +18,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://cootranar-api-ecosystem.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://my-first-project-cootranar-ttvusx-3436f0-77-114-40-198.sslip.io/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

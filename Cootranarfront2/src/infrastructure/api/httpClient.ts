@@ -24,7 +24,7 @@ const isLocalHost = typeof window !== 'undefined' && (
 const LOCAL_API_URL = 'http://localhost:3000/api';
 const REMOTE_API_URL = (typeof window !== 'undefined' && window.location.hostname.includes('vercel.app'))
   ? '/api'
-  : (import.meta.env.VITE_API_URL || 'https://cootranar-api-ecosystem.onrender.com/api');
+  : (import.meta.env.VITE_API_URL || 'https://my-first-project-cootranar-ttvusx-3436f0-77-114-40-198.sslip.io/api');
 
 export const getApiBaseUrl = (): string => {
   if (isLocalHost) {

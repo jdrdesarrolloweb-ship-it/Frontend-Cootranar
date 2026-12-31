@@ -25,7 +25,7 @@ export interface EventoSistema {
   timestamp: string;
 }
 
-const GATEWAY_PRODUCCION = 'https://cootranar-api-ecosystem.onrender.com/api';
+const GATEWAY_PRODUCCION = 'https://my-first-project-cootranar-ttvusx-3436f0-77-114-40-198.sslip.io/api';
 const EVENTO_VENTANA = 'cootranar:evento';
 
 // Códigos de cierre que detienen reconexión automática
