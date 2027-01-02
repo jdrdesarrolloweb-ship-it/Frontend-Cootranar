@@ -15,7 +15,7 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-ARG VITE_API_URL=https://cootranar-api-ecosystem.onrender.com/api
+ARG VITE_API_URL=https://157-151-144-100.sslip.io/api
 ARG VITE_GOOGLE_CLIENT_ID=186642839091-tqu5tuisap4q95d2hldn1a0u64cde6p8.apps.googleusercontent.com
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID

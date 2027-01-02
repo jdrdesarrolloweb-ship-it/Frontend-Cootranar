@@ -12,7 +12,7 @@ RUN pnpm install
 
 COPY . .
 
-ARG VITE_API_URL=https://cootranar-api-ecosystem.onrender.com/api
+ARG VITE_API_URL=https://157-151-144-100.sslip.io/api
 ENV VITE_API_URL=$VITE_API_URL
 
 RUN pnpm run build

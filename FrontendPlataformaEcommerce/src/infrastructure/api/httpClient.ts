@@ -15,7 +15,7 @@ declare module 'axios' {
 
 const isLocalHost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 const LOCAL_API_URL = 'http://localhost:3000/api';
-const REMOTE_API_URL = import.meta.env.VITE_API_URL || 'https://my-first-project-cootranar-ttvusx-3436f0-77-114-40-198.sslip.io/api';
+const REMOTE_API_URL = import.meta.env.VITE_API_URL || 'https://157-151-144-100.sslip.io/api';
 const API_BASE_URL = isLocalHost ? LOCAL_API_URL : REMOTE_API_URL;
 
 export const httpClient = axios.create({
